@@ -5,6 +5,7 @@ import { cardKeysReviewedToday, saveReview } from '../infrastructure/database.ts
 import { loadKanji, type QuizKanji } from '../infrastructure/reference-data.ts'
 
 export type { QuizKanji }
+export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
 
 export interface Session {
   readonly id: string
