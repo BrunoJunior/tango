@@ -33,7 +33,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico}'],
+        // json: the reference data in public/data/.
+        globPatterns: ['**/*.{js,css,html,ico,json}'],
       },
     }),
   ],

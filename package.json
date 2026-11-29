@@ -7,13 +7,16 @@
     "node": ">=24.12.0"
   },
   "scripts": {
+    "predev": "npm run reference-data",
     "dev": "vite",
+    "prebuild": "npm run reference-data",
     "build": "vue-tsc --build && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "deploy": "scripts/deploy.sh",
+    "reference-data": "node scripts/generate-reference-data.ts",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix --cache",
     "format": "prettier --write .",

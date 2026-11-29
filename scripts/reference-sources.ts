@@ -1,0 +1,185 @@
+// Parses and strictly validates the reference sources: any unexpected shape throws,
+// so a damaged source fails the build instead of shipping wrong data.
+import { JLPT_LEVELS, type JlptLevel, type KanjiEntry } from '../src/domain/reference/kanji.ts'
+import type { WordRow } from '../src/domain/reference/word.ts'
+
+const WORD_COUNT = 2000
+const CSV_HEADER = [
+  'Rang',
+  'Mot (kanji)',
+  'Lecture (kana)',
+  'Catégorie',
+  'Traduction (FR)',
+  'Exemple (JP)',
+  'Traduction de l’exemple (FR)',
+  'Remarque',
+  'Fréquence (par million)',
+]
+type CsvRecord = readonly [string, string, string, string, string, string, string, string, string]
+const OPTIONAL_COLUMNS = new Set(['Mot (kanji)', 'Remarque'])
+const KNOWN_REMARKS = new Set(['', 'Écrit surtout en kana'])
+
+export function parseKanjiJsonl(text: string): readonly KanjiEntry[] {
+  const [meta, ...records] = splitLines(text).map((line, index) => {
+    try {
+      return asObject(JSON.parse(line), 'record')
+    } catch (error) {
+      throw new Error(`line ${index + 1}: ${errorMessage(error)}`, { cause: error })
+    }
+  })
+  if (meta?.t !== 'meta' || !Number.isInteger(meta.count)) {
+    throw new Error('line 1: expected the meta block {"t":"meta","count":<n>,...}')
+  }
+  const entries = records.flatMap((record, index) => {
+    try {
+      return toKanjiEntries(record)
+    } catch (error) {
+      throw new Error(`line ${index + 2}: ${errorMessage(error)}`, { cause: error })
+    }
+  })
+  if (entries.length !== meta.count) {
+    throw new Error(`expected ${String(meta.count)} kanji (meta count), got ${entries.length}`)
+  }
+  const characters = new Set(entries.map((entry) => entry.character))
+  if (characters.size !== entries.length) throw new Error('duplicate kanji character')
+  return entries
+}
+
+export function parseWordsCsv(text: string): readonly WordRow[] {
+  const [header, ...lines] = splitLines(text)
+  if (header !== CSV_HEADER.join(',')) {
+    throw new Error(`line 1: expected the header ${CSV_HEADER.join(',')}`)
+  }
+  const rows = lines.map((line, index) => {
+    try {
+      return toWordRow(splitCsvLine(line))
+    } catch (error) {
+      throw new Error(`line ${index + 2}: ${errorMessage(error)}`, { cause: error })
+    }
+  })
+  if (rows.length !== WORD_COUNT)
+    throw new Error(`expected ${WORD_COUNT} words, got ${rows.length}`)
+  const sorted = rows.toSorted((a, b) => a.rank - b.rank)
+  const gap = sorted.findIndex((row, index) => row.rank !== index + 1)
+  if (gap !== -1) {
+    throw new Error(`expected ranks 1 to ${WORD_COUNT}: rank ${gap + 1} is missing or duplicated`)
+  }
+  return sorted
+}
+
+function toKanjiEntries(record: Record<string, unknown>): KanjiEntry[] {
+  if (record.t === 'f') return [] // Non-jōyō frequency entry: not part of the reference.
+  if (record.t !== 'k') throw new Error(`unknown line type ${JSON.stringify(record.t)}`)
+  const meanings = asObject(record.mean, 'mean')
+  const french = optionalStrings(meanings.fr, 'mean.fr')
+  const english = optionalStrings(meanings.en, 'mean.en')
+  if (english.length === 0) throw new Error('mean.en is required')
+  return [
+    {
+      character: singleCharacter(record.c),
+      meanings: french.length > 0 ? french : english,
+      meaningLanguage: french.length > 0 ? 'fr' : 'en',
+      onReadings: optionalStrings(record.on, 'on'),
+      kunReadings: optionalStrings(record.kun, 'kun'),
+      strokeCount: positiveInteger(record.strokes, 'strokes'),
+      jlpt: record.jlpt === undefined ? null : jlptLevel(record.jlpt),
+      frequencyRank: record.freq === undefined ? null : positiveInteger(record.freq, 'freq'),
+      parts: optionalStrings(record.parts, 'parts'),
+    },
+  ]
+}
+
+function toWordRow(fields: readonly string[]): WordRow {
+  if (fields.length !== CSV_HEADER.length) {
+    throw new Error(`expected ${CSV_HEADER.length} columns, got ${fields.length}`)
+  }
+  CSV_HEADER.forEach((column, index) => {
+    if (!OPTIONAL_COLUMNS.has(column) && fields[index] === '') {
+      throw new Error(`column "${column}" is empty`)
+    }
+  })
+  // Safe once the column count is checked.
+  const [rank, kanjiForm, reading, category, translation, example, exampleTranslation, remark] =
+    fields as CsvRecord
+  if (!/^[1-9]\d*$/.test(rank)) throw new Error(`invalid rank "${rank}"`)
+  if (!KNOWN_REMARKS.has(remark)) throw new Error(`unknown remark "${remark}"`)
+  return {
+    rank: Number(rank),
+    kanjiForm: kanjiForm === '' ? null : kanjiForm,
+    reading,
+    category,
+    translation,
+    example,
+    exampleTranslation,
+    remark: remark === '' ? null : remark,
+  }
+}
+
+function splitLines(text: string): string[] {
+  const lines = text.split(/\r?\n/)
+  if (lines.at(-1) === '') lines.pop()
+  return lines
+}
+
+// One CSV record per line (the source has no multi-line field). A quote toggles the
+// quoted state; a quote right after a closing quote is an escaped "" and is kept.
+function splitCsvLine(line: string): string[] {
+  const fields: string[] = []
+  let field = ''
+  let quoted = false
+  let previous = ''
+  for (const character of line) {
+    if (character === '"') {
+      if (!quoted && previous === '"') field += '"'
+      quoted = !quoted
+    } else if (character === ',' && !quoted) {
+      fields.push(field)
+      field = ''
+    } else {
+      field += character
+    }
+    previous = character
+  }
+  if (quoted) throw new Error('unterminated quoted field')
+  return [...fields, field]
+}
+
+function asObject(value: unknown, field: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`${field} must be an object`)
+  }
+  return value as Record<string, unknown>
+}
+
+function optionalStrings(value: unknown, field: string): readonly string[] {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
+    throw new Error(`${field} must be an array of strings`)
+  }
+  return value
+}
+
+function singleCharacter(value: unknown): string {
+  if (typeof value !== 'string' || [...value].length !== 1) {
+    throw new Error(`c must be a single character, got ${JSON.stringify(value)}`)
+  }
+  return value
+}
+
+function positiveInteger(value: unknown, field: string): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
+    throw new Error(`${field} must be a positive integer, got ${JSON.stringify(value)}`)
+  }
+  return value
+}
+
+function jlptLevel(value: unknown): JlptLevel {
+  const level = JLPT_LEVELS.find((candidate) => candidate === value)
+  if (!level)
+    throw new Error(`jlpt must be one of ${JLPT_LEVELS.join(', ')}, got ${JSON.stringify(value)}`)
+  return level
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}

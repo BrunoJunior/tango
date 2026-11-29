@@ -1,0 +1,29 @@
+// Builds the reference JSON served with the app (public/data/) from the source files.
+// Run by `npm run build` and `npm run dev`, so the shipped data always matches the sources.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { orderIntroduction } from '../src/domain/reference/kanji.ts'
+import { buildWords } from '../src/domain/reference/word.ts'
+import { parseKanjiJsonl, parseWordsCsv } from './reference-sources.ts'
+
+const root = new URL('..', import.meta.url)
+const outputDirectory = new URL('public/data/', root)
+
+function readSource<T>(file: string, parse: (text: string) => T): T {
+  try {
+    return parse(readFileSync(new URL(file, root), 'utf8'))
+  } catch (error) {
+    throw new Error(`${file}: ${error instanceof Error ? error.message : String(error)}`, {
+      cause: error,
+    })
+  }
+}
+
+const entries = readSource('joyo-kanji.jsonl', parseKanjiJsonl)
+const rows = readSource('japonais_2000_mots_frequents.csv', parseWordsCsv)
+const words = buildWords(rows, new Set(entries.map((entry) => entry.character)))
+const kanji = orderIntroduction(entries, words)
+
+mkdirSync(outputDirectory, { recursive: true })
+writeFileSync(new URL('kanji.json', outputDirectory), JSON.stringify(kanji))
+writeFileSync(new URL('words.json', outputDirectory), JSON.stringify(words))
+console.log(`Reference data: ${kanji.length} kanji and ${words.length} words in public/data/`)

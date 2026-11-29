@@ -17,7 +17,7 @@ export default defineConfigWithVueTs(
 
   {
     ...pluginVitest.configs.recommended,
-    files: ['src/**/*.spec.ts'],
+    files: ['{src,scripts}/**/*.spec.ts'],
   },
 
   skipFormatting,
