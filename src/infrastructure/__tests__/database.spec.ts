@@ -88,6 +88,22 @@ describe('database', () => {
     expect(await db.cards.count()).toBe(1)
   })
 
+  it('saves an answer dated before the last review, with its real date and study day', async () => {
+    // Clock moved back after a restore from a device whose clock was ahead (D57).
+    const lastReview = new Date(2026, 10, 29, 14, 30)
+    await saveReview(review('kanji:一:meaning', lastReview))
+    const earlier = review('kanji:一:meaning', new Date(2026, 10, 28, 9, 0))
+
+    await saveReview(earlier)
+
+    expect(await storedCard('kanji:一:meaning')).toEqual(
+      expect.objectContaining({ reps: 2, lastReview }),
+    )
+    expect((await db.reviews.orderBy('id').toArray())[1]).toEqual(
+      expect.objectContaining({ ...earlier, studyDay: '2026-11-28' }),
+    )
+  })
+
   it('leaves the card untouched when the review cannot be saved', async () => {
     // A function cannot be stored in IndexedDB: adding the review fails after the card was put.
     const unstorable = { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)) }

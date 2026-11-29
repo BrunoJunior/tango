@@ -241,7 +241,7 @@ Validé :
 - Les particules sont apprises comme le reste du vocabulaire (aucune exclusion). Les premiers jours, beaucoup de nouveaux mots seront des particules : c'est voulu.
 - Chaque particule a une note de référence : son rôle et 2 ou 3 exemples d'emploi. Ces notes sont un fichier de données du dépôt, rédigé une fois puis relu par l'utilisateur (sprint 3).
 
-## 15. Sauvegarde (V1, proposé)
+## 15. Sauvegarde (V1, validé)
 
 - L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).

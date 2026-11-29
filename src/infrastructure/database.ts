@@ -55,7 +55,7 @@ export async function hasUserData(): Promise<boolean> {
   return counts.some((count) => count > 0)
 }
 
-/** Every user table, in insertion order, without the ids and study days the database adds. */
+/** Every user table without its ids and study days; reviews and notes in insertion order. */
 export function loadUserData(): Promise<UserData> {
   return db.transaction('r', db.cards, db.reviews, db.notes, async () => {
     const [cards, reviews, notes] = await Promise.all([
