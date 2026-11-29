@@ -94,9 +94,11 @@ function toWordRow(fields: readonly string[]): WordRow {
     throw new Error(`expected ${CSV_HEADER.length} columns, got ${fields.length}`)
   }
   CSV_HEADER.forEach((column, index) => {
-    if (!OPTIONAL_COLUMNS.has(column) && fields[index] === '') {
+    const value = fields[index] ?? ''
+    if (!OPTIONAL_COLUMNS.has(column) && value === '') {
       throw new Error(`column "${column}" is empty`)
     }
+    if (value !== value.trim()) throw new Error(`column "${column}" has surrounding spaces`)
   })
   // Safe once the column count is checked.
   const [rank, kanjiForm, reading, category, translation, example, exampleTranslation, remark] =
@@ -131,11 +133,13 @@ function splitCsvLine(line: string): string[] {
   for (const character of line) {
     if (character === '"') {
       if (!quoted && previous === '"') field += '"'
+      else if (!quoted && field !== '') throw new Error('quote inside an unquoted field')
       quoted = !quoted
     } else if (character === ',' && !quoted) {
       fields.push(field)
       field = ''
     } else {
+      if (!quoted && previous === '"') throw new Error('text after a closing quote')
       field += character
     }
     previous = character
