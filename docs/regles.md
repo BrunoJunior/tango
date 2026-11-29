@@ -113,7 +113,7 @@ Configuration FSRS (validé) :
 - Ordre strict de première apparition dans le CSV. Les kanji sautés sont réintégrés.
 - Le CSV ne couvre que 954 des 2136 kanji jōyō. Les 1182 autres viennent ensuite, triés par JLPT (N5 vers N1) puis par rang de fréquence.
 - 8 mots contiennent des kanji hors jōyō (叩 喧 嘘 嘩 噂 噛 嬉 揃 舐). Ces kanji ne sont pas dans la base : on ne les exige pas comme prérequis.
-- Kanji sans niveau JLPT (150) : placés après N1. Kanji sans rang de fréquence (98) : placés en dernier dans leur niveau. Égalité finale : tri par caractère.
+- Kanji sans niveau JLPT (150 parmi les 1182 hors CSV, 172 au total) : placés après N1. Kanji sans rang de fréquence (98 hors CSV, 99 au total) : placés en dernier dans leur niveau. Égalité finale : tri par caractère.
 
 ## 7. Correction (existant)
 
