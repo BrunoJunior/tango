@@ -62,6 +62,10 @@ describe('orderIntroduction', () => {
     expect(introductionOrder(entries)).toEqual(['d', 'c', 'b', 'a'])
   })
 
+  it('ranks JLPT level above frequency rank', () => {
+    expect(introductionOrder([entry('a', 'N4', 1), entry('b', 'N5', 500)])).toEqual(['b', 'a'])
+  })
+
   it('then by frequency rank, without rank last', () => {
     const entries = [entry('a', 'N2', null), entry('b', 'N2', 30), entry('c', 'N2', 4)]
     expect(introductionOrder(entries)).toEqual(['c', 'b', 'a'])
