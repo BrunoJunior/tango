@@ -38,7 +38,21 @@ Base IndexedDB (Dexie). Tables :
 
 Export / import : un fichier JSON contenant ces tables.
 
-Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI). Sprint 1 : `reviews` uniquement.
+Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI).
+
+Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule table `reviews`. Données jetables, schéma modifiable sans migration (D29).
+
+| Champ         | Contenu                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------- |
+| `id`          | Clé auto-incrémentée                                                                     |
+| `cardKey`     | Clé de la carte                                                                          |
+| `sessionId`   | Identifiant de la session                                                                |
+| `answeredAt`  | Date et heure de la réponse                                                              |
+| `studyDay`    | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39)      |
+| `path`        | Chemin de réponse : les 5 codes sont typés, le sprint 1 ne produit que `L+`, `L-` et `?` |
+| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
+
+Pas de note FSRS au sprint 1. Lecture : les cartes revues un jour d'étude donné (composition de session, #5). Stockage persistant demandé au démarrage (D40).
 
 ## 4. Tests (validé)
 
