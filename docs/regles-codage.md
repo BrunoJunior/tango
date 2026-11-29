@@ -9,7 +9,7 @@
 - **KISS** : entre deux solutions qui marchent, la plus simple à lire gagne.
 - **Clean code** : noms explicites tirés du glossaire (`glossaire.md`), pas de code mort ni de code commenté.
 - **Lisibilité par le nommage** : une fonction fait une seule chose et son nom dit ce qu'elle fait. Pas de limite chiffrée de taille. L'utilisateur peut demander à découper une fonction pour qu'elle se lise comme une suite d'étapes nommées.
-- **Commentaires** : uniquement le *pourquoi* que le code ne peut pas montrer.
+- **Commentaires** : uniquement le _pourquoi_ que le code ne peut pas montrer.
 - **Dépendances** : toute nouvelle dépendance npm doit être justifiée. Jamais une dépendance pour quelques lignes.
 
 ## 2. Architecture
@@ -29,11 +29,11 @@
 
 - TypeScript en mode `strict`.
 - ESLint + Prettier.
-- Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --noEmit` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
+- Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --build` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
 
 ## 5. Tests
 
-- Vitest.
+- Vitest. Un test unitaire vit dans `__tests__/` à côté du module testé : `src/domain/learning/__tests__/study-day.spec.ts` teste `src/domain/learning/study-day.ts` (D31).
 - **TDD pour le domaine** : le test est écrit avant le code.
 - Ailleurs, tests écrits avec le code quand la logique le justifie. Pas de tests d'interface en V1.
 - Pas de seuil de couverture.

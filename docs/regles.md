@@ -5,9 +5,9 @@
 
 ## 1. Éléments révisés (existant)
 
-| Type | Clé | Facettes testées |
-|------|-----|------------------|
-| Kanji | le caractère | `sens` uniquement (pas encore les lectures) |
+| Type        | Clé              | Facettes testées                                                                         |
+| ----------- | ---------------- | ---------------------------------------------------------------------------------------- |
+| Kanji       | le caractère     | `sens` uniquement (pas encore les lectures)                                              |
 | Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais) pas encore introduit |
 
 - Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. `fr_jp` remplace `jp_fr` lors d'une révision.
@@ -30,17 +30,18 @@ Règle clé : **le QCM n'est jamais proposé après l'affichage de la réponse**
    - **Pas sûr** : un QCM à 4 choix est proposé directement, sans afficher la réponse. La bonne réponse est l'un des 4 choix.
    - **Je ne sais pas** : la réponse s'affiche, pour apprendre. Pas de QCM.
 
-| Parcours | Code |
-|----------|------|
+| Parcours                    | Code |
+| --------------------------- | ---- |
 | Je sais, puis J'avais juste | `L+` |
-| Je sais, puis J'avais faux | `L-` |
-| Pas sûr, puis QCM réussi | `Q+` |
-| Pas sûr, puis QCM raté | `Q-` |
-| Je ne sais pas | `?` |
+| Je sais, puis J'avais faux  | `L-` |
+| Pas sûr, puis QCM réussi    | `Q+` |
+| Pas sûr, puis QCM raté      | `Q-` |
+| Je ne sais pas              | `?`  |
 
 Les codes `L~` (partiel) et `Q?` disparaissent en V1. Le QCM n'a pas de choix « je ne sais pas ».
 
 Mauvaises réponses du QCM (validé) :
+
 - Vivier : tous les éléments du référentiel, pas seulement ceux déjà vus.
 - Kanji : en priorité, sens de kanji qui partagent un composant avec le kanji testé (champ `parts`). Ce sont les confusions réelles observées (持 / 寺, 聞 / 耳). Repli : kanji de même niveau JLPT, puis n'importe quel kanji.
 - Mot (`jp_fr`) : en priorité, traductions de mots de la même catégorie grammaticale. Repli : n'importe quel mot (certaines catégories ont moins de 4 mots).
@@ -50,14 +51,14 @@ Mauvaises réponses du QCM (validé) :
 
 Codes existants (pour l'import de l'historique) :
 
-| Code | Signification |
-|------|---------------|
-| `L+` | Rappel libre réussi |
-| `L-` | Rappel libre faux |
-| `L~` | Rappel libre partiel |
-| `?`  | Non su (rappel libre) |
-| `Q+` | QCM réussi |
-| `Q-` | QCM raté |
+| Code | Signification          |
+| ---- | ---------------------- |
+| `L+` | Rappel libre réussi    |
+| `L-` | Rappel libre faux      |
+| `L~` | Rappel libre partiel   |
+| `?`  | Non su (rappel libre)  |
+| `Q+` | QCM réussi             |
+| `Q-` | QCM raté               |
 | `Q?` | QCM « je ne sais pas » |
 
 ## 4. Statuts et intervalles de révision
@@ -66,28 +67,29 @@ Statuts : `nouveau` → `vu` → `en_cours` → `connu` → `assimile`.
 
 **Existant** : intervalles comptés en numéros de quiz.
 
-| Statut | Condition observée | Prochaine révision |
-|--------|--------------------|--------------------|
-| `vu` | Rappel libre et QCM ratés | quiz + 1 |
-| `en_cours` | Rappel libre raté ou partiel, QCM réussi | quiz + 2 |
-| `connu` | Rappel libre réussi (1re fois) | quiz + 4 |
-| `assimile` | Rappel libre réussi une 2e fois | quiz + 8 |
+| Statut     | Condition observée                       | Prochaine révision |
+| ---------- | ---------------------------------------- | ------------------ |
+| `vu`       | Rappel libre et QCM ratés                | quiz + 1           |
+| `en_cours` | Rappel libre raté ou partiel, QCM réussi | quiz + 2           |
+| `connu`    | Rappel libre réussi (1re fois)           | quiz + 4           |
+| `assimile` | Rappel libre réussi une 2e fois          | quiz + 8           |
 
 **V1** : intervalles en jours (décision D6), calculés par FSRS (D12). Les statuts deviennent des libellés calculés à partir de l'état FSRS.
 
 Correspondance entre parcours et notes FSRS (validé) :
 
-| Parcours | Note FSRS |
-|----------|-----------|
-| `L+` (Je sais, juste) | Good |
-| `Q+` (Pas sûr, QCM réussi) | Hard |
-| `L-` (Je sais, faux) | Again |
-| `Q-` (Pas sûr, QCM raté) | Again |
-| `?` (Je ne sais pas) | Again |
+| Parcours                   | Note FSRS |
+| -------------------------- | --------- |
+| `L+` (Je sais, juste)      | Good      |
+| `Q+` (Pas sûr, QCM réussi) | Hard      |
+| `L-` (Je sais, faux)       | Again     |
+| `Q-` (Pas sûr, QCM raté)   | Again     |
+| `?` (Je ne sais pas)       | Again     |
 
 La note Easy n'est pas utilisée.
 
 Configuration FSRS (validé) :
+
 - `enable_short_term: false` : pas de pas d'apprentissage en minutes. Une carte ratée revient au plus tôt le lendemain.
 - **Jour** = jour local de l'appareil, avec bascule à **4 h du matin** (une session à 1 h compte pour la veille).
 - Une carte est **due** si sa date de révision est ≤ la fin du jour courant.
@@ -107,6 +109,7 @@ Configuration FSRS (validé) :
 - Écarts constatés : 一, 俺, 様, 数 et 第 ont été sautés, sans raison connue. Dans un lot, l'ordre est mélangé.
 
 **V1 (validé)** :
+
 - Ordre strict de première apparition dans le CSV. Les kanji sautés sont réintégrés.
 - Le CSV ne couvre que 954 des 2136 kanji jōyō. Les 1182 autres viennent ensuite, triés par JLPT (N5 vers N1) puis par rang de fréquence.
 - 8 mots contiennent des kanji hors jōyō (叩 喧 嘘 嘩 噂 噛 嬉 揃 舐). Ces kanji ne sont pas dans la base : on ne les exige pas comme prérequis.
@@ -121,26 +124,27 @@ Configuration FSRS (validé) :
 
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
-| Quiz | Date |
-|------|------|
-| 1 | 2026-11-25 |
-| 2 | 2026-11-26 |
-| 3 et 3b | 2026-11-27 |
-| 4 | 2026-11-28, 09:00 |
-| 5 | 2026-11-28, 19:00 |
+| Quiz    | Date              |
+| ------- | ----------------- |
+| 1       | 2026-11-25        |
+| 2       | 2026-11-26        |
+| 3 et 3b | 2026-11-27        |
+| 4       | 2026-11-28, 09:00 |
+| 5       | 2026-11-28, 19:00 |
 
 3b est rejoué juste après 3, le même jour.
 
 L'historique est rejoué dans FSRS, une révision par élément et par quiz. Correspondance des anciens codes :
 
-| Codes d'un même quiz | Note FSRS |
-|----------------------|-----------|
-| `L+` | Good |
-| `L~` puis `Q+` | Hard |
-| `L-` ou `?` (quel que soit le QCM) | Again |
-| `Q-` ou `Q?` | Again |
+| Codes d'un même quiz               | Note FSRS |
+| ---------------------------------- | --------- |
+| `L+`                               | Good      |
+| `L~` puis `Q+`                     | Hard      |
+| `L-` ou `?` (quel que soit le QCM) | Again     |
+| `Q-` ou `Q?`                       | Again     |
 
 Lecture de l'historique (format réel, vérifié) :
+
 - On extrait les jetons `<quiz>:<code>` (ex. `3b:L-`, `4:Q+`). Le texte libre autour (`sens`, `lecture (にち)`…) est ignoré pour le rejeu et conservé tel quel dans une note de la carte.
 - Les notes du fichier (`kanji:持`, `vocab:398`…) deviennent des notes de carte. La note globale `fr_jp` est ignorée : elle est remplacée par la règle D16.
 - Le fichier contient 55 kanji et 55 mots.
@@ -174,22 +178,24 @@ Lecture de l'historique (format réel, vérifié) :
 ## 11. Statistiques (V1)
 
 Validé :
+
 - **Note sur 20** de chaque session.
 - **Taux de complétion par niveau JLPT** (kanji uniquement : le CSV ne donne pas de niveau JLPT pour les mots). Un groupe « hors JLPT » regroupe les kanji sans niveau.
 - **Éléments les plus ratés**, pour les réviser.
 
 Validé :
+
 - Note sur 20 = (nombre de `L+` + 0,5 × nombre de `Q+`) / nombre de questions × 20.
 - Un kanji compte comme « complété » à partir du statut `connu`.
 - Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
 
-| Statut | Condition |
-|--------|-----------|
-| `nouveau` | Jamais révisé |
-| `vu` | Dernière révision notée Again |
-| `en_cours` | Stabilité < 7 jours |
-| `connu` | Stabilité de 7 à 21 jours |
-| `assimile` | Stabilité ≥ 21 jours |
+| Statut     | Condition                     |
+| ---------- | ----------------------------- |
+| `nouveau`  | Jamais révisé                 |
+| `vu`       | Dernière révision notée Again |
+| `en_cours` | Stabilité < 7 jours           |
+| `connu`    | Stabilité de 7 à 21 jours     |
+| `assimile` | Stabilité ≥ 21 jours          |
 
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
 - L'écran des plus ratés affiche la liste et un bouton qui lance une session sur ces éléments. Les révisions de cette session mettent FSRS à jour normalement.
@@ -204,12 +210,14 @@ Validé :
 ## 13. Contenu de la correction (V1, validé)
 
 **Kanji** :
+
 - Sens en français (en anglais si KANJIDIC2 n'a pas de sens français, soit 149 kanji).
 - Lectures on et kun, pour information (pas de quiz dessus).
 - Nombre de traits.
 - 2 ou 3 mots déjà connus qui utilisent ce kanji, avec furigana.
 
 **Mot** :
+
 - Furigana, lecture, traduction, exemple JP + FR, remarque du CSV.
 - Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 

@@ -21,4 +21,17 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 
 ## Commandes
 
-À compléter au sprint 1 (installation, dev, tests, lint, deploy).
+Node 24 (`.nvmrc`). Si `npm` n'est pas dans le PATH : `export PATH=~/.nvm/versions/node/v24.15.0/bin:$PATH`.
+
+| Commande             | Rôle                                                        |
+| -------------------- | ----------------------------------------------------------- |
+| `npm install`        | Installe les dépendances et le hook de pre-commit           |
+| `npm run dev`        | Serveur de développement                                    |
+| `npm test`           | Tests (Vitest, une passe) ; `npm run test:watch` en continu |
+| `npm run lint`       | ESLint avec correction                                      |
+| `npm run format`     | Prettier sur tout le dépôt                                  |
+| `npm run type-check` | Vérification des types (`vue-tsc`)                          |
+| `npm run build`      | Typage puis build dans `dist/`                              |
+
+Tests : `<module>.spec.ts` dans un dossier `__tests__/` à côté du module testé (D31).
+Pre-commit : `lint-staged`, puis typage et tests sur tout le projet.
