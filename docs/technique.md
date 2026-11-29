@@ -37,7 +37,7 @@ Base IndexedDB (Dexie). Tables :
 | `notes`    | Notes d'erreurs par carte (importées de l'existant)                                                                                                                                                               |
 | `settings` | Quotas du jour, taille maximale de session (50 par défaut), rétention cible                                                                                                                                       |
 
-Export / import : un fichier JSON contenant ces tables.
+Export / import : un fichier JSON contenant les tables utilisateur existantes (`cards`, `reviews`, `notes`), voir « Sauvegarde » plus bas.
 
 Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, D46).
 
@@ -79,7 +79,7 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 3, tabl
 | `cardKey` | Clé de la carte, indexée (lecture des notes d'une session)       |
 | `text`    | Texte de la note (note du fichier ou historique, `regles.md` §8) |
 
-Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz.
+Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz. Une réponse datée avant la dernière révision de la carte (horloge reculée, sauvegarde venue d'un appareil en avance) est programmée à partir de `lastReview` ; la révision enregistrée garde sa vraie date (D57).
 
 Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). Les index sur `cards.due` et `reviews.studyDay` ne sont pas lus pour l'instant (D49). Stockage persistant demandé au démarrage (D40).
 
@@ -91,7 +91,13 @@ Composition d'une session (#14, `regles.md` §9) : `composeSession(kanji, cards,
 
 `startSession` lit ensuite les notes des kanji retenus (`loadNotes(cardKeys)`, index `cardKey`) : la correction d'un kanji les affiche.
 
-Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWordForms()` valide `rank`, `kanjiForm`, `reading`), puis `parseLegacyProgress(data, reference)` (`src/domain/learning/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidLegacyFileError`, dont le message en français nomme l'entrée fautive ; l'accueil l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData(cards, notes)` vide `cards`, `reviews` et `notes` puis écrit les cartes et les notes, dans une seule transaction (D52).
+Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWordForms()` valide `rank`, `kanjiForm`, `reading`), puis `parseLegacyProgress(data, reference)` (`src/domain/learning/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidFileError` (`src/application/imported-file.ts`, commun à l'import de l'existant et à la sauvegarde), dont le message en français nomme l'entrée fautive ; l'accueil l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData({ cards, reviews, notes })` vide `cards`, `reviews` et `notes` puis écrit les cartes et les notes (aucune révision, D52), dans une seule transaction.
+
+Sauvegarde (#16, `regles.md` §15, D56) :
+
+- Export : `exportBackup(now)` (`src/application/backup.ts`) lit toutes les tables utilisateur dans une transaction en lecture (`loadUserData()`, révisions et notes dans l'ordre d'insertion, sans `id` ni `studyDay`), puis `serializeBackup(userData, now)` (`src/domain/learning/backup.ts`) écrit le JSON. L'accueil le télécharge (`Blob` et lien `<a download>`) sous le nom `tango-backup-<jour d'étude>.json`. Les données de référence n'y sont jamais (D20).
+- Format (version 1) : `{ "version": 1, "exportedAt", "cards": [...], "reviews": [...], "notes": [...] }`. Champs d'une carte, d'une révision et d'une note : ceux des tables ci-dessus, sans `id` ni `studyDay` (régénérés à l'import). Dates au format ISO de `JSON.stringify` (UTC, à la milliseconde).
+- Import : `importBackup(contenu, confirmOverwrite)` ; `parseBackup(data)` valide tout le fichier avant toute question : version 1, aucune clé inconnue (racine et entrées), clé de carte bien formée (`isCardKey`), `state`, `path` et `rating` parmi leurs valeurs, nombres positifs ou nuls (entiers pour `scheduledDays`, `learningSteps`, `reps`, `lapses`), textes non vides, `typedAnswer` facultatif, carte en double refusée. Une date doit être exactement au format ISO écrit par l'export ; elle redevient un `Date` avant toute écriture (une chaîne fausserait le tri par `due` et rendrait `isDue` faux sans erreur). Puis D45, et `replaceUserData` écrit les trois tables dans une seule transaction, `studyDay` recalculé par `studyDay(answeredAt)` comme à l'enregistrement (D39). Toute erreur n'écrit rien.
 
 Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
@@ -120,7 +126,7 @@ src/
     reference/      # Kanji, Word : référentiel en lecture seule
     learning/       # Card, Review, Session, déblocage, composition de session, note sur 20, statuts
   application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
-                    # importLegacyProgress, exportBackup, getStats
+                    # importLegacyProgress, exportBackup, importBackup, getStats
   infrastructure/   # Dexie (stockage), chargement des JSON de référence
   ui/               # Vue 3 : écrans, appelle uniquement les cas d'usage
 ```
