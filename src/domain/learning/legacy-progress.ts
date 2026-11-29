@@ -31,7 +31,7 @@ const HISTORY_NOTE_PREFIX = 'Historique : '
 interface LegacyItem {
   readonly cardKey: string
   readonly history: string
-  readonly results: readonly LegacyQuizResult[]
+  readonly results: readonly [LegacyQuizResult, ...LegacyQuizResult[]]
 }
 
 /**
@@ -95,7 +95,10 @@ function parseWordItems(
         // fr_jp included: it is absent until tested, and words were never tested that way.
         if (unexpected !== undefined) throw new Error(`clé inattendue « ${unexpected} »`)
         // The displayed word guards against a shifted rank: the card would test another word.
-        if (entry.m !== word.kanjiForm && entry.m !== word.reading) {
+        if (
+          typeof entry.m !== 'string' ||
+          (entry.m !== word.kanjiForm && entry.m !== word.reading)
+        ) {
           const expected = word.kanjiForm ?? word.reading
           throw new Error(
             `« ${String(entry.m)} » ne correspond pas au mot de ce rang (« ${expected} »)`,
@@ -118,13 +121,10 @@ function checkedItem(cardKey: string, entry: unknown): LegacyItem {
 
 // Built through reviewCard, so an imported card has the very shape of a card made in the app (D48).
 function replay({ cardKey, results }: LegacyItem): Card {
-  let card: Card | undefined
-  for (const { quiz, rating } of results) {
-    card = reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating })
-  }
-  // Unreachable: a parsed history holds at least one quiz.
-  if (!card) throw new Error(`${cardKey}: empty history`)
-  return card
+  const review = (card: Card | undefined, { quiz, rating }: LegacyQuizResult): Card =>
+    reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating })
+  const [first, ...rest] = results
+  return rest.reduce(review, review(undefined, first))
 }
 
 function fileNotes(

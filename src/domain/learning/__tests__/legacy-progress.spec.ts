@@ -132,6 +132,11 @@ describe('parseLegacyProgress', () => {
       'mot n° 1 : « に » ne correspond pas au mot de ce rang (« の »)',
     ],
     [
+      'a null word for a word without kanji form',
+      legacyFile({ vocab: { '1': { m: null, jp_fr: ['vu', 1, 2, '1:?'] } } }),
+      'mot n° 1 : « null » ne correspond pas au mot de ce rang (« の »)',
+    ],
+    [
       'a word with a fr_jp history',
       legacyFile({
         vocab: { '1': { m: 'の', jp_fr: ['vu', 1, 2, '1:?'], fr_jp: ['vu', 1, 2, '1:?'] } },

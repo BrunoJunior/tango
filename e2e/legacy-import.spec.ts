@@ -27,6 +27,20 @@ function legacyFileInput(page: Page) {
   return page.getByLabel('Importer l’ancien suivi')
 }
 
+/** Answers one kanji of a fresh session, then reloads the home screen: the database is not empty. */
+async function answerOneKanji(page: Page): Promise<string> {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  const kanji = page.getByRole('heading', { level: 2 })
+  await expect(kanji).toHaveText(/^.$/u)
+  const answered = (await kanji.textContent()) ?? ''
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(kanji).not.toHaveText(answered)
+  await page.reload()
+  return answered
+}
+
 test('the next session offers the due imported kanji, with their notes, and skips the others', async ({
   page,
 }) => {
@@ -59,15 +73,7 @@ test('the next session offers the due imported kanji, with their notes, and skip
 test('an import over existing data asks first, and changes nothing when declined', async ({
   page,
 }) => {
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const answered = await kanji.textContent()
-  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(kanji).not.toHaveText(answered ?? '')
-  await page.reload()
+  const answered = await answerOneKanji(page)
 
   const questions: string[] = []
   page.once('dialog', (dialog) => {
@@ -95,8 +101,15 @@ test('an import over existing data asks first, and changes nothing when declined
   )
 })
 
-test('an invalid file is rejected with its reason and writes nothing', async ({ page }) => {
-  await page.goto('/')
+test('an invalid file is rejected with its reason, before any question, and writes nothing', async ({
+  page,
+}) => {
+  const answered = await answerOneKanji(page)
+  const questions: string[] = []
+  page.on('dialog', (dialog) => {
+    questions.push(dialog.message())
+    void dialog.accept()
+  })
   await legacyFileInput(page).setInputFiles({
     name: 'suivi_japonais.json',
     mimeType: 'application/json',
@@ -108,5 +121,7 @@ test('an invalid file is rejected with its reason and writes nothing', async ({ 
   await expect(page.getByRole('alert')).toHaveText(
     'Fichier de suivi invalide : kanji « 言 » : quiz inconnu « 6 ». Rien n’a été importé.',
   )
-  expect(await storedCardKeys(page)).toEqual([])
+  // The file is checked in full before the D45 question (D55).
+  expect(questions).toEqual([])
+  expect(await storedCardKeys(page)).toEqual([`kanji:${answered}:meaning`])
 })

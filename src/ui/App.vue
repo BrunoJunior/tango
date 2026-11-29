@@ -158,7 +158,12 @@ function goHome(): void {
       <section class="legacy-import">
         <label>
           Importer l’ancien suivi (<code>suivi_japonais.json</code>)
-          <input type="file" accept="application/json" :disabled="busy" @change="onLegacyFile" />
+          <input
+            type="file"
+            accept="application/json,.json"
+            :disabled="busy"
+            @change="onLegacyFile"
+          />
         </label>
         <p v-if="imported" role="status">
           Import réussi : {{ imported.kanji }} kanji, {{ imported.words }} mots et

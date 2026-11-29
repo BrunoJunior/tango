@@ -40,10 +40,15 @@ export function legacyQuizDate(quiz: LegacyQuiz): Date {
  * One result per quiz, in quiz order, from the `<quiz>:<code>` tokens; the free text around them
  * is ignored. Any unexpected quiz, code, combination or order throws.
  */
-export function parseLegacyHistory(history: string): readonly LegacyQuizResult[] {
-  const groups = groupByQuiz(quizTokens(history))
-  if (groups.length === 0) throw new Error('aucun jeton <quiz>:<code>')
-  return groups.map(({ quiz, codes }) => ({ quiz, rating: quizRating(quiz, codes) }))
+export function parseLegacyHistory(
+  history: string,
+): readonly [LegacyQuizResult, ...LegacyQuizResult[]] {
+  const [first, ...rest] = groupByQuiz(quizTokens(history)).map(({ quiz, codes }) => ({
+    quiz,
+    rating: quizRating(quiz, codes),
+  }))
+  if (!first) throw new Error('aucun jeton <quiz>:<code>')
+  return [first, ...rest]
 }
 
 /** Whether the history holds free text besides its `<quiz>:<code>` tokens. */
