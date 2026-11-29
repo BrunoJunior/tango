@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { studyDay } from '../study-day'
+import { studyDay } from '../study-day.ts'
 
 describe('studyDay', () => {
   it('returns the local calendar date during the day', () => {
