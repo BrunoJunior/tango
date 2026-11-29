@@ -10,6 +10,7 @@ import {
   parseLegacyHistory,
   type LegacyQuizResult,
 } from './legacy-history.ts'
+import { isRecord, withEntryName } from './validation.ts'
 
 /** The reference data an import is checked against. */
 export interface LegacyReference {
@@ -149,18 +150,4 @@ function fileNotes(
 // is kept verbatim (D54).
 function historyNote({ cardKey, history }: LegacyItem): CardNote[] {
   return hasFreeText(history) ? [{ cardKey, text: `${HISTORY_NOTE_PREFIX}${history}` }] : []
-}
-
-function withEntryName<T>(name: string, check: () => T): T {
-  try {
-    return check()
-  } catch (error) {
-    throw new Error(`${name} : ${error instanceof Error ? error.message : String(error)}`, {
-      cause: error,
-    })
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
