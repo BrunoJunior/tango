@@ -36,6 +36,7 @@
 | D28 | Catégorie grammaticale affichée sur la carte ; particules apprises comme le reste, avec une note de rôle et des exemples                                                                 | Les particules sont essentielles ; la catégorie lève des ambiguïtés                                                                                                               | Validé |
 | D29 | Les données saisies pendant le sprint 1 sont jetables : purge au sprint 2, avant l'import de l'existant                                                                                  | Pas de FSRS au sprint 1 ; évite tout conflit avec l'import                                                                                                                        | Validé |
 | D30 | Identifiant d'un mot = son rang dans le CSV, figé                                                                                                                                        | Le CSV est une source figée du dépôt ; une régénération casserait les cartes                                                                                                      | Validé |
+| D31 | Tests unitaires dans un dossier `__tests__/` à côté du module testé                                                                                                                      | Sépare visuellement tests et code sans quitter la convention `create-vue` (proximité, import court) ; un `tests/` racine en miroir aurait imposé deux arborescences à maintenir   | Validé |
 
 ## Distribution (D10)
 

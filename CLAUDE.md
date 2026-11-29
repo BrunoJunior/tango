@@ -33,5 +33,5 @@ Node 24 (`.nvmrc`). Si `npm` n'est pas dans le PATH : `export PATH=~/.nvm/versio
 | `npm run type-check` | Vérification des types (`vue-tsc`)                          |
 | `npm run build`      | Typage puis build dans `dist/`                              |
 
-Tests : fichiers `*.spec.ts` à côté du code testé.
+Tests : `<module>.spec.ts` dans un dossier `__tests__/` à côté du module testé (D31).
 Pre-commit : `lint-staged`, puis typage et tests sur tout le projet.

@@ -33,7 +33,7 @@
 
 ## 5. Tests
 
-- Vitest.
+- Vitest. Un test unitaire vit dans `__tests__/` à côté du module testé : `src/domain/learning/__tests__/study-day.spec.ts` teste `src/domain/learning/study-day.ts` (D31).
 - **TDD pour le domaine** : le test est écrit avant le code.
 - Ailleurs, tests écrits avec le code quand la logique le justifie. Pas de tests d'interface en V1.
 - Pas de seuil de couverture.
