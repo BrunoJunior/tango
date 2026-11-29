@@ -22,6 +22,7 @@ Fichiers JSON statiques, générés à partir des fichiers sources par un script
 - **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR, sinon EN (`meanings`, langue dans `meaningLanguage` : `fr` ou `en`), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts`), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
 - **Mots** (`Word`, depuis le CSV) : rang (`rank`, identifiant figé, D30), forme kanji (`kanjiForm`, ou `null`), lecture (`reading`), catégorie (`category`), traduction (`translation`), exemple JP + FR (`example`, `exampleTranslation`), remarque (`remark`, ou `null`), indicateur « écrit en kana » (`kanaUsual`), indicateur homographe (`homograph`), kanji prérequis (`prerequisiteKanji`).
 - Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`) sont dans `src/domain/reference/` (D36 à D38).
+- Chargement dans l'appli (`src/infrastructure/reference-data.ts`) : `loadKanji()` lit `data/kanji.json` par `fetch` (servi hors ligne par le service worker) et valide strictement les champs utilisés par le quiz (D44).
 - L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli.
 
 ## 3. Données utilisateur (validé)
@@ -53,6 +54,8 @@ Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
 
 Pas de note FSRS au sprint 1. Lecture : les cartes revues le jour d'étude courant (`cardKeysReviewedToday(now)`, composition de session, #5). Stockage persistant demandé au démarrage (D40).
+
+Quiz du sprint 1 (#5) : une session = les 20 premiers kanji, dans l'ordre d'introduction, dont la carte `kanji:<caractère>:meaning` n'a aucune révision le jour d'étude courant (`composeSession`). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
 ## 4. Tests (validé)
 
@@ -90,4 +93,5 @@ Règles :
 - Les dépendances pointent vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
 - **Pas de port par principe** : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment.
 - L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
+- Interface : pas de routeur, l'écran découle de l'état de `App.vue` (D41) ; un échec de chargement ou d'enregistrement affiche un message (D43).
 - Termes du domaine : voir `glossaire.md`.

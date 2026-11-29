@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { answerPath, createReview } from '../review.ts'
+
+describe('answerPath', () => {
+  it('maps "Je sais" then "J\'avais juste" to L+', () => {
+    expect(answerPath({ claim: 'know', wasRight: true })).toBe('L+')
+  })
+
+  it('maps "Je sais" then "J\'avais faux" to L-', () => {
+    expect(answerPath({ claim: 'know', wasRight: false })).toBe('L-')
+  })
+
+  it('maps "Je ne sais pas" to ?', () => {
+    expect(answerPath({ claim: 'dontKnow' })).toBe('?')
+  })
+})
+
+describe('createReview', () => {
+  const answeredAt = new Date(2026, 10, 29, 14, 30)
+  const base = {
+    cardKey: 'kanji:言:meaning',
+    sessionId: 'session-1',
+    path: 'L+',
+    answeredAt,
+  } as const
+
+  it('keeps every field and the typed answer', () => {
+    expect(createReview({ ...base, typedAnswer: 'dire' })).toEqual({
+      cardKey: 'kanji:言:meaning',
+      sessionId: 'session-1',
+      path: 'L+',
+      answeredAt,
+      typedAnswer: 'dire',
+    })
+  })
+
+  it('trims the typed answer', () => {
+    expect(createReview({ ...base, typedAnswer: '  dire \n' }).typedAnswer).toBe('dire')
+  })
+
+  it.each(['', '   ', '\t\n'])('omits an empty typed answer (%j)', (typedAnswer) => {
+    expect(createReview({ ...base, typedAnswer })).not.toHaveProperty('typedAnswer')
+  })
+})

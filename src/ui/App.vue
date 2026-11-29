@@ -1,7 +1,148 @@
-<script setup lang="ts"></script>
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import {
+  answerQuestion,
+  startSession,
+  type Claim,
+  type SelfAssessment,
+  type Session,
+} from '../application/session.ts'
+import CorrectionScreen from './CorrectionScreen.vue'
+import QuestionScreen from './QuestionScreen.vue'
+
+// No router: the screen follows from this state (see screen below).
+const session = ref<Session | null>(null)
+const index = ref(0)
+/** Null while the question is asked; the first choice once the correction is shown. */
+const claim = ref<Claim | null>(null)
+const typedAnswer = ref('')
+const busy = ref(false)
+const error = ref<string | null>(null)
+
+const current = computed(() => session.value?.kanji[index.value])
+const screen = computed(() => {
+  if (error.value !== null) return 'error'
+  if (session.value === null) return 'home'
+  if (current.value === undefined) return 'end'
+  return claim.value === null ? 'question' : 'correction'
+})
+
+// The new screen puts a button where the one just tapped was: without this pause, the second
+// tap of a double tap would answer the next kanji unseen (e.g. "Suivant" then "Je ne sais pas").
+const SETTLE_MS = 350
+const settling = ref(false)
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+watch(screen, () => {
+  clearTimeout(settleTimer)
+  settling.value = true
+  settleTimer = setTimeout(() => (settling.value = false), SETTLE_MS)
+})
+
+async function start(): Promise<void> {
+  await run('Impossible de charger les kanji.', async () => {
+    session.value = await startSession(new Date())
+    index.value = 0
+    showQuestion()
+  })
+}
+
+async function onClaim(choice: Claim): Promise<void> {
+  // "Je ne sais pas" already settles the answer path: save it before showing the correction.
+  if (choice === 'dontKnow' && !(await save({ claim: 'dontKnow' }))) return
+  claim.value = choice
+}
+
+async function onChecked(wasRight: boolean): Promise<void> {
+  if (await save({ claim: 'know', wasRight })) next()
+}
+
+function next(): void {
+  index.value += 1
+  showQuestion()
+}
+
+function showQuestion(): void {
+  claim.value = null
+  typedAnswer.value = ''
+}
+
+function save(assessment: SelfAssessment): Promise<boolean> {
+  return run("Impossible d'enregistrer la réponse.", async () => {
+    if (!session.value || !current.value) throw new Error('No question to answer')
+    await answerQuestion(
+      {
+        sessionId: session.value.id,
+        character: current.value.character,
+        assessment,
+        typedAnswer: typedAnswer.value,
+      },
+      new Date(),
+    )
+  })
+}
+
+/** Runs an action with buttons disabled; on failure, shows the message instead of the quiz. */
+async function run(failure: string, action: () => Promise<void>): Promise<boolean> {
+  busy.value = true
+  try {
+    await action()
+    return true
+  } catch (cause) {
+    console.error(cause)
+    error.value = failure
+    return false
+  } finally {
+    busy.value = false
+  }
+}
+
+function goHome(): void {
+  session.value = null
+  error.value = null
+}
+</script>
 
 <template>
-  <h1>Tango</h1>
+  <header>
+    <h1>Tango</h1>
+  </header>
+  <main :class="{ settling }">
+    <template v-if="screen === 'home'">
+      <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
+    </template>
+    <template v-else-if="screen === 'question' && session && current">
+      <QuestionScreen
+        v-model:typed-answer="typedAnswer"
+        :kanji="current"
+        :position="index + 1"
+        :total="session.kanji.length"
+        :busy="busy"
+        @claim="onClaim"
+      />
+    </template>
+    <template v-else-if="screen === 'correction' && current && claim">
+      <CorrectionScreen
+        :kanji="current"
+        :claim="claim"
+        :typed-answer="typedAnswer"
+        :busy="busy"
+        @checked="onChecked"
+        @next="next"
+      />
+    </template>
+    <template v-else-if="screen === 'end' && session">
+      <p class="message">
+        {{
+          session.kanji.length === 0 ? 'Aucun kanji à réviser aujourd’hui.' : 'Session terminée.'
+        }}
+      </p>
+      <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
+    </template>
+    <template v-else-if="screen === 'error'">
+      <p class="message" role="alert">{{ error }}</p>
+      <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
+    </template>
+  </main>
   <footer>
     <small>
       Données kanji :
@@ -10,3 +151,140 @@
     </small>
   </footer>
 </template>
+
+<style>
+:root {
+  --accent: #1e3a5f;
+  --border: #c5ccd6;
+  --muted: #5b6573;
+  color-scheme: light;
+  color: #1a1a1a;
+  background: #fff;
+  font-family: system-ui, sans-serif;
+  line-height: 1.4;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+  box-sizing: border-box;
+}
+
+[lang='ja'] {
+  font-family:
+    'Noto Sans CJK JP', 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
+    Meiryo, sans-serif;
+}
+
+h1 {
+  margin: 1rem 0;
+  font-size: 1.5rem;
+  color: var(--accent);
+}
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+main.settling button {
+  pointer-events: none;
+}
+
+footer {
+  padding: 1rem 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+button {
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--accent);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+button.primary {
+  background: var(--accent);
+  color: #fff;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 3rem;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1.125rem;
+}
+
+.progress {
+  margin: 0;
+  color: var(--muted);
+  text-align: right;
+}
+
+.kanji {
+  margin: 0;
+  font-size: clamp(6rem, 40vw, 10rem);
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-bottom: 0.5rem;
+}
+
+.actions > :only-child {
+  grid-column: 1 / -1;
+}
+
+.correction {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.correction dt {
+  color: var(--muted);
+}
+
+.correction dd {
+  margin: 0;
+}
+
+.message {
+  font-size: 1.25rem;
+  text-align: center;
+}
+</style>
