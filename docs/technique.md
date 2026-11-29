@@ -73,9 +73,15 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 2, tabl
 
 Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz.
 
-Lecture : les cartes revues le jour d'étude courant (`cardKeysReviewedToday(now)`, composition de session, #5). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale) ; l'index sur `due` permet de lire les cartes dues par un intervalle (`where('due').below(studyDayEnd(now))`, #14). Stockage persistant demandé au démarrage (D40).
+Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). Les index sur `cards.due` et `reviews.studyDay` ne sont pas lus pour l'instant (D49). Stockage persistant demandé au démarrage (D40).
 
-Quiz du sprint 1 (#5) : une session = les 20 premiers kanji, dans l'ordre d'introduction, dont la carte `kanji:<caractère>:meaning` n'a aucune révision le jour d'étude courant (`composeSession`). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
+Composition d'une session (#14, `regles.md` §9) : `composeSession(kanji, cards, now)` ne retient que les cartes `kanji:<caractère>:meaning` (les cartes de mots attendent le sprint 3), puis :
+
+1. les révisions dues (`isDue`), les plus en retard d'abord (tri par `due` croissant) ;
+2. les nouveautés : les kanji sans carte, dans l'ordre d'introduction, dans la limite du reste du quota du jour (`DAILY_NEW_KANJI_QUOTA` = 20, moins les kanji répondus pour la première fois le jour d'étude courant : carte avec `reps = 1` et `lastReview` ce jour-là, D49) ;
+3. le tout limité à `MAX_SESSION_QUESTIONS` = 50 questions (en dur jusqu'au sprint 4, D46), les révisions dues remplissant la session en premier.
+
+Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
 ## 4. Tests (validé)
 

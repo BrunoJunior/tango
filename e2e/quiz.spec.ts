@@ -30,7 +30,7 @@ function storedRecords<T>(page: Page, storeName: 'cards' | 'reviews'): Promise<T
   )
 }
 
-test('answered kanji are saved and left out of the next session of the day', async ({ page }) => {
+test('each answer is saved with its path, rating and typed answer', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
 
@@ -55,7 +55,6 @@ test('answered kanji are saved and left out of the next session of the day', asy
   await page.getByRole('button', { name: "J'avais faux" }).click()
 
   await expect(kanji).not.toHaveText(third ?? '')
-  const fourth = await kanji.textContent()
 
   const reviews = await storedRecords<StoredReview>(page, 'reviews')
   expect(reviews).toEqual([
@@ -70,12 +69,6 @@ test('answered kanji are saved and left out of the next session of the day', asy
   ])
   expect(reviews[0]).not.toHaveProperty('typedAnswer')
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
-
-  // Only IndexedDB survives the reload: the new session must skip the three answered kanji.
-  await page.reload()
-  await page.getByRole('button', { name: 'Commencer' }).click()
-  await expect(kanji).toHaveText(fourth ?? '')
-  await expect(page.getByText('1 / 20')).toBeVisible()
 })
 
 test('an answered kanji gets a card due on a later study day', async ({ page }) => {
@@ -93,4 +86,58 @@ test('an answered kanji gets a card due on a later study day', async ({ page }) 
   expect(cards).toEqual([expect.objectContaining({ cardKey: `kanji:${answered}:meaning` })])
   const today = studyDay(new Date())
   expect(cards.map((card) => studyDay(card.due) > today)).toEqual([true])
+})
+
+test('new kanji answered today are deducted from the daily quota', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await expect(page.getByText('1 / 20')).toBeVisible()
+
+  const kanji = page.getByRole('heading', { level: 2 })
+  await expect(kanji).toHaveText(/^.$/u)
+  const first = await kanji.textContent()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(kanji).not.toHaveText(first ?? '')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByText('Traits')).toBeVisible()
+
+  // Reloading must not hand out a fresh quota: 2 of the 20 new kanji of the day are used.
+  await page.reload()
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await expect(page.getByText('1 / 18')).toBeVisible()
+})
+
+test('a failed kanji comes back as a due review on the next study day', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 10, 29, 10, 0) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByText('Traits')).toBeVisible()
+
+  await page.clock.setSystemTime(new Date(2026, 10, 30, 10, 0))
+  await page.reload()
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  // A fresh daily quota of 20 new kanji, plus the failed one, due again.
+  await expect(page.getByText('1 / 21')).toBeVisible()
+})
+
+test('once the daily quota is used up and nothing is due, no empty session starts', async ({
+  page,
+}) => {
+  // 20 answers, each waiting out the 350 ms tap guard (D43): close to the 30 s default timeout.
+  test.slow()
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  for (let position = 1; position <= 20; position++) {
+    await expect(page.getByText(`${position} / 20`)).toBeVisible()
+    await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+    await page.getByRole('button', { name: 'Suivant' }).click()
+  }
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
+  await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
 })

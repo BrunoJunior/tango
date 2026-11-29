@@ -18,6 +18,8 @@ const claim = ref<Claim | null>(null)
 const typedAnswer = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
+/** Set when Commencer finds nothing due and the daily quota used up: no empty session starts. */
+const nothingToReview = ref(false)
 
 const current = computed(() => session.value?.kanji[index.value])
 const screen = computed(() => {
@@ -40,7 +42,10 @@ watch(screen, () => {
 
 async function start(): Promise<void> {
   await run('Impossible de charger les kanji.', async () => {
-    session.value = await startSession(new Date())
+    const started = await startSession(new Date())
+    nothingToReview.value = started.kanji.length === 0
+    if (nothingToReview.value) return
+    session.value = started
     index.value = 0
     showQuestion()
   })
@@ -99,6 +104,7 @@ async function run(failure: string, action: () => Promise<void>): Promise<boolea
 function goHome(): void {
   session.value = null
   error.value = null
+  nothingToReview.value = false
 }
 </script>
 
@@ -108,6 +114,10 @@ function goHome(): void {
   </header>
   <main :class="{ settling }">
     <template v-if="screen === 'home'">
+      <p v-if="nothingToReview" class="message" role="status">
+        Rien à réviser : aucune révision due et le quota de nouveaux kanji du jour est atteint.
+        Reviens demain !
+      </p>
       <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
     </template>
     <template v-else-if="screen === 'question' && session && current">
@@ -130,12 +140,8 @@ function goHome(): void {
         @next="next"
       />
     </template>
-    <template v-else-if="screen === 'end' && session">
-      <p class="message">
-        {{
-          session.kanji.length === 0 ? 'Aucun kanji à réviser aujourd’hui.' : 'Session terminée.'
-        }}
-      </p>
+    <template v-else-if="screen === 'end'">
+      <p class="message">Session terminée.</p>
       <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
     </template>
     <template v-else-if="screen === 'error'">
