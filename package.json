@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "type-check": "vue-tsc --build",
     "lint": "eslint . --fix --cache",
     "format": "prettier --write .",
@@ -28,6 +29,7 @@
     "*.{json,md,css,html}": "prettier --write"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^24.19.4",
     "@vitejs/plugin-vue": "^6.0.11",
