@@ -149,6 +149,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Les notes du fichier (`kanji:持`, `vocab:398`…) deviennent des notes de carte. La note globale `fr_jp` est ignorée : elle est remplacée par la règle D16.
 - Le fichier contient 55 kanji et 55 mots.
 - Tout autre écart de format fait échouer l'import avec un message clair, sans rien écrire en base.
+- Si la base contient déjà des données, l'appli demande : « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé. Non : rien ne change (D45).
 
 ## 9. Composition d'une session (V1, validé)
 
@@ -159,7 +160,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Nouveautés limitées **par jour** : 20 kanji + 10 mots. Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
-- Taille maximale d'une session : **50 questions par défaut**, réglable. Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
+- Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
 - Ordre : révisions et nouveautés **mélangées**.
 - Un mot écrit en kanji n'entre en session que si **tous ses kanji ont le statut `connu` ou mieux**. Un kanji vu pour la première fois dans la session ne débloque jamais un mot de cette même session.
 - Les nouveaux mots sont pris dans l'ordre du CSV, parmi les mots débloqués (mots en kana ou mots dont tous les kanji sont connus).

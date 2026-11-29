@@ -39,7 +39,7 @@ Base IndexedDB (Dexie). Tables :
 
 Export / import : un fichier JSON contenant ces tables.
 
-Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI).
+Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, D46).
 
 Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule table `reviews`. Données jetables, schéma modifiable sans migration (D29).
 
