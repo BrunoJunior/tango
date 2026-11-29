@@ -1,7 +1,7 @@
 import { kanjiMeaningCardKey } from '../domain/learning/card-key.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
-import { composeSession } from '../domain/learning/session.ts'
-import { cardKeysReviewedToday, saveReview } from '../infrastructure/database.ts'
+import { composeSession, shuffle } from '../domain/learning/session.ts'
+import { loadCards, saveReview } from '../infrastructure/database.ts'
 import { loadKanji, type QuizKanji } from '../infrastructure/reference-data.ts'
 
 export type { QuizKanji }
@@ -12,9 +12,10 @@ export interface Session {
   readonly kanji: readonly QuizKanji[]
 }
 
+/** Due reviews and new kanji, shuffled together; empty when nothing is due and the quota is used up. */
 export async function startSession(now: Date): Promise<Session> {
-  const [kanji, reviewedToday] = await Promise.all([loadKanji(), cardKeysReviewedToday(now)])
-  return { id: crypto.randomUUID(), kanji: composeSession(kanji, reviewedToday) }
+  const [kanji, cards] = await Promise.all([loadKanji(), loadCards()])
+  return { id: crypto.randomUUID(), kanji: shuffle(composeSession(kanji, cards, now), Math.random) }
 }
 
 export interface AnsweredQuestion {
