@@ -143,9 +143,20 @@ L'historique est rejoué dans FSRS, une révision par élément et par quiz. Cor
 | `L-` ou `?` (quel que soit le QCM) | Again     |
 | `Q-` ou `Q?`                       | Again     |
 
+Format du fichier (`suivi_japonais.json`, vérifié) :
+
+- Racine : `version` (5), `kanji`, `vocab`, `notes`. Les autres champs (`maj`, `quizz_courant`, `prochain_quizz`, `legende`, `profil`, `decisions`) sont informatifs et ignorés.
+- `kanji` : `{ "<caractère>": [statut, dernier quiz, prochaine révision, historique] }`. Seul l'historique (4e valeur, texte) est rejoué ; FSRS recalcule le reste. Le kanji doit exister dans le référentiel.
+- `vocab` : `{ "<rang>": { "m": "<mot affiché>", "jp_fr": [même tableau] } }`. Le rang doit exister dans le CSV et `m` doit être sa forme kanji ou sa lecture (garde-fou contre un décalage de rang). La clé `fr_jp` est absente tant que la facette n'a pas été testée : sa présence fait échouer l'import.
+- `notes` : `{ "kanji:<caractère>" | "vocab:<rang>" | "fr_jp": texte }`. Une note doit viser un élément présent dans le fichier.
+- Historique : jetons `<quiz>:<code>` séparés par des espaces, mêlés de texte libre (ex. `3:L- 3:Q+ sens 3:Q? lecture 4:? 4:Q+`). Un `?` seul est du texte libre.
+
 Lecture de l'historique (format réel, vérifié) :
 
-- On extrait les jetons `<quiz>:<code>` (ex. `3b:L-`, `4:Q+`). Le texte libre autour (`sens`, `lecture (にち)`…) est ignoré pour le rejeu et conservé tel quel dans une note de la carte.
+- On extrait les jetons `<quiz>:<code>` (ex. `3b:L-`, `4:Q+`). Le texte libre autour (`sens`, `lecture (にち)`…) est ignoré pour le rejeu ; l'historique entier est alors conservé tel quel dans une note de la carte (« Historique : … », D54).
+- Dans un quiz, le code de rappel libre vient en premier, puis les codes de QCM. Toute combinaison absente du tableau ci-dessus (`L~` seul, `L+` suivi d'un QCM…) fait échouer l'import (D54).
+- Heures des quiz 1 à 3 : 09:00 ; 3b : 10:00 (D53).
+- Seules les cartes et les notes sont écrites, pas de révisions dans `reviews` (D52).
 - Les notes du fichier (`kanji:持`, `vocab:398`…) deviennent des notes de carte. La note globale `fr_jp` est ignorée : elle est remplacée par la règle D16.
 - Le fichier contient 55 kanji et 55 mots.
 - Tout autre écart de format fait échouer l'import avec un message clair, sans rien écrire en base.

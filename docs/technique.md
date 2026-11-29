@@ -41,7 +41,7 @@ Export / import : un fichier JSON contenant ces tables.
 
 Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, D46).
 
-Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 2, tables `cards` et `reviews`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29).
+Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 3, tables `cards`, `reviews` et `notes`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29). La version 3 ajoute `notes` sans toucher aux autres tables.
 
 `cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/learning/card.ts` (D48).
 
@@ -71,6 +71,14 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 2, tabl
 | `rating`      | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good`                 |
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
 
+`notes` (version 3) :
+
+| Champ     | Contenu                                                          |
+| --------- | ---------------------------------------------------------------- |
+| `id`      | Clé auto-incrémentée (ordre d'affichage)                         |
+| `cardKey` | Clé de la carte, indexée (lecture des notes d'une session)       |
+| `text`    | Texte de la note (note du fichier ou historique, `regles.md` §8) |
+
 Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz.
 
 Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). Les index sur `cards.due` et `reviews.studyDay` ne sont pas lus pour l'instant (D49). Stockage persistant demandé au démarrage (D40).
@@ -80,6 +88,10 @@ Composition d'une session (#14, `regles.md` §9) : `composeSession(kanji, cards,
 1. les révisions dues (`isDue`), les plus en retard d'abord (tri par `due` croissant) ;
 2. les nouveautés : les kanji sans carte, dans l'ordre d'introduction, dans la limite du reste du quota du jour (`DAILY_NEW_KANJI_QUOTA` = 20, moins les kanji répondus pour la première fois le jour d'étude courant : carte avec `reps = 1` et `lastReview` ce jour-là, D49) ;
 3. le tout limité à `MAX_SESSION_QUESTIONS` = 50 questions (en dur jusqu'au sprint 4, D46), les révisions dues remplissant la session en premier.
+
+`startSession` lit ensuite les notes des kanji retenus (`loadNotes(cardKeys)`, index `cardKey`) : la correction d'un kanji les affiche.
+
+Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWordForms()` valide `rank`, `kanjiForm`, `reading`), puis `parseLegacyProgress(data, reference)` (`src/domain/learning/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidLegacyFileError`, dont le message en français nomme l'entrée fautive ; l'accueil l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData(cards, notes)` vide `cards`, `reviews` et `notes` puis écrit les cartes et les notes, dans une seule transaction (D52).
 
 Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
