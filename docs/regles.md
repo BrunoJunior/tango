@@ -41,8 +41,12 @@ Règle clé : **le QCM n'est jamais proposé après l'affichage de la réponse**
 Les codes `L~` (partiel) et `Q?` disparaissent en V1. Le QCM n'a pas de choix « je ne sais pas ».
 
 Mauvaises réponses du QCM (validé) :
-- Kanji : sens de kanji qui partagent un composant avec le kanji testé (champ `parts`). Ce sont les confusions réelles observées (持 / 寺, 聞 / 耳).
-- Mot : traductions de mots de la même catégorie grammaticale.
+- Vivier : tous les éléments du référentiel, pas seulement ceux déjà vus.
+- Kanji : en priorité, sens de kanji qui partagent un composant avec le kanji testé (champ `parts`). Ce sont les confusions réelles observées (持 / 寺, 聞 / 耳). Repli : kanji de même niveau JLPT, puis n'importe quel kanji.
+- Mot (`jp_fr`) : en priorité, traductions de mots de la même catégorie grammaticale. Repli : n'importe quel mot (certaines catégories ont moins de 4 mots).
+- Mot (`fr_jp`) : mêmes règles, les choix sont des mots japonais.
+- Les 4 choix sont dans la même langue : un kanji sans sens français n'a que des choix en anglais, et inversement.
+- Exclusion : un choix dont un sens recoupe un sens de la bonne réponse est écarté (pas de synonyme piège).
 
 Codes existants (pour l'import de l'historique) :
 
@@ -83,10 +87,18 @@ Correspondance entre parcours et notes FSRS (validé) :
 
 La note Easy n'est pas utilisée.
 
+Configuration FSRS (validé) :
+- `enable_short_term: false` : pas de pas d'apprentissage en minutes. Une carte ratée revient au plus tôt le lendemain.
+- **Jour** = jour local de l'appareil, avec bascule à **4 h du matin** (une session à 1 h compte pour la veille).
+- Une carte est **due** si sa date de révision est ≤ la fin du jour courant.
+
 ## 5. Lien mot / kanji (V1)
 
-- Un mot écrit habituellement en kanji n'est proposé que lorsque tous ses kanji ont déjà été vus.
-- Un mot écrit habituellement en kana (colonne Remarque du CSV, ex. « Écrit surtout en kana ») peut être proposé sans prérequis.
+- Un mot écrit habituellement en kanji n'est proposé que lorsque tous ses kanji ont le statut `connu` ou mieux.
+- Un mot déjà introduit reste actif, même si l'un de ses kanji redescend sous `connu`.
+- Un mot écrit habituellement en kana peut être proposé sans prérequis. Détection : la colonne Remarque vaut exactement « Écrit surtout en kana » (129 mots).
+- Le caractère 々 (répétition) et les kanji hors jōyō ne sont jamais des prérequis.
+- Affichage d'un mot écrit en kana : la question montre les kana, la correction montre aussi la forme kanji.
 
 ## 6. Ordre d'apprentissage des kanji (existant, vérifié)
 
@@ -98,13 +110,14 @@ La note Easy n'est pas utilisée.
 - Ordre strict de première apparition dans le CSV. Les kanji sautés sont réintégrés.
 - Le CSV ne couvre que 954 des 2136 kanji jōyō. Les 1182 autres viennent ensuite, triés par JLPT (N5 vers N1) puis par rang de fréquence.
 - 8 mots contiennent des kanji hors jōyō (叩 喧 嘘 嘩 噂 噛 嬉 揃 舐). Ces kanji ne sont pas dans la base : on ne les exige pas comme prérequis.
+- Kanji sans niveau JLPT (150) : placés après N1. Kanji sans rang de fréquence (98) : placés en dernier dans leur niveau. Égalité finale : tri par caractère.
 
 ## 7. Correction (existant)
 
 - Une réponse hors de la liste officielle de sens peut être acceptée si elle est juste (ex. « bien » pour 良). La décision est notée.
 - Les erreurs significatives sont notées : confusion avec un autre kanji (持 / 寺), avec un homophone (よる), avec un autre mot (ずっと / とても).
 
-## 8. Import de l'existant (proposé)
+## 8. Import de l'existant (validé)
 
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
@@ -113,8 +126,10 @@ Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et
 | 1 | 2026-11-25 |
 | 2 | 2026-11-26 |
 | 3 et 3b | 2026-11-27 |
-| 4 | 2026-11-28 (matin) |
-| 5 | 2026-11-28 (soir) |
+| 4 | 2026-11-28, 09:00 |
+| 5 | 2026-11-28, 19:00 |
+
+3b est rejoué juste après 3, le même jour.
 
 L'historique est rejoué dans FSRS, une révision par élément et par quiz. Correspondance des anciens codes :
 
@@ -125,9 +140,18 @@ L'historique est rejoué dans FSRS, une révision par élément et par quiz. Cor
 | `L-` ou `?` (quel que soit le QCM) | Again |
 | `Q-` ou `Q?` | Again |
 
+Lecture de l'historique (format réel, vérifié) :
+- On extrait les jetons `<quiz>:<code>` (ex. `3b:L-`, `4:Q+`). Le texte libre autour (`sens`, `lecture (にち)`…) est ignoré pour le rejeu et conservé tel quel dans une note de la carte.
+- Les notes du fichier (`kanji:持`, `vocab:398`…) deviennent des notes de carte. La note globale `fr_jp` est ignorée : elle est remplacée par la règle D16.
+- Le fichier contient 55 kanji et 55 mots.
+- Tout autre écart de format fait échouer l'import avec un message clair, sans rien écrire en base.
+
 ## 9. Composition d'une session (V1, validé)
 
 - Une session = les révisions dues + les nouveautés du jour.
+- Une nouveauté consomme le quota à sa **première réponse enregistrée**, sur le jour courant (voir section 4). Une nouveauté affichée mais pas répondue ne compte pas.
+- Les cartes `fr_jp` ne comptent pas dans le quota : c'est une nouvelle facette d'un mot déjà connu.
+- La session « plus ratés » ne contient aucune nouveauté.
 - Nouveautés limitées **par jour** : 20 kanji + 10 mots. Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
@@ -144,19 +168,20 @@ L'historique est rejoué dans FSRS, une révision par élément et par quiz. Cor
 
 - Validé : pas de quiz sur les lectures seules des kanji. Les lectures s'apprennent via le vocabulaire.
 - Validé : dans la question `jp_fr`, le mot s'affiche **sans** furigana. La correction affiche les furigana, la lecture, la traduction et l'exemple.
+- Exception, les **homographes** : une même forme kanji présente plusieurs fois dans le CSV (21 formes, ex. 人 ひと / にん, 方, 開く). Pour ces mots, la question affiche la lecture, sinon la question est ambiguë.
 - Validé : les furigana couvrent la partie kanji du mot. L'okurigana commun est retiré de la lecture (見える + みえる donne 見(み)える). Pour un composé (日本 + にっぽん), les furigana couvrent tout le composé, sans alignement kanji par kanji.
 
 ## 11. Statistiques (V1)
 
 Validé :
 - **Note sur 20** de chaque session.
-- **Taux de complétion par niveau JLPT** (kanji uniquement : le CSV ne donne pas de niveau JLPT pour les mots).
+- **Taux de complétion par niveau JLPT** (kanji uniquement : le CSV ne donne pas de niveau JLPT pour les mots). Un groupe « hors JLPT » regroupe les kanji sans niveau.
 - **Éléments les plus ratés**, pour les réviser.
 
 Validé :
 - Note sur 20 = (nombre de `L+` + 0,5 × nombre de `Q+`) / nombre de questions × 20.
 - Un kanji compte comme « complété » à partir du statut `connu`.
-- Statuts calculés depuis l'état FSRS :
+- Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
 
 | Statut | Condition |
 |--------|-----------|
@@ -186,5 +211,12 @@ Validé :
 
 **Mot** :
 - Furigana, lecture, traduction, exemple JP + FR, remarque du CSV.
+- Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 
 **Les deux** : notes d'erreurs éventuelles.
+
+## 14. Type de mot et particules (V1, validé)
+
+- La **catégorie grammaticale** du mot (colonne Catégorie du CSV : particule, nom, verbe (godan), compteur…) est affichée sur la carte, dans la question et dans la correction.
+- Les particules sont apprises comme le reste du vocabulaire (aucune exclusion). Les premiers jours, beaucoup de nouveaux mots seront des particules : c'est voulu.
+- Chaque particule a une note de référence : son rôle et 2 ou 3 exemples d'emploi. Ces notes sont un fichier de données du dépôt, rédigé une fois puis relu par l'utilisateur (sprint 3).

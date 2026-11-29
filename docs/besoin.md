@@ -24,7 +24,7 @@ Une application qui génère des quiz de révision (kanji + vocabulaire), les fa
 | C5 | Base de données locale, dans le navigateur | Validé |
 | C6 | V1 sans IA. L'IA viendra plus tard, uniquement là où un programme ne suffit pas. | Validé |
 | C7 | Android, téléphone uniquement | Validé |
-| C8 | Simple à lancer sur le téléphone : PWA statique hébergée sur le VPS Ionos existant, en HTTPS | Validé (D10) |
+| C8 | Simple à lancer sur le téléphone : PWA statique sur GitHub Pages, domaine `tango.bdesprez.com`, en HTTPS | Validé (D10) |
 
 ## 4. Données existantes (racine du projet)
 
@@ -32,7 +32,7 @@ Une application qui génère des quiz de révision (kanji + vocabulaire), les fa
 |---------|---------|-----------|
 | `japonais_2000_mots_frequents.csv` | 2000 mots classés par fréquence : mot (kanji), lecture (kana), catégorie, traduction FR, exemple JP + FR, remarque, fréquence par million | 1672 mots ont une forme kanji. Certains sont « écrits surtout en kana » (ex. する / 為る). |
 | `joyo-kanji.jsonl` | 2136 kanji jōyō (KANJIDIC2) : sens FR/EN, on/kun-yomi, JLPT, grade, rang de fréquence presse, composants | Licence CC-BY-SA 4.0 : attribution obligatoire si le projet est diffusé. |
-| `suivi_japonais.json` | Progression actuelle : 55 kanji, 57 mots, historique par quiz, notes d'erreurs, profil | À importer dans la nouvelle base. Les règles qu'il contient sont décrites dans `regles.md`. |
+| `suivi_japonais.json` | Progression actuelle : 55 kanji, 55 mots, historique par quiz, notes d'erreurs, profil | À importer dans la nouvelle base. Les règles qu'il contient sont décrites dans `regles.md`. |
 
 ## 5. Pistes fonctionnelles évoquées
 

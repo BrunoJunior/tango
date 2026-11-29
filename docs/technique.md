@@ -12,7 +12,7 @@
 | PWA (service worker, manifeste) | `vite-plugin-pwa` |
 | Base locale | IndexedDB via Dexie |
 | Répétition espacée | `ts-fsrs` |
-| Hébergement | Fichiers statiques sur l'hébergement mutualisé Ionos, sous-domaine de bdesprez.com, en HTTPS |
+| Hébergement | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique |
 | Langue du code et de sa documentation | Anglais |
 
 ## 2. Données de référence (validé)
@@ -29,45 +29,46 @@ Base IndexedDB (Dexie). Tables :
 
 | Table | Contenu |
 |-------|---------|
-| `cards` | Une carte FSRS par élément et par facette (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp`) : état FSRS, date de prochaine révision, nombre d'oublis |
-| `reviews` | Chaque réponse : carte, session, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie |
+| `cards` | Une carte FSRS par élément et par facette, clé `cardKey` (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp` ; 25 = rang figé du mot dans le CSV, D30) : état FSRS, date de prochaine révision, nombre d'oublis |
+| `reviews` | Chaque réponse : `cardKey`, `sessionId`, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie |
 | `sessions` | Date de début et de fin, type (normale ou plus ratés), note sur 20 |
 | `notes` | Notes d'erreurs par carte (importées de l'existant) |
 | `settings` | Quotas du jour, taille maximale de session (50 par défaut), rétention cible |
 
 Export / import : un fichier JSON contenant ces tables.
 
+Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI). Sprint 1 : `reviews` uniquement.
+
 ## 4. Tests (validé)
 
-Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20. Pas de tests d'interface en V1.
+Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests d'interface en V1.
 
 ## 5. Dépôt et déploiement (validé)
 
 - Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0 (attribution KANJIDIC2 / EDRDG).
-- Hébergement mutualisé Ionos (offre Basic) : HTTPS sur tous les sous-domaines, accès SFTP/SSH.
-- Déploiement manuel, sans CI : `npm run deploy` lance le build, puis envoie `dist/` par SSH (`rsync` s'il est disponible chez Ionos, sinon SFTP).
-- Serveur web probablement Apache : un `.htaccess` fixera le type MIME du manifeste et empêchera la mise en cache de `sw.js`, sinon les mises à jour de l'appli ne seraient pas détectées. À vérifier au lot de déploiement.
-- Sous-domaine : `tango.bdesprez.com`.
+- Hébergement : GitHub Pages, servi depuis la branche `gh-pages`.
+- Domaine : `tango.bdesprez.com`, via un enregistrement CNAME chez Ionos vers `brunojunior.github.io`, plus un fichier `CNAME` dans le build. HTTPS forcé dans les réglages Pages.
+- Déploiement manuel, sans CI : `npm run deploy` lance le build, puis pousse `dist/` sur la branche `gh-pages`.
+- Pas de routeur en mode « history » : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue.
 
 ## 6. Architecture (validé)
 
-Architecture hexagonale, avec le langage commun (« ubiquitous language ») du DDD. Pas de DDD tactique complet (pas d'événements de domaine, pas de CQRS) : surdimensionné pour une appli client de cette taille.
+Architecture hexagonale **légère**, avec le langage commun (« ubiquitous language ») du DDD. Pas de DDD tactique complet (pas d'événements de domaine, pas de CQRS).
 
 ```
 src/
-  domain/           # TypeScript pur : aucune dépendance à Vue, Dexie ou au navigateur
+  domain/           # TypeScript pur, testé en TDD : aucune dépendance à Vue, Dexie ou au navigateur
     reference/      # Kanji, Word : référentiel en lecture seule
-    learning/       # Card, Review, Session, règles de déblocage, composition de session, note sur 20
-  application/      # Cas d'usage : StartSession, AnswerQuestion, ImportLegacyProgress, ExportBackup, GetStats
-                    # Ports (interfaces) : CardRepository, ReviewRepository, SessionRepository,
-                    #                      ReferenceCatalog, Scheduler, Clock
-  infrastructure/   # Adaptateurs : Dexie (repositories), JSON statique (catalogue), ts-fsrs (Scheduler), horloge système
+    learning/       # Card, Review, Session, déblocage, composition de session, note sur 20, statuts
+  application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
+                    # importLegacyProgress, exportBackup, getStats
+  infrastructure/   # Dexie (stockage), chargement des JSON de référence
   ui/               # Vue 3 : écrans, appelle uniquement les cas d'usage
 ```
 
 Règles :
-- Le domaine ne dépend de rien. Les dépendances pointent vers l'intérieur.
-- `ts-fsrs` est caché derrière le port `Scheduler` : le domaine ne manipule que ses propres notes (Good, Hard, Again).
-- Le port `Clock` rend les tests de dates déterministes.
-- Les tests Vitest portent sur `domain/` et `application/`, avec des adaptateurs en mémoire.
+- Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur. Il peut utiliser une bibliothèque de calcul pur : `ts-fsrs` est encapsulé dans un seul module du domaine, qui traduit nos notes (Good, Hard, Again) et applique la configuration (D27).
+- Les dépendances pointent vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
+- **Pas de port par principe** : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment.
+- L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
 - Termes du domaine : voir `glossaire.md`.

@@ -4,11 +4,14 @@
 
 | Sprint | Objectif | Contenu |
 |--------|----------|---------|
-| 1. Squelette | L'appli tourne sur le téléphone | Vite + Vue 3 + TS + PWA, architecture hexagonale vide, script des JSON de référence, Dexie. Quiz minimal sur les kanji : Je sais / Je ne sais pas, correction, réponse enregistrée. Déploiement sur Ionos, `.htaccess`, attribution. Suppression de `composer.json`. |
-| 2. Remplacer Claude.ai | Abandonner les quiz dans le chat | FSRS, composition de session (révisions + quota du jour, limite de 50), import de `suivi_japonais.json`, export/import de sauvegarde. Tests Vitest du moteur. |
-| 3. Vocabulaire | Le quiz complet | Mots `jp_fr`, règles de déblocage, furigana, « Pas sûr » + QCM, note sur 20 en fin de session. |
-| 4. Stats | Suivre sa progression | Complétion JLPT, éléments les plus ratés, session dédiée, facette `fr_jp`. |
+| 1. Squelette | L'appli tourne sur le téléphone | Vite + Vue 3 + TS + PWA, architecture hexagonale vide, déploiement GitHub Pages dès que la PWA est prête (page minimale). Puis : script des JSON de référence, table Dexie `reviews`, quiz minimal sur les kanji (Je sais / Je ne sais pas, correction, réponse enregistrée). Attribution visible. Données jetables (D29). |
+| 2. Remplacer Claude.ai | Abandonner les quiz dans le chat | Purge des données du sprint 1. FSRS (D27), composition de session (révisions + quota du jour, limite de 50), import de `suivi_japonais.json`, export/import de sauvegarde. |
+| 3. Vocabulaire | Le quiz complet | Mots `jp_fr`, règles de déblocage, catégorie, homographes, furigana, notes des particules, « Pas sûr » + QCM, note sur 20 en fin de session. |
+| 4. Stats | Suivre sa progression | Complétion JLPT (avec « hors JLPT »), éléments les plus ratés, session dédiée, facette `fr_jp`. |
+
+Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
 Pourquoi cet ordre :
-- Le déploiement arrive dès le sprint 1 : les risques (Ionos, PWA, Android) sont levés tôt.
+- Le déploiement arrive dès que la PWA existe : les risques (GitHub Pages, domaine, installation Android) sont levés tôt.
 - L'export arrive dans le même sprint que l'import : dès que de vraies données vivent dans l'appli, on peut les sauvegarder.
+- Le TDD du domaine s'applique dès le sprint 1.

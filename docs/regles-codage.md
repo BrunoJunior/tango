@@ -15,8 +15,10 @@
 ## 2. Architecture
 
 - Hexagonale légère (voir `technique.md`, section 6). Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur.
+- Pas d'interface (port) par principe : on en crée une seulement quand un 2e adaptateur existe vraiment.
+- L'heure courante est passée en paramètre (`now: Date`), jamais lue directement dans le domaine.
 - **Domaine** : types immuables (`readonly`) et fonctions pures (`review(card, rating): Card`). Pas de classes.
-- **Adaptateurs** (repositories Dexie, etc.) : classes qui implémentent les ports.
+- **Infrastructure** (stockage Dexie, etc.) : classes ou modules simples. Ils n'implémentent une interface que si un port existe.
 
 ## 3. Erreurs
 
@@ -27,7 +29,7 @@
 
 - TypeScript en mode `strict`.
 - ESLint + Prettier.
-- Hook de pre-commit rapide : lint, formatage et typage sur les fichiers modifiés, plus les tests unitaires.
+- Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --noEmit` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
 
 ## 5. Tests
 
