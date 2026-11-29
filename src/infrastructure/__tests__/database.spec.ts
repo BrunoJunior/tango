@@ -2,9 +2,9 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { Card } from '../../domain/learning/card.ts'
+import { reviewCard, type Card } from '../../domain/learning/card.ts'
 import type { Review } from '../../domain/learning/review.ts'
-import { db, loadCards, saveReview } from '../database.ts'
+import { db, hasUserData, loadCards, loadNotes, replaceUserData, saveReview } from '../database.ts'
 
 function review(cardKey: string, answeredAt: Date): Review {
   return { cardKey, sessionId: 'session-1', answeredAt, path: 'L+', rating: 'Good' }
@@ -18,7 +18,7 @@ async function storedCard(cardKey: string): Promise<Card> {
 
 describe('database', () => {
   beforeEach(async () => {
-    await Promise.all([db.cards.clear(), db.reviews.clear()])
+    await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
   })
 
   it('files a review by study day around the 4 a.m. rollover', async () => {
@@ -89,6 +89,93 @@ describe('database', () => {
 
     expect(await db.cards.count()).toBe(0)
     expect(await db.reviews.count()).toBe(0)
+  })
+})
+
+describe('user data replacement', () => {
+  const answeredAt = new Date(2026, 10, 28, 19, 0)
+  const importedCard = reviewCard(undefined, {
+    cardKey: 'kanji:持:meaning',
+    answeredAt,
+    rating: 'Again',
+  })
+
+  beforeEach(async () => {
+    await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
+  })
+
+  it('tells whether any user data is stored', async () => {
+    expect(await hasUserData()).toBe(false)
+
+    await db.notes.add({ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' })
+
+    expect(await hasUserData()).toBe(true)
+  })
+
+  it('replaces every card, review and note', async () => {
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
+    await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'old note' })
+
+    await replaceUserData(
+      [importedCard],
+      [{ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }],
+    )
+
+    expect(await loadCards()).toEqual([importedCard])
+    expect(await db.reviews.count()).toBe(0)
+    expect(await db.notes.toArray()).toEqual([
+      expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }),
+    ])
+  })
+
+  it('keeps the previous data when the replacement fails', async () => {
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
+    // A function cannot be stored in IndexedDB: adding the note fails after the cards were added.
+    const unstorable = { cardKey: 'kanji:持:meaning', text: 'note' }
+    Object.assign(unstorable, { text: () => 'note' })
+
+    await expect(replaceUserData([importedCard], [unstorable])).rejects.toThrow()
+
+    expect((await loadCards()).map((card) => card.cardKey)).toEqual(['kanji:一:meaning'])
+    expect(await db.reviews.count()).toBe(1)
+    expect(await db.notes.count()).toBe(0)
+  })
+
+  it('loads the notes of the given cards in insertion order', async () => {
+    await replaceUserData(
+      [],
+      [
+        { cardKey: 'kanji:持:meaning', text: 'first' },
+        { cardKey: 'kanji:言:meaning', text: 'other card' },
+        { cardKey: 'kanji:持:meaning', text: 'second' },
+        { cardKey: 'kanji:人:meaning', text: 'third card' },
+      ],
+    )
+
+    expect(await loadNotes(['kanji:持:meaning', 'kanji:人:meaning'])).toEqual([
+      expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'first' }),
+      expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'second' }),
+      expect.objectContaining({ cardKey: 'kanji:人:meaning', text: 'third card' }),
+    ])
+  })
+})
+
+describe('database upgrade to version 3', () => {
+  it('keeps the cards and reviews and adds the notes table', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const sprint2 = new Dexie('tango')
+    sprint2.version(1).stores({ reviews: '++id, studyDay' })
+    sprint2.version(2).stores({ cards: 'cardKey, due' })
+    await sprint2.table('cards').add({ cardKey: 'kanji:一:meaning', due: new Date(2026, 10, 30) })
+    await sprint2.table('reviews').add({ cardKey: 'kanji:一:meaning', studyDay: '2026-11-29' })
+    sprint2.close()
+
+    await db.open()
+
+    expect(await db.cards.count()).toBe(1)
+    expect(await db.reviews.count()).toBe(1)
+    expect(await db.notes.count()).toBe(0)
   })
 })
 
