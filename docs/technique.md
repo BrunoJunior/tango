@@ -41,7 +41,9 @@ Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI)
 
 ## 4. Tests (validé)
 
-Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests d'interface en V1.
+Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests unitaires de composants Vue.
+
+Playwright, pour quelques tests de bout en bout (fumée) sur le build de production : PWA hors ligne, puis un parcours nominal du quiz. Chrome du système (`channel: 'chrome'`), aucun navigateur téléchargé. Hors du hook de pre-commit ; lancés avant chaque déploiement (D34).
 
 ## 5. Dépôt et déploiement (validé)
 
