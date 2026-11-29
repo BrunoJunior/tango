@@ -7,11 +7,9 @@ import {
   type SelfAssessment,
   type Session,
 } from '../application/session.ts'
-import {
-  importLegacyProgress,
-  InvalidLegacyFileError,
-  type LegacyImportSummary,
-} from '../application/legacy-import.ts'
+import { exportBackup, importBackup, type BackupFile } from '../application/backup.ts'
+import { InvalidFileError } from '../application/imported-file.ts'
+import { importLegacyProgress } from '../application/legacy-import.ts'
 import CorrectionScreen from './CorrectionScreen.vue'
 import QuestionScreen from './QuestionScreen.vue'
 
@@ -25,8 +23,9 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 /** Set when Commencer finds nothing due and the daily quota used up: no empty session starts. */
 const nothingToReview = ref(false)
-const imported = ref<LegacyImportSummary | null>(null)
-const importError = ref<string | null>(null)
+/** Outcome of the last export or import, on the home screen. */
+const fileStatus = ref<string | null>(null)
+const fileError = ref<string | null>(null)
 
 const current = computed(() => session.value?.kanji[index.value])
 const screen = computed(() => {
@@ -48,8 +47,8 @@ watch(screen, () => {
 })
 
 async function start(): Promise<void> {
-  imported.value = null
-  importError.value = null
+  fileStatus.value = null
+  fileError.value = null
   await run('Impossible de charger les kanji.', async () => {
     const started = await startSession(new Date())
     nothingToReview.value = started.kanji.length === 0
@@ -62,29 +61,91 @@ async function start(): Promise<void> {
 
 const OVERWRITE_QUESTION = 'Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'
 
-async function onLegacyFile(event: Event): Promise<void> {
+function onLegacyFile(event: Event): Promise<void> {
+  return importPickedFile(event, 'Fichier de suivi invalide', async (content, confirmOverwrite) => {
+    const imported = await importLegacyProgress(content, confirmOverwrite)
+    return (
+      imported &&
+      `Import réussi : ${imported.kanji} kanji, ${imported.words} mots et ${imported.notes} notes.`
+    )
+  })
+}
+
+function onBackupFile(event: Event): Promise<void> {
+  return importPickedFile(
+    event,
+    'Fichier de sauvegarde invalide',
+    async (content, confirmOverwrite) => {
+      const restored = await importBackup(content, confirmOverwrite)
+      return (
+        restored &&
+        `Sauvegarde restaurée : ${count(restored.cards.length, 'carte')}, ` +
+          `${count(restored.reviews.length, 'révision')} et ${count(restored.notes.length, 'note')}.`
+      )
+    },
+  )
+}
+
+/** Imports the picked file; `importFile` gives the success message, or null when declined. */
+async function importPickedFile(
+  event: Event,
+  invalidFile: string,
+  importFile: (content: string, confirmOverwrite: () => boolean) => Promise<string | null>,
+): Promise<void> {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   // Cleared so that picking the same file again still fires a change.
   input.value = ''
   if (!file) return
-  imported.value = null
-  importError.value = null
+  await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
+    try {
+      fileStatus.value = await importFile(await file.text(), () =>
+        window.confirm(OVERWRITE_QUESTION),
+      )
+    } catch (cause) {
+      if (!(cause instanceof InvalidFileError)) throw cause
+      console.error(cause)
+      fileError.value = `${invalidFile} : ${cause.message}. Rien n’a été importé.`
+    }
+  })
+}
+
+function onExport(): Promise<void> {
+  return runFileAction('Impossible d’exporter la sauvegarde.', async () => {
+    const file = await exportBackup(new Date())
+    download(file)
+    fileStatus.value = `Sauvegarde exportée : ${file.name}.`
+  })
+}
+
+function download({ name, content }: BackupFile): void {
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  // Revoking at once can cancel the download on some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
+/** Runs a home-screen file action with buttons disabled; on failure, shows the message there. */
+async function runFileAction(failure: string, action: () => Promise<void>): Promise<void> {
+  fileStatus.value = null
+  fileError.value = null
   nothingToReview.value = false
   busy.value = true
   try {
-    imported.value = await importLegacyProgress(await file.text(), () =>
-      window.confirm(OVERWRITE_QUESTION),
-    )
+    await action()
   } catch (cause) {
     console.error(cause)
-    importError.value =
-      cause instanceof InvalidLegacyFileError
-        ? `Fichier de suivi invalide : ${cause.message}. Rien n’a été importé.`
-        : 'Impossible d’importer le fichier. Rien n’a été importé.'
+    fileError.value = failure
   } finally {
     busy.value = false
   }
+}
+
+function count(value: number, noun: string): string {
+  return `${value} ${noun}${value > 1 ? 's' : ''}`
 }
 
 async function onClaim(choice: Claim): Promise<void> {
@@ -155,7 +216,17 @@ function goHome(): void {
         Reviens demain !
       </p>
       <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
-      <section class="legacy-import">
+      <section class="files">
+        <button type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</button>
+        <label>
+          Restaurer une sauvegarde
+          <input
+            type="file"
+            accept="application/json,.json"
+            :disabled="busy"
+            @change="onBackupFile"
+          />
+        </label>
         <label>
           Importer l’ancien suivi (<code>suivi_japonais.json</code>)
           <input
@@ -165,11 +236,8 @@ function goHome(): void {
             @change="onLegacyFile"
           />
         </label>
-        <p v-if="imported" role="status">
-          Import réussi : {{ imported.kanji }} kanji, {{ imported.words }} mots et
-          {{ imported.notes }} notes.
-        </p>
-        <p v-if="importError" role="alert">{{ importError }}</p>
+        <p v-if="fileStatus" role="status">{{ fileStatus }}</p>
+        <p v-if="fileError" role="alert">{{ fileError }}</p>
       </section>
     </template>
     <template v-else-if="screen === 'question' && session && current">
@@ -346,13 +414,20 @@ input {
   text-align: center;
 }
 
-.legacy-import {
+.files {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   margin-top: auto;
   padding-bottom: 0.5rem;
   color: var(--muted);
 }
 
-.legacy-import input {
+.files p {
+  margin: 0;
+}
+
+.files input {
   border-style: dashed;
 }
 

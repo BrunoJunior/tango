@@ -1,4 +1,5 @@
 import { Dexie, type EntityTable } from 'dexie'
+import type { UserData } from '../domain/learning/backup.ts'
 import { reviewCard, type Card } from '../domain/learning/card.ts'
 import type { CardNote } from '../domain/learning/card-note.ts'
 import type { Review } from '../domain/learning/review.ts'
@@ -54,14 +55,45 @@ export async function hasUserData(): Promise<boolean> {
   return counts.some((count) => count > 0)
 }
 
-/** Replaces all user data in one transaction: on failure, the previous data stays untouched. */
-export async function replaceUserData(
-  cards: readonly Card[],
-  notes: readonly CardNote[],
-): Promise<void> {
+/** Every user table without its ids and study days; reviews and notes in insertion order. */
+export function loadUserData(): Promise<UserData> {
+  return db.transaction('r', db.cards, db.reviews, db.notes, async () => {
+    const [cards, reviews, notes] = await Promise.all([
+      db.cards.toArray(),
+      db.reviews.orderBy('id').toArray(),
+      db.notes.orderBy('id').toArray(),
+    ])
+    return {
+      cards,
+      reviews: reviews.map(toReview),
+      notes: notes.map(({ cardKey, text }) => ({ cardKey, text })),
+    }
+  })
+}
+
+/**
+ * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
+ * study day of each review is derived as when it was first saved (D39).
+ */
+export async function replaceUserData({ cards, reviews, notes }: UserData): Promise<void> {
   await db.transaction('rw', db.cards, db.reviews, db.notes, async () => {
     await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
     await db.cards.bulkAdd(cards)
+    await db.reviews.bulkAdd(
+      reviews.map((review) => ({ ...review, studyDay: studyDay(review.answeredAt) })),
+    )
     await db.notes.bulkAdd(notes)
   })
+}
+
+function toReview({
+  cardKey,
+  sessionId,
+  answeredAt,
+  path,
+  rating,
+  typedAnswer,
+}: StoredReview): Review {
+  const review = { cardKey, sessionId, answeredAt, path, rating }
+  return typedAnswer === undefined ? review : { ...review, typedAnswer }
 }

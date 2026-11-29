@@ -53,14 +53,20 @@ const FSRS_STATES: Readonly<Record<CardState, State>> = {
   relearning: State.Relearning,
 }
 
-/** Reschedules the card after the review; the card is created on its first answer. */
+/**
+ * Reschedules the card after the review; the card is created on its first answer. An answer dated
+ * before the last review (clock moved back, backup from a device whose clock was ahead) is
+ * scheduled from the last review: ts-fsrs rejects a negative elapsed time (D57).
+ */
 export function reviewCard(
   card: Card | undefined,
   review: Pick<Review, 'cardKey' | 'answeredAt' | 'rating'>,
 ): Card {
   const previous = card ? toFsrsCard(card) : createEmptyCard(review.answeredAt)
-  const next = scheduler.next(previous, review.answeredAt, FSRS_GRADES[review.rating]).card
-  return fromFsrsCard(review.cardKey, next, review.answeredAt)
+  const reviewedAt =
+    card && review.answeredAt < card.lastReview ? card.lastReview : review.answeredAt
+  const next = scheduler.next(previous, reviewedAt, FSRS_GRADES[review.rating]).card
+  return fromFsrsCard(review.cardKey, next, reviewedAt)
 }
 
 /** A card is due when its due date falls before the end of the current study day. */

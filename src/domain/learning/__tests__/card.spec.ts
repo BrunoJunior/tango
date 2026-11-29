@@ -94,6 +94,17 @@ describe('reviewCard', () => {
     expect(second.lapses).toBe(1)
   })
 
+  it('schedules an answer dated before the last review from the last review', () => {
+    // Clock moved back, or a backup restored from a device whose clock was ahead.
+    const first = reviewCard(undefined, review(answeredAt, 'Good'))
+    const earlier = new Date(2026, 10, 27, 9, 0)
+
+    const second = reviewCard(first, review(earlier, 'Good'))
+
+    expect(second).toEqual(reviewCard(first, review(answeredAt, 'Good')))
+    expect(second.lastReview).toEqual(answeredAt)
+  })
+
   it('carries the whole FSRS state from one answer to the next', () => {
     // Reference values from ts-fsrs 5.4.2 (FSRS-6 default weights, 90 % retention, no fuzz).
     // Pins the translation to and from ts-fsrs, the configuration, and the library behavior.

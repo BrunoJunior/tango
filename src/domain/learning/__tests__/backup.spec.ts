@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import { backupFileName, parseBackup, serializeBackup, type UserData } from '../backup.ts'
+import { reviewCard } from '../card.ts'
+
+const firstAnswer = new Date(2026, 10, 28, 19, 0)
+const card = reviewCard(undefined, {
+  cardKey: 'kanji:言:meaning',
+  answeredAt: firstAnswer,
+  rating: 'Good',
+})
+
+const USER_DATA: UserData = {
+  cards: [card],
+  reviews: [
+    {
+      cardKey: 'kanji:言:meaning',
+      sessionId: 'session-1',
+      answeredAt: firstAnswer,
+      path: 'L+',
+      rating: 'Good',
+      typedAnswer: 'dire',
+    },
+    {
+      cardKey: 'word:25:jp_fr',
+      sessionId: 'session-2',
+      answeredAt: new Date(2026, 10, 29, 8, 15, 30, 250),
+      path: '?',
+      rating: 'Again',
+    },
+  ],
+  notes: [{ cardKey: 'kanji:言:meaning', text: 'confondu avec 語' }],
+}
+
+const exportedAt = new Date(2026, 10, 30, 21, 45)
+
+/** The backup file as JSON.parse reads it, with the given fields of its first entries replaced. */
+function backupFile(
+  overrides: {
+    readonly root?: Record<string, unknown>
+    readonly card?: Record<string, unknown>
+    readonly review?: Record<string, unknown>
+    readonly note?: Record<string, unknown>
+  } = {},
+): Record<string, unknown> {
+  const file = JSON.parse(serializeBackup(USER_DATA, exportedAt)) as {
+    cards: Record<string, unknown>[]
+    reviews: Record<string, unknown>[]
+    notes: Record<string, unknown>[]
+  }
+  const [firstCard, ...otherCards] = file.cards
+  const [firstReview, ...otherReviews] = file.reviews
+  const [firstNote, ...otherNotes] = file.notes
+  return {
+    ...file,
+    cards: [{ ...firstCard, ...overrides.card }, ...otherCards],
+    reviews: [{ ...firstReview, ...overrides.review }, ...otherReviews],
+    notes: [{ ...firstNote, ...overrides.note }, ...otherNotes],
+    ...overrides.root,
+  }
+}
+
+describe('serializeBackup', () => {
+  it('writes the format version, the export date and every user table, dates in ISO form', () => {
+    expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
+      version: 1,
+      exportedAt: exportedAt.toISOString(),
+      cards: [
+        {
+          ...card,
+          due: card.due.toISOString(),
+          lastReview: firstAnswer.toISOString(),
+        },
+      ],
+      reviews: [
+        { ...USER_DATA.reviews[0], answeredAt: firstAnswer.toISOString() },
+        { ...USER_DATA.reviews[1], answeredAt: '2026-11-29T07:15:30.250Z' },
+      ],
+      notes: USER_DATA.notes,
+    })
+  })
+})
+
+describe('backupFileName', () => {
+  it('names the file after the study day of the export', () => {
+    expect(backupFileName(exportedAt)).toBe('tango-backup-2026-11-30.json')
+  })
+})
+
+describe('parseBackup', () => {
+  it('reads back exactly what was written, every date a Date', () => {
+    const userData = parseBackup(JSON.parse(serializeBackup(USER_DATA, exportedAt)))
+
+    expect(userData).toEqual(USER_DATA)
+    const [restoredCard] = userData.cards
+    expect(restoredCard?.due).toBeInstanceOf(Date)
+    expect(restoredCard?.lastReview).toBeInstanceOf(Date)
+    expect(userData.reviews.map((review) => review.answeredAt)).toEqual([
+      expect.any(Date),
+      expect.any(Date),
+    ])
+  })
+
+  it('leaves out the typed answer of a review that has none', () => {
+    const userData = parseBackup(backupFile())
+
+    expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
+  })
+
+  it('accepts empty tables', () => {
+    expect(parseBackup(backupFile({ root: { cards: [], reviews: [], notes: [] } }))).toEqual({
+      cards: [],
+      reviews: [],
+      notes: [],
+    })
+  })
+
+  it.each([
+    [[], 'le fichier doit contenir un objet JSON'],
+    [{ ...backupFile(), version: 2 }, 'version 1 attendue, trouvée « 2 »'],
+    [{ ...backupFile(), version: undefined }, 'version 1 attendue, trouvée « undefined »'],
+    [
+      { ...backupFile(), exportedAt: 'yesterday' },
+      '« exportedAt » : date ISO attendue, trouvée « yesterday »',
+    ],
+    [{ ...backupFile(), settings: {} }, 'clé inattendue « settings »'],
+    [{ ...backupFile(), reviews: {} }, '« reviews » : tableau attendu'],
+  ])('rejects a malformed file root', (file, message) => {
+    expect(() => parseBackup(file)).toThrow(new Error(message))
+  })
+
+  it.each([
+    [
+      { cardKey: 'kanji:言語:meaning' },
+      '« cardKey » : clé de carte invalide « kanji:言語:meaning »',
+    ],
+    [
+      { state: 'mastered' },
+      '« state » : new, learning, review ou relearning attendu, trouvé « mastered »',
+    ],
+    [{ due: '2026-11-30' }, '« due » : date ISO attendue, trouvée « 2026-11-30 »'],
+    [
+      { due: '2026-02-30T10:00:00.000Z' },
+      '« due » : date ISO attendue, trouvée « 2026-02-30T10:00:00.000Z »',
+    ],
+    [
+      { lastReview: 1764352800000 },
+      '« lastReview » : date ISO attendue, trouvée « 1764352800000 »',
+    ],
+    [{ lastReview: undefined }, '« lastReview » : date ISO attendue, trouvée « undefined »'],
+    [{ stability: '2.3' }, '« stability » : nombre positif ou nul attendu, trouvé « 2.3 »'],
+    [{ difficulty: -1 }, '« difficulty » : nombre positif ou nul attendu, trouvé « -1 »'],
+    [{ scheduledDays: 1.5 }, '« scheduledDays » : entier positif ou nul attendu, trouvé « 1.5 »'],
+    [{ learningSteps: null }, '« learningSteps » : entier positif ou nul attendu, trouvé « null »'],
+    [{ reps: -1 }, '« reps » : entier positif ou nul attendu, trouvé « -1 »'],
+    [{ lapses: '0' }, '« lapses » : entier positif ou nul attendu, trouvé « 0 »'],
+    [{ elapsed_days: 0 }, 'clé inattendue « elapsed_days »'],
+  ])('rejects a card with %o', (card, message) => {
+    expect(() => parseBackup(backupFile({ card }))).toThrow(new Error(`carte n° 1 : ${message}`))
+  })
+
+  it('rejects an entry that is not an object', () => {
+    expect(() => parseBackup({ ...backupFile(), notes: ['note'] })).toThrow(
+      new Error('note n° 1 : objet attendu'),
+    )
+  })
+
+  it('rejects a card stored twice', () => {
+    const file = backupFile()
+    const cards = file.cards as unknown[]
+
+    expect(() => parseBackup({ ...file, cards: [...cards, ...cards] })).toThrow(
+      new Error('carte « kanji:言:meaning » en double'),
+    )
+  })
+
+  it.each([
+    [{ cardKey: 'word:0:jp_fr' }, '« cardKey » : clé de carte invalide « word:0:jp_fr »'],
+    [{ sessionId: '' }, '« sessionId » : texte attendu'],
+    [{ answeredAt: 'invalid' }, '« answeredAt » : date ISO attendue, trouvée « invalid »'],
+    [{ path: 'L~' }, '« path » : L+, L-, Q+, Q- ou ? attendu, trouvé « L~ »'],
+    [{ rating: 'Easy' }, '« rating » : Again, Hard ou Good attendu, trouvé « Easy »'],
+    [{ typedAnswer: 3 }, '« typedAnswer » : texte attendu'],
+    [{ studyDay: '2026-11-28' }, 'clé inattendue « studyDay »'],
+    [{ id: 1 }, 'clé inattendue « id »'],
+  ])('rejects a review with %o', (review, message) => {
+    expect(() => parseBackup(backupFile({ review }))).toThrow(
+      new Error(`révision n° 1 : ${message}`),
+    )
+  })
+
+  it.each([
+    [{ cardKey: 'kanji:言' }, '« cardKey » : clé de carte invalide « kanji:言 »'],
+    [{ text: ' ' }, '« text » : texte attendu'],
+  ])('rejects a note with %o', (note, message) => {
+    expect(() => parseBackup(backupFile({ note }))).toThrow(new Error(`note n° 1 : ${message}`))
+  })
+})

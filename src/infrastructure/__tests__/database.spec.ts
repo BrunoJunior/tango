@@ -4,7 +4,15 @@ import { Dexie } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { reviewCard, type Card } from '../../domain/learning/card.ts'
 import type { Review } from '../../domain/learning/review.ts'
-import { db, hasUserData, loadCards, loadNotes, replaceUserData, saveReview } from '../database.ts'
+import {
+  db,
+  hasUserData,
+  loadCards,
+  loadNotes,
+  loadUserData,
+  replaceUserData,
+  saveReview,
+} from '../database.ts'
 
 function review(cardKey: string, answeredAt: Date): Review {
   return { cardKey, sessionId: 'session-1', answeredAt, path: 'L+', rating: 'Good' }
@@ -80,6 +88,22 @@ describe('database', () => {
     expect(await db.cards.count()).toBe(1)
   })
 
+  it('saves an answer dated before the last review, with its real date and study day', async () => {
+    // Clock moved back after a restore from a device whose clock was ahead (D57).
+    const lastReview = new Date(2026, 10, 29, 14, 30)
+    await saveReview(review('kanji:一:meaning', lastReview))
+    const earlier = review('kanji:一:meaning', new Date(2026, 10, 28, 9, 0))
+
+    await saveReview(earlier)
+
+    expect(await storedCard('kanji:一:meaning')).toEqual(
+      expect.objectContaining({ reps: 2, lastReview }),
+    )
+    expect((await db.reviews.orderBy('id').toArray())[1]).toEqual(
+      expect.objectContaining({ ...earlier, studyDay: '2026-11-28' }),
+    )
+  })
+
   it('leaves the card untouched when the review cannot be saved', async () => {
     // A function cannot be stored in IndexedDB: adding the review fails after the card was put.
     const unstorable = { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)) }
@@ -116,16 +140,66 @@ describe('user data replacement', () => {
     await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
     await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'old note' })
 
-    await replaceUserData(
-      [importedCard],
-      [{ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }],
-    )
+    const importedReview = review('kanji:持:meaning', new Date(2026, 10, 29, 3, 30))
+
+    await replaceUserData({
+      cards: [importedCard],
+      reviews: [importedReview],
+      notes: [{ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }],
+    })
 
     expect(await loadCards()).toEqual([importedCard])
-    expect(await db.reviews.count()).toBe(0)
+    // The study day is derived as when the review was first saved (D39).
+    expect(await db.reviews.toArray()).toEqual([
+      expect.objectContaining({ ...importedReview, studyDay: '2026-11-28' }),
+    ])
     expect(await db.notes.toArray()).toEqual([
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }),
     ])
+  })
+
+  it('loads every user table in insertion order, without the stored ids and study days', async () => {
+    const answers = [
+      { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)), typedAnswer: 'one' },
+      { ...review('kanji:二:meaning', new Date(2026, 10, 29, 14, 31)), path: '?', rating: 'Again' },
+      review('kanji:一:meaning', new Date(2026, 10, 29, 14, 32)),
+    ] satisfies Review[]
+    for (const answer of answers) await saveReview(answer)
+    await db.notes.bulkAdd([
+      { cardKey: 'kanji:二:meaning', text: 'first' },
+      { cardKey: 'kanji:一:meaning', text: 'second' },
+    ])
+
+    const userData = await loadUserData()
+
+    expect(userData).toEqual({
+      cards: await loadCards(),
+      reviews: answers,
+      notes: [
+        { cardKey: 'kanji:二:meaning', text: 'first' },
+        { cardKey: 'kanji:一:meaning', text: 'second' },
+      ],
+    })
+    expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
+  })
+
+  it('restores loaded user data as it was, every date a Date', async () => {
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
+    await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'note' })
+    const saved = await loadUserData()
+    const savedReviews = await db.reviews.toArray()
+
+    await replaceUserData({ cards: [], reviews: [], notes: [] })
+    await replaceUserData(saved)
+
+    expect(await loadUserData()).toEqual(saved)
+    expect((await db.reviews.toArray()).map((stored) => stored.studyDay)).toEqual(
+      savedReviews.map((stored) => stored.studyDay),
+    )
+    const [card] = await loadCards()
+    expect(card?.due).toBeInstanceOf(Date)
+    expect(card?.lastReview).toBeInstanceOf(Date)
+    expect((await db.reviews.toArray())[0]?.answeredAt).toBeInstanceOf(Date)
   })
 
   it('keeps the previous data when the replacement fails', async () => {
@@ -134,7 +208,9 @@ describe('user data replacement', () => {
     const unstorable = { cardKey: 'kanji:持:meaning', text: 'note' }
     Object.assign(unstorable, { text: () => 'note' })
 
-    await expect(replaceUserData([importedCard], [unstorable])).rejects.toThrow()
+    await expect(
+      replaceUserData({ cards: [importedCard], reviews: [], notes: [unstorable] }),
+    ).rejects.toThrow()
 
     expect((await loadCards()).map((card) => card.cardKey)).toEqual(['kanji:一:meaning'])
     expect(await db.reviews.count()).toBe(1)
@@ -142,15 +218,16 @@ describe('user data replacement', () => {
   })
 
   it('loads the notes of the given cards in insertion order', async () => {
-    await replaceUserData(
-      [],
-      [
+    await replaceUserData({
+      cards: [],
+      reviews: [],
+      notes: [
         { cardKey: 'kanji:持:meaning', text: 'first' },
         { cardKey: 'kanji:言:meaning', text: 'other card' },
         { cardKey: 'kanji:持:meaning', text: 'second' },
         { cardKey: 'kanji:人:meaning', text: 'third card' },
       ],
-    )
+    })
 
     expect(await loadNotes(['kanji:持:meaning', 'kanji:人:meaning'])).toEqual([
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'first' }),

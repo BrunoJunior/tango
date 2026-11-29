@@ -240,3 +240,10 @@ Validé :
 - La **catégorie grammaticale** du mot (colonne Catégorie du CSV : particule, nom, verbe (godan), compteur…) est affichée sur la carte, dans la question et dans la correction.
 - Les particules sont apprises comme le reste du vocabulaire (aucune exclusion). Les premiers jours, beaucoup de nouveaux mots seront des particules : c'est voulu.
 - Chaque particule a une note de référence : son rôle et 2 ou 3 exemples d'emploi. Ces notes sont un fichier de données du dépôt, rédigé une fois puis relu par l'utilisateur (sprint 3).
+
+## 15. Sauvegarde (V1, validé)
+
+- L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte), jamais les données de référence (D20). Format : `technique.md` §3.
+- « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
+- Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
+- Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).

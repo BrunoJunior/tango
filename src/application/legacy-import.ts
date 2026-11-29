@@ -1,9 +1,7 @@
 import { parseLegacyProgress, type LegacyProgress } from '../domain/learning/legacy-progress.ts'
 import { hasUserData, replaceUserData } from '../infrastructure/database.ts'
 import { loadKanji, loadWordForms } from '../infrastructure/reference-data.ts'
-
-/** The legacy file is not valid: its message, in French, names the faulty entry. */
-export class InvalidLegacyFileError extends Error {}
+import { parseImportedFile } from './imported-file.ts'
 
 export interface LegacyImportSummary {
   readonly kanji: number
@@ -21,7 +19,11 @@ export async function importLegacyProgress(
 ): Promise<LegacyImportSummary | null> {
   const progress = await parseLegacyFile(fileContent)
   if ((await hasUserData()) && !confirmOverwrite()) return null
-  await replaceUserData([...progress.kanjiCards, ...progress.wordCards], progress.notes)
+  await replaceUserData({
+    cards: [...progress.kanjiCards, ...progress.wordCards],
+    reviews: [],
+    notes: progress.notes,
+  })
   return {
     kanji: progress.kanjiCards.length,
     words: progress.wordCards.length,
@@ -31,13 +33,6 @@ export async function importLegacyProgress(
 
 async function parseLegacyFile(fileContent: string): Promise<LegacyProgress> {
   const [kanji, words] = await Promise.all([loadKanji(), loadWordForms()])
-  try {
-    const data: unknown = JSON.parse(fileContent)
-    const reference = { kanji: kanji.map((entry) => entry.character), words }
-    return parseLegacyProgress(data, reference)
-  } catch (error) {
-    // JSON.parse messages are in English and engine-specific.
-    const reason = error instanceof SyntaxError ? 'JSON illisible' : (error as Error).message
-    throw new InvalidLegacyFileError(reason, { cause: error })
-  }
+  const reference = { kanji: kanji.map((entry) => entry.character), words }
+  return parseImportedFile(fileContent, (data) => parseLegacyProgress(data, reference))
 }

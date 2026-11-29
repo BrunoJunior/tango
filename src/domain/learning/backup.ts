@@ -1,0 +1,162 @@
+// The backup file: every user table, so that a lost or reset phone loses nothing. Reference data
+// is never in it (D20). The file crosses a boundary: any deviation throws a French message naming
+// the entry, and nothing it holds reaches the database unchecked (D56).
+import type { Card, CardState } from './card.ts'
+import { isCardKey } from './card-key.ts'
+import type { CardNote } from './card-note.ts'
+import type { AnswerPath, Rating, Review } from './review.ts'
+import { studyDay } from './study-day.ts'
+import { isRecord, withEntryName } from './validation.ts'
+
+/** Every user table. Ids and study days are left out: they are regenerated on import. */
+export interface UserData {
+  readonly cards: readonly Card[]
+  readonly reviews: readonly Review[]
+  readonly notes: readonly CardNote[]
+}
+
+const BACKUP_VERSION = 1
+const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
+const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
+const ANSWER_PATHS: readonly AnswerPath[] = ['L+', 'L-', 'Q+', 'Q-', '?']
+const RATINGS: readonly Rating[] = ['Again', 'Hard', 'Good']
+
+/** The backup file content; dates are written in ISO form, in UTC, to the millisecond. */
+export function serializeBackup(userData: UserData, exportedAt: Date): string {
+  return JSON.stringify({ version: BACKUP_VERSION, exportedAt, ...userData })
+}
+
+export function backupFileName(exportedAt: Date): string {
+  return `tango-backup-${studyDay(exportedAt)}.json`
+}
+
+/** Checks the whole backup file read by JSON.parse and turns it back into user data. */
+export function parseBackup(data: unknown): UserData {
+  if (!isRecord(data)) throw new Error('le fichier doit contenir un objet JSON')
+  if (data.version !== BACKUP_VERSION) {
+    throw new Error(`version ${BACKUP_VERSION} attendue, trouvée « ${String(data.version)} »`)
+  }
+  field(data, 'exportedAt', isoDate)
+  rejectUnexpectedKey(data, ROOT_KEYS)
+  const cards = entries(data, 'cards', 'carte', parseCard)
+  rejectDuplicateCard(cards)
+  return {
+    cards,
+    reviews: entries(data, 'reviews', 'révision', parseReview),
+    notes: entries(data, 'notes', 'note', parseNote),
+  }
+}
+
+function parseCard(entry: Record<string, unknown>): Card {
+  return {
+    cardKey: field(entry, 'cardKey', cardKey),
+    state: field(entry, 'state', (value) => oneOf(value, CARD_STATES)),
+    due: field(entry, 'due', isoDate),
+    stability: field(entry, 'stability', nonNegativeNumber),
+    difficulty: field(entry, 'difficulty', nonNegativeNumber),
+    scheduledDays: field(entry, 'scheduledDays', nonNegativeInteger),
+    learningSteps: field(entry, 'learningSteps', nonNegativeInteger),
+    reps: field(entry, 'reps', nonNegativeInteger),
+    lapses: field(entry, 'lapses', nonNegativeInteger),
+    lastReview: field(entry, 'lastReview', isoDate),
+  }
+}
+
+function parseReview(entry: Record<string, unknown>): Review {
+  const review: Review = {
+    cardKey: field(entry, 'cardKey', cardKey),
+    sessionId: field(entry, 'sessionId', text),
+    answeredAt: field(entry, 'answeredAt', isoDate),
+    path: field(entry, 'path', (value) => oneOf(value, ANSWER_PATHS)),
+    rating: field(entry, 'rating', (value) => oneOf(value, RATINGS)),
+  }
+  return 'typedAnswer' in entry
+    ? { ...review, typedAnswer: field(entry, 'typedAnswer', text) }
+    : review
+}
+
+function parseNote(entry: Record<string, unknown>): CardNote {
+  return { cardKey: field(entry, 'cardKey', cardKey), text: field(entry, 'text', text) }
+}
+
+/** Parses each entry of the table; the parsed entry holds every key the file may contain. */
+function entries<T extends object>(
+  data: Record<string, unknown>,
+  key: string,
+  entryName: string,
+  parse: (entry: Record<string, unknown>) => T,
+): T[] {
+  const table = data[key]
+  if (!Array.isArray(table)) throw new Error(`« ${key} » : tableau attendu`)
+  return table.map((entry: unknown, index) =>
+    withEntryName(`${entryName} n° ${index + 1}`, () => {
+      if (!isRecord(entry)) throw new Error('objet attendu')
+      const parsed = parse(entry)
+      rejectUnexpectedKey(entry, Object.keys(parsed))
+      return parsed
+    }),
+  )
+}
+
+function field<T>(entry: Record<string, unknown>, key: string, check: (value: unknown) => T): T {
+  return withEntryName(`« ${key} »`, () => check(entry[key]))
+}
+
+function rejectUnexpectedKey(entry: Record<string, unknown>, expected: readonly string[]): void {
+  const unexpected = Object.keys(entry).find((key) => !expected.includes(key))
+  if (unexpected !== undefined) throw new Error(`clé inattendue « ${unexpected} »`)
+}
+
+// The database would refuse the second one, with a storage error instead of a file error.
+function rejectDuplicateCard(cards: readonly Card[]): void {
+  const seen = new Set<string>()
+  for (const { cardKey } of cards) {
+    if (seen.has(cardKey)) throw new Error(`carte « ${cardKey} » en double`)
+    seen.add(cardKey)
+  }
+}
+
+function cardKey(value: unknown): string {
+  if (typeof value !== 'string' || !isCardKey(value)) {
+    throw new Error(`clé de carte invalide « ${String(value)} »`)
+  }
+  return value
+}
+
+// Only the exact form JSON.stringify writes: Date parsing accepts many others, some in local time,
+// and rolls 30 February over to March. A stored string would make isDue silently false.
+function isoDate(value: unknown): Date {
+  const date = typeof value === 'string' ? new Date(value) : undefined
+  if (date === undefined || Number.isNaN(date.getTime()) || date.toISOString() !== value) {
+    throw new Error(`date ISO attendue, trouvée « ${String(value)} »`)
+  }
+  return date
+}
+
+function text(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '') throw new Error('texte attendu')
+  return value
+}
+
+function nonNegativeNumber(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+    throw new Error(`nombre positif ou nul attendu, trouvé « ${String(value)} »`)
+  }
+  return value
+}
+
+function nonNegativeInteger(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new Error(`entier positif ou nul attendu, trouvé « ${String(value)} »`)
+  }
+  return value
+}
+
+function oneOf<T extends string>(value: unknown, values: readonly T[]): T {
+  const found = values.find((candidate) => candidate === value)
+  if (found === undefined) {
+    const expected = `${values.slice(0, -1).join(', ')} ou ${values.at(-1) ?? ''}`
+    throw new Error(`${expected} attendu, trouvé « ${String(value)} »`)
+  }
+  return found
+}

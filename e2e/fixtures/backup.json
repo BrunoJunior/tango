@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "exportedAt": "2026-11-29T20:00:00.000Z",
+  "cards": [
+    {
+      "cardKey": "kanji:鬱:meaning",
+      "state": "review",
+      "due": "2026-12-01T18:30:00.000Z",
+      "stability": 1.88678762,
+      "difficulty": 6.40211507,
+      "scheduledDays": 3,
+      "learningSteps": 0,
+      "reps": 2,
+      "lapses": 0,
+      "lastReview": "2026-11-28T18:30:00.000Z"
+    }
+  ],
+  "reviews": [
+    {
+      "cardKey": "kanji:鬱:meaning",
+      "sessionId": "session-1",
+      "answeredAt": "2026-11-27T18:00:00.000Z",
+      "path": "?",
+      "rating": "Again"
+    },
+    {
+      "cardKey": "kanji:鬱:meaning",
+      "sessionId": "session-2",
+      "answeredAt": "2026-11-28T18:30:00.000Z",
+      "path": "L+",
+      "rating": "Good",
+      "typedAnswer": "mélancolie"
+    }
+  ],
+  "notes": [
+    {
+      "cardKey": "kanji:鬱:meaning",
+      "text": "confondu avec 欝"
+    }
+  ]
+}
