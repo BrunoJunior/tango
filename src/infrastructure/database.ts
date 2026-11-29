@@ -20,7 +20,8 @@ export async function saveReview(review: Review): Promise<void> {
   await db.reviews.add({ ...review, studyDay: studyDay(review.answeredAt) })
 }
 
-export async function cardKeysReviewedOn(day: string): Promise<Set<string>> {
-  const reviews = await db.reviews.where('studyDay').equals(day).toArray()
+/** Card keys already reviewed on the study day containing `now`. */
+export async function cardKeysReviewedToday(now: Date): Promise<Set<string>> {
+  const reviews = await db.reviews.where('studyDay').equals(studyDay(now)).toArray()
   return new Set(reviews.map((review) => review.cardKey))
 }

@@ -52,7 +52,7 @@ Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule
 | `path`        | Chemin de réponse : les 5 codes sont typés, le sprint 1 ne produit que `L+`, `L-` et `?` |
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
 
-Pas de note FSRS au sprint 1. Lecture : les cartes revues un jour d'étude donné (composition de session, #5). Stockage persistant demandé au démarrage (D40).
+Pas de note FSRS au sprint 1. Lecture : les cartes revues le jour d'étude courant (`cardKeysReviewedToday(now)`, composition de session, #5). Stockage persistant demandé au démarrage (D40).
 
 ## 4. Tests (validé)
 
