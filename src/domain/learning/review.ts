@@ -9,3 +9,24 @@ export interface Review {
   readonly path: AnswerPath
   readonly typedAnswer?: string
 }
+
+/** First choice on a question: "Je sais" or "Je ne sais pas". */
+export type Claim = 'know' | 'dontKnow'
+
+/** What the learner declares: "Je sais" then right or wrong, or "Je ne sais pas". */
+export type SelfAssessment =
+  { readonly claim: 'know'; readonly wasRight: boolean } | { readonly claim: 'dontKnow' }
+
+export function answerPath(assessment: SelfAssessment): AnswerPath {
+  if (assessment.claim === 'dontKnow') return '?'
+  return assessment.wasRight ? 'L+' : 'L-'
+}
+
+/** Builds a review; a blank typed answer means nothing was typed, so it is left out. */
+export function createReview(
+  input: Omit<Review, 'typedAnswer'> & { readonly typedAnswer: string },
+): Review {
+  const { typedAnswer, ...review } = input
+  const trimmed = typedAnswer.trim()
+  return trimmed === '' ? review : { ...review, typedAnswer: trimmed }
+}
