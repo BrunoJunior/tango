@@ -24,14 +24,19 @@ describe('createReview', () => {
     answeredAt,
   } as const
 
-  it('keeps every field and the typed answer', () => {
+  it('keeps every field and the typed answer, and rates the answer path', () => {
     expect(createReview({ ...base, typedAnswer: 'dire' })).toEqual({
       cardKey: 'kanji:言:meaning',
       sessionId: 'session-1',
       path: 'L+',
+      rating: 'Good',
       answeredAt,
       typedAnswer: 'dire',
     })
+  })
+
+  it('rates a failed answer path Again', () => {
+    expect(createReview({ ...base, path: '?', typedAnswer: '' }).rating).toBe('Again')
   })
 
   it('trims the typed answer', () => {

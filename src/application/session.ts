@@ -24,7 +24,7 @@ export interface AnsweredQuestion {
   readonly typedAnswer: string
 }
 
-/** Saves the answer right away, so a closed app loses nothing already answered. */
+/** Saves the answer and reschedules its card right away, so a closed app loses nothing answered. */
 export async function answerQuestion(question: AnsweredQuestion, now: Date): Promise<void> {
   await saveReview(
     createReview({
