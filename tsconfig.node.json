@@ -10,10 +10,9 @@
     "scripts/**/*.ts"
   ],
   "compilerOptions": {
-    // Most tools use transpilation instead of Node.js's native type-stripping.
-    // Bundler mode provides a smoother developer experience.
-    "module": "preserve",
-    "moduleResolution": "bundler",
+    // Scripts run with Node.js type-stripping: enforce its resolution (explicit .ts extensions, D36).
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "allowImportingTsExtensions": true,
     // Scripts run with Node.js type-stripping, which only handles erasable syntax.
     "erasableSyntaxOnly": true,
