@@ -19,8 +19,9 @@
 
 Fichiers JSON statiques, générés à partir des fichiers sources par un script de build, livrés avec l'appli, en lecture seule.
 
-- **Kanji** (depuis `joyo-kanji.jsonl`) : caractère, sens FR (sinon EN), on-yomi, kun-yomi, nombre de traits, JLPT, rang de fréquence, composants (`parts`), rang d'introduction calculé.
-- **Mots** (depuis le CSV) : rang, forme kanji, lecture, catégorie, traduction, exemple JP + FR, remarque, indicateur « écrit en kana », liste des kanji.
+- **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR, sinon EN (`meanings`, langue dans `meaningLanguage` : `fr` ou `en`), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts`), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
+- **Mots** (`Word`, depuis le CSV) : rang (`rank`, identifiant figé, D30), forme kanji (`kanjiForm`, ou `null`), lecture (`reading`), catégorie (`category`), traduction (`translation`), exemple JP + FR (`example`, `exampleTranslation`), remarque (`remark`, ou `null`), indicateur « écrit en kana » (`kanaUsual`), indicateur homographe (`homograph`), kanji prérequis (`prerequisiteKanji`).
+- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`) sont dans `src/domain/reference/` (D36 à D38).
 - L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli.
 
 ## 3. Données utilisateur (validé)
