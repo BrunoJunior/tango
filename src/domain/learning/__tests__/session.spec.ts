@@ -25,9 +25,9 @@ describe('composeSession', () => {
   })
 
   it('follows the introduction rank, not the input order', () => {
-    const kanji = kanjiList(CHARACTERS.slice(0, 3))
+    const kanji = kanjiList(CHARACTERS)
 
-    expect(sessionCharacters([...kanji].reverse(), new Set())).toEqual(CHARACTERS.slice(0, 3))
+    expect(sessionCharacters([...kanji].reverse(), new Set())).toEqual(CHARACTERS.slice(0, 20))
   })
 
   it('skips the kanji whose meaning card was already reviewed today', () => {

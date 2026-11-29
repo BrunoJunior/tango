@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   answerQuestion,
   startSession,
@@ -25,6 +25,17 @@ const screen = computed(() => {
   if (session.value === null) return 'home'
   if (current.value === undefined) return 'end'
   return claim.value === null ? 'question' : 'correction'
+})
+
+// The new screen puts a button where the one just tapped was: without this pause, the second
+// tap of a double tap would answer the next kanji unseen (e.g. "Suivant" then "Je ne sais pas").
+const SETTLE_MS = 350
+const settling = ref(false)
+let settleTimer: ReturnType<typeof setTimeout> | undefined
+watch(screen, () => {
+  clearTimeout(settleTimer)
+  settling.value = true
+  settleTimer = setTimeout(() => (settling.value = false), SETTLE_MS)
 })
 
 async function start(): Promise<void> {
@@ -95,7 +106,7 @@ function goHome(): void {
   <header>
     <h1>Tango</h1>
   </header>
-  <main>
+  <main :class="{ settling }">
     <template v-if="screen === 'home'">
       <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
     </template>
@@ -184,6 +195,10 @@ main {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+main.settling button {
+  pointer-events: none;
 }
 
 footer {
