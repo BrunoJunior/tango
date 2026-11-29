@@ -32,6 +32,13 @@ describe('buildWords', () => {
       expect(onlyWord(row(1, '為る', 'Écrit surtout en kana')).kanaUsual).toBe(true)
     })
 
+    it.each(['écrit surtout en kana', 'Écrit surtout en kana ', 'Souvent écrit en kana'])(
+      'is not set for the remark %j',
+      (remark) => {
+        expect(onlyWord(row(1, '人', remark)).kanaUsual).toBe(false)
+      },
+    )
+
     it('is not set without remark', () => {
       expect(onlyWord(row(1, '人')).kanaUsual).toBe(false)
     })
@@ -67,6 +74,17 @@ describe('buildWords', () => {
     it('is set on every word sharing its kanji form with another word', () => {
       const words = buildWords([row(1, '人'), row(2, '方'), row(3, '人')], JOYO)
       expect(words.map((word) => word.homograph)).toEqual([true, false, true])
+    })
+
+    it('is set across different readings, kana-usual words included', () => {
+      const words = buildWords(
+        [
+          { ...row(1, '所', 'Écrit surtout en kana'), reading: 'ところ' },
+          { ...row(2, '所'), reading: 'しょ' },
+        ],
+        JOYO,
+      )
+      expect(words.map((word) => word.homograph)).toEqual([true, true])
     })
 
     it('is never set on words without kanji form', () => {
