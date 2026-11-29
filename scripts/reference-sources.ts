@@ -1,7 +1,7 @@
 // Parses and strictly validates the reference sources: any unexpected shape throws,
 // so a damaged source fails the build instead of shipping wrong data.
 import { JLPT_LEVELS, type JlptLevel, type KanjiEntry } from '../src/domain/reference/kanji.ts'
-import type { WordRow } from '../src/domain/reference/word.ts'
+import { KANA_USUAL_REMARK, type WordRow } from '../src/domain/reference/word.ts'
 
 const WORD_COUNT = 2000
 const CSV_HEADER = [
@@ -17,7 +17,7 @@ const CSV_HEADER = [
 ]
 type CsvRecord = readonly [string, string, string, string, string, string, string, string, string]
 const OPTIONAL_COLUMNS = new Set(['Mot (kanji)', 'Remarque'])
-const KNOWN_REMARKS = new Set(['', 'Écrit surtout en kana'])
+const KNOWN_REMARKS = new Set(['', KANA_USUAL_REMARK])
 
 export function parseKanjiJsonl(text: string): readonly KanjiEntry[] {
   const [meta, ...records] = splitLines(text).map((line, index) => {

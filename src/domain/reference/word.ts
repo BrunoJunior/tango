@@ -1,4 +1,4 @@
-const KANA_USUAL_REMARK = 'Écrit surtout en kana'
+export const KANA_USUAL_REMARK = 'Écrit surtout en kana'
 
 /** A row of the word CSV, identified by its frozen rank (D30). */
 export interface WordRow {
