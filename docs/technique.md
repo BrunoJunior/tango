@@ -50,7 +50,7 @@ Playwright, pour quelques tests de bout en bout (fumée) sur le build de product
 - Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0 (attribution KANJIDIC2 / EDRDG).
 - Hébergement : GitHub Pages, servi depuis la branche `gh-pages`.
 - Domaine : `tango.bdesprez.com`, via un enregistrement CNAME chez Ionos vers `brunojunior.github.io`, plus un fichier `CNAME` dans le build. HTTPS forcé dans les réglages Pages.
-- Déploiement manuel, sans CI, depuis `main` à jour : `npm run deploy` (`scripts/deploy.sh`) refuse une copie de travail modifiée, lance les tests e2e (qui buildent `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` (D35).
+- Déploiement manuel, sans CI, depuis `main` à jour : `npm run deploy` (`scripts/deploy.sh`) refuse une copie de travail modifiée ou une autre branche que `main`, lance les tests e2e (qui buildent `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` (D35).
 - `public/CNAME` et `public/.nojekyll` sont copiés dans le build ; `.nojekyll` désactive le traitement Jekyll de Pages.
 - Pas de routeur en mode « history » : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue.
 

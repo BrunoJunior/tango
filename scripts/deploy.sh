@@ -10,6 +10,11 @@ if [ -n "$(git status --porcelain)" ]; then
   exit 1
 fi
 
+if [ "$(git branch --show-current)" != "main" ]; then
+  echo "Not on main: only merged code is published." >&2
+  exit 1
+fi
+
 remote="${DEPLOY_REMOTE:-$(git remote get-url origin)}"
 source_commit="$(git rev-parse --short HEAD)"
 
