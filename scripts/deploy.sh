@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Publishes dist/ as a single fresh commit force-pushed to the gh-pages branch.
+# DEPLOY_REMOTE overrides the target repository, to dry-run against a local bare repo.
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Working tree is dirty: commit or stash first, so only committed code is published." >&2
+  exit 1
+fi
+
+if [ "$(git branch --show-current)" != "main" ]; then
+  echo "Not on main: only merged code is published." >&2
+  exit 1
+fi
+
+remote="${DEPLOY_REMOTE:-$(git remote get-url origin)}"
+source_commit="$(git rev-parse --short HEAD)"
+
+# The e2e web server runs `npm run build`, so dist/ is the build that was just tested.
+npm run test:e2e
+
+# A throwaway repository inside dist/ (git-ignored): the working tree and local branches stay untouched.
+trap 'rm -rf dist/.git' EXIT
+git -C dist init --quiet --initial-branch=gh-pages
+git -C dist add --all
+git -C dist commit --quiet --message "Deploy ${source_commit}"
+git -C dist push --force "$remote" gh-pages
+
+echo "Deployed ${source_commit} to https://$(cat dist/CNAME)/"
