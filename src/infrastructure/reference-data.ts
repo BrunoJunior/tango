@@ -1,4 +1,5 @@
 import type { Kanji } from '../domain/reference/kanji.ts'
+import type { Word } from '../domain/reference/word.ts'
 
 /** The kanji fields the quiz uses; only these are validated and kept. */
 export type QuizKanji = Pick<
@@ -12,24 +13,54 @@ export type QuizKanji = Pick<
   | 'introductionRank'
 >
 
+/** The word fields the legacy import checks a word against; only these are validated and kept. */
+export type WordForm = Pick<Word, 'rank' | 'kanjiForm' | 'reading'>
+
 export async function loadKanji(): Promise<readonly QuizKanji[]> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/kanji.json`)
-  if (!response.ok) throw new Error(`Cannot load kanji reference data: HTTP ${response.status}`)
-  return parseKanjiList(await response.json())
+  return parseKanjiList(await fetchReferenceData('kanji'))
+}
+
+export async function loadWordForms(): Promise<readonly WordForm[]> {
+  return parseWordForms(await fetchReferenceData('words'))
+}
+
+async function fetchReferenceData(name: 'kanji' | 'words'): Promise<unknown> {
+  const response = await fetch(`${import.meta.env.BASE_URL}data/${name}.json`)
+  if (!response.ok) throw new Error(`Cannot load ${name} reference data: HTTP ${response.status}`)
+  return response.json()
 }
 
 /** Validates the kanji reference data: it crosses a boundary, so nothing is trusted. */
 export function parseKanjiList(data: unknown): readonly QuizKanji[] {
+  return parseList(data, 'kanji', parseKanji)
+}
+
+/** Validates the word reference data, like the kanji. */
+export function parseWordForms(data: unknown): readonly WordForm[] {
+  return parseList(data, 'word', parseWordForm)
+}
+
+function parseList<T>(data: unknown, name: string, parse: (entry: unknown) => T): readonly T[] {
   if (!Array.isArray(data) || data.length === 0) {
-    throw new Error('Invalid kanji reference data: expected a non-empty array')
+    throw new Error(`Invalid ${name} reference data: expected a non-empty array`)
   }
   return data.map((entry: unknown, index) => {
     try {
-      return parseKanji(entry)
+      return parse(entry)
     } catch (error) {
-      throw new Error(`Invalid kanji reference data at index ${index}`, { cause: error })
+      throw new Error(`Invalid ${name} reference data at index ${index}`, { cause: error })
     }
   })
+}
+
+function parseWordForm(entry: unknown): WordForm {
+  if (typeof entry !== 'object' || entry === null) throw new Error('expected an object')
+  const fields = entry as Record<string, unknown>
+  return {
+    rank: positiveInteger(fields.rank, 'rank'),
+    kanjiForm: fields.kanjiForm === null ? null : nonEmptyString(fields.kanjiForm, 'kanjiForm'),
+    reading: nonEmptyString(fields.reading, 'reading'),
+  }
 }
 
 function parseKanji(entry: unknown): QuizKanji {

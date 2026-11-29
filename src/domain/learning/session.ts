@@ -7,14 +7,14 @@ import { studyDay } from './study-day.ts'
 export const DAILY_NEW_KANJI_QUOTA = 20
 export const MAX_SESSION_QUESTIONS = 50
 
-type SessionKanji = Pick<Kanji, 'character' | 'introductionRank'>
+type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
 
 /**
  * Kanji of a new session, in priority order: the due kanji cards, most overdue first, then the
  * new kanji (no card yet) in introduction order, within what is left of the daily quota. Capped
  * at MAX_SESSION_QUESTIONS, the due cards filling it first. Cards of other kinds are ignored.
  */
-export function composeSession<K extends SessionKanji>(
+export function composeSession<K extends RankedKanji>(
   kanji: readonly K[],
   cards: readonly Card[],
   now: Date,
@@ -50,7 +50,7 @@ function isFirstAnsweredToday(card: Card, now: Date): boolean {
 }
 
 /** Kanji never answered (no card yet), in introduction order. */
-function newKanji<K extends SessionKanji>(kanji: readonly K[], kanjiCards: readonly Card[]): K[] {
+function newKanji<K extends RankedKanji>(kanji: readonly K[], kanjiCards: readonly Card[]): K[] {
   const answered = new Set(kanjiCards.map((card) => card.cardKey))
   return kanji
     .filter((entry) => !answered.has(kanjiMeaningCardKey(entry.character)))

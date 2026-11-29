@@ -1,0 +1,23 @@
+{
+  "version": 5,
+  "maj": "synthetic fixture",
+  "quizz_courant": 5,
+  "prochain_quizz": 6,
+  "legende": {},
+  "profil": {},
+  "decisions": [],
+  "kanji": {
+    "言": ["assimile", 5, 13, "1:L+ 5:L+"],
+    "人": ["en_cours", 5, 7, "5:L- sens 5:Q+"],
+    "日": ["connu", 4, 8, "4:L+"]
+  },
+  "vocab": {
+    "4": { "m": "する", "jp_fr": ["connu", 2, 6, "2:L+"] },
+    "25": { "m": "言う", "jp_fr": ["en_cours", 4, 6, "4:L~ 4:Q+"] }
+  },
+  "notes": {
+    "kanji:人": "confondu avec 入",
+    "vocab:25": "synthetic word note",
+    "fr_jp": "ignored global note"
+  }
+}

@@ -54,7 +54,10 @@ const FSRS_STATES: Readonly<Record<CardState, State>> = {
 }
 
 /** Reschedules the card after the review; the card is created on its first answer. */
-export function reviewCard(card: Card | undefined, review: Review): Card {
+export function reviewCard(
+  card: Card | undefined,
+  review: Pick<Review, 'cardKey' | 'answeredAt' | 'rating'>,
+): Card {
   const previous = card ? toFsrsCard(card) : createEmptyCard(review.answeredAt)
   const next = scheduler.next(previous, review.answeredAt, FSRS_GRADES[review.rating]).card
   return fromFsrsCard(review.cardKey, next, review.answeredAt)

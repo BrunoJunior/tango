@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseKanjiList } from '../reference-data.ts'
+import { parseKanjiList, parseWordForms } from '../reference-data.ts'
 
 const VALID = {
   character: '言',
@@ -62,5 +62,37 @@ describe('parseKanjiList', () => {
 
     expect(message).toContain('at index 1')
     expect(message).toContain(field)
+  })
+})
+
+describe('parseWordForms', () => {
+  const word = {
+    rank: 25,
+    kanjiForm: '言う',
+    reading: 'いう',
+    category: 'verbe (godan)',
+    translation: 'dire',
+  }
+
+  it('keeps only the fields the legacy import checks', () => {
+    expect(parseWordForms([word, { ...word, rank: 1, kanjiForm: null, reading: 'の' }])).toEqual([
+      { rank: 25, kanjiForm: '言う', reading: 'いう' },
+      { rank: 1, kanjiForm: null, reading: 'の' },
+    ])
+  })
+
+  it.each([null, {}, []])('rejects anything but a non-empty array (%j)', (data) => {
+    expect(() => parseWordForms(data)).toThrow('expected a non-empty array')
+  })
+
+  it.each([
+    ['a non-object entry', 'x', 'expected an object'],
+    ['a missing rank', { ...word, rank: undefined }, 'rank: expected a positive integer'],
+    ['an empty kanji form', { ...word, kanjiForm: '' }, 'kanjiForm: expected a non-empty string'],
+    ['a missing reading', { ...word, reading: undefined }, 'reading: expected a non-empty string'],
+  ])('rejects %s', (_case, entry, message) => {
+    expect(errorChain(() => parseWordForms([entry]))).toBe(
+      `Invalid word reference data at index 0 / ${message}`,
+    )
   })
 })
