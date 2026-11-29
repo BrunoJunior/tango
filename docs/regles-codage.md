@@ -9,7 +9,7 @@
 - **KISS** : entre deux solutions qui marchent, la plus simple à lire gagne.
 - **Clean code** : noms explicites tirés du glossaire (`glossaire.md`), pas de code mort ni de code commenté.
 - **Lisibilité par le nommage** : une fonction fait une seule chose et son nom dit ce qu'elle fait. Pas de limite chiffrée de taille. L'utilisateur peut demander à découper une fonction pour qu'elle se lise comme une suite d'étapes nommées.
-- **Commentaires** : uniquement le *pourquoi* que le code ne peut pas montrer.
+- **Commentaires** : uniquement le _pourquoi_ que le code ne peut pas montrer.
 - **Dépendances** : toute nouvelle dépendance npm doit être justifiée. Jamais une dépendance pour quelques lignes.
 
 ## 2. Architecture
