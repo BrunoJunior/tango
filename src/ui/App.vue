@@ -7,6 +7,11 @@ import {
   type SelfAssessment,
   type Session,
 } from '../application/session.ts'
+import {
+  importLegacyProgress,
+  InvalidLegacyFileError,
+  type LegacyImportSummary,
+} from '../application/legacy-import.ts'
 import CorrectionScreen from './CorrectionScreen.vue'
 import QuestionScreen from './QuestionScreen.vue'
 
@@ -20,6 +25,8 @@ const busy = ref(false)
 const error = ref<string | null>(null)
 /** Set when Commencer finds nothing due and the daily quota used up: no empty session starts. */
 const nothingToReview = ref(false)
+const imported = ref<LegacyImportSummary | null>(null)
+const importError = ref<string | null>(null)
 
 const current = computed(() => session.value?.kanji[index.value])
 const screen = computed(() => {
@@ -41,6 +48,8 @@ watch(screen, () => {
 })
 
 async function start(): Promise<void> {
+  imported.value = null
+  importError.value = null
   await run('Impossible de charger les kanji.', async () => {
     const started = await startSession(new Date())
     nothingToReview.value = started.kanji.length === 0
@@ -49,6 +58,33 @@ async function start(): Promise<void> {
     index.value = 0
     showQuestion()
   })
+}
+
+const OVERWRITE_QUESTION = 'Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'
+
+async function onLegacyFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Cleared so that picking the same file again still fires a change.
+  input.value = ''
+  if (!file) return
+  imported.value = null
+  importError.value = null
+  nothingToReview.value = false
+  busy.value = true
+  try {
+    imported.value = await importLegacyProgress(await file.text(), () =>
+      window.confirm(OVERWRITE_QUESTION),
+    )
+  } catch (cause) {
+    console.error(cause)
+    importError.value =
+      cause instanceof InvalidLegacyFileError
+        ? `Fichier de suivi invalide : ${cause.message}. Rien n’a été importé.`
+        : 'Impossible d’importer le fichier. Rien n’a été importé.'
+  } finally {
+    busy.value = false
+  }
 }
 
 async function onClaim(choice: Claim): Promise<void> {
@@ -119,6 +155,17 @@ function goHome(): void {
         Reviens demain !
       </p>
       <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
+      <section class="legacy-import">
+        <label>
+          Importer l’ancien suivi (<code>suivi_japonais.json</code>)
+          <input type="file" accept="application/json" :disabled="busy" @change="onLegacyFile" />
+        </label>
+        <p v-if="imported" role="status">
+          Import réussi : {{ imported.kanji }} kanji, {{ imported.words }} mots et
+          {{ imported.notes }} notes.
+        </p>
+        <p v-if="importError" role="alert">{{ importError }}</p>
+      </section>
     </template>
     <template v-else-if="screen === 'question' && session && current">
       <QuestionScreen
@@ -292,5 +339,26 @@ input {
 .message {
   font-size: 1.25rem;
   text-align: center;
+}
+
+.legacy-import {
+  margin-top: auto;
+  padding-bottom: 0.5rem;
+  color: var(--muted);
+}
+
+.legacy-import input {
+  border-style: dashed;
+}
+
+.notes h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--muted);
+}
+
+.notes ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
 }
 </style>

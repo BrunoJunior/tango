@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Claim, QuizKanji } from '../application/session.ts'
+import type { Claim, SessionKanji } from '../application/session.ts'
 
 const props = defineProps<{
-  kanji: QuizKanji
+  kanji: SessionKanji
   claim: Claim
   typedAnswer: string
   busy: boolean
@@ -33,6 +33,12 @@ function readings(list: readonly string[]): string {
       <dd>{{ typed }}</dd>
     </template>
   </dl>
+  <section v-if="kanji.notes.length > 0" class="notes">
+    <h3>Notes</h3>
+    <ul>
+      <li v-for="(note, position) in kanji.notes" :key="position">{{ note }}</li>
+    </ul>
+  </section>
   <div v-if="claim === 'know'" class="actions">
     <button type="button" class="primary" :disabled="busy" @click="emit('checked', true)">
       J'avais juste
