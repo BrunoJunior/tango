@@ -17,4 +17,9 @@ describe('studyDay', () => {
   it('handles month and year boundaries', () => {
     expect(studyDay(new Date(2027, 0, 1, 1, 0))).toBe('2026-12-31')
   })
+
+  it('counts wall-clock hours, not elapsed time, on DST day', () => {
+    // 2026-03-29 04:30 in Paris is only 3 hours after midnight (clocks jump 02:00 to 03:00).
+    expect(studyDay(new Date(2026, 2, 29, 4, 30))).toBe('2026-03-29')
+  })
 })

@@ -7,6 +7,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       environment: 'node',
+      // Fixed zone with DST so wall-clock rules (4 a.m. rollover) are actually exercised.
+      env: { TZ: 'Europe/Paris' },
       include: ['src/**/*.spec.ts'],
       root: fileURLToPath(new URL('./', import.meta.url)),
     },

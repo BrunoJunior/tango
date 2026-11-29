@@ -29,7 +29,7 @@
 
 - TypeScript en mode `strict`.
 - ESLint + Prettier.
-- Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --noEmit` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
+- Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --build` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
 
 ## 5. Tests
 
