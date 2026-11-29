@@ -8,11 +8,8 @@ import {
   type Card as FsrsCard,
   type Grade,
 } from 'ts-fsrs'
-import type { AnswerPath, Review } from './review.ts'
+import type { Rating, Review } from './review.ts'
 import { studyDayEnd } from './study-day.ts'
-
-/** FSRS rating of an answer. Easy is never used. */
-export type Rating = 'Again' | 'Hard' | 'Good'
 
 /** FSRS state of a card. */
 export type CardState = 'new' | 'learning' | 'review' | 'relearning'
@@ -36,14 +33,6 @@ export interface Card {
 // Fuzz is off by default, which keeps scheduling deterministic.
 const scheduler = fsrs(generatorParameters({ enable_short_term: false, request_retention: 0.9 }))
 
-const RATINGS: Readonly<Record<AnswerPath, Rating>> = {
-  'L+': 'Good',
-  'Q+': 'Hard',
-  'L-': 'Again',
-  'Q-': 'Again',
-  '?': 'Again',
-}
-
 const FSRS_GRADES: Readonly<Record<Rating, Grade>> = {
   Again: FsrsRating.Again,
   Hard: FsrsRating.Hard,
@@ -62,10 +51,6 @@ const FSRS_STATES: Readonly<Record<CardState, State>> = {
   learning: State.Learning,
   review: State.Review,
   relearning: State.Relearning,
-}
-
-export function rating(path: AnswerPath): Rating {
-  return RATINGS[path]
 }
 
 /** Reschedules the card after the review; the card is created on its first answer. */
@@ -100,7 +85,7 @@ function fromFsrsCard(cardKey: string, card: FsrsCard, reviewedAt: Date): Card {
   return {
     cardKey,
     state: STATES[card.state],
-    due: card.due,
+    due: addCalendarDays(reviewedAt, card.scheduled_days),
     stability: card.stability,
     difficulty: card.difficulty,
     scheduledDays: card.scheduled_days,
@@ -109,4 +94,12 @@ function fromFsrsCard(cardKey: string, card: FsrsCard, reviewedAt: Date): Card {
     lapses: card.lapses,
     lastReview: card.last_review ?? reviewedAt,
   }
+}
+
+// ts-fsrs adds 24-hour blocks: across a DST change the due time shifts by an hour and can land
+// on the wrong study day. Calendar days keep the answer's local wall-clock time.
+function addCalendarDays(date: Date, days: number): Date {
+  const shifted = new Date(date)
+  shifted.setDate(shifted.getDate() + days)
+  return shifted
 }

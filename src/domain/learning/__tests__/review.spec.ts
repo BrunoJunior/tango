@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { answerPath, createReview } from '../review.ts'
+import { answerPath, createReview, rating } from '../review.ts'
 
 describe('answerPath', () => {
   it('maps "Je sais" then "J\'avais juste" to L+', () => {
@@ -45,5 +45,17 @@ describe('createReview', () => {
 
   it.each(['', '   ', '\t\n'])('omits an empty typed answer (%j)', (typedAnswer) => {
     expect(createReview({ ...base, typedAnswer })).not.toHaveProperty('typedAnswer')
+  })
+})
+
+describe('rating', () => {
+  it.each([
+    ['L+', 'Good'],
+    ['Q+', 'Hard'],
+    ['L-', 'Again'],
+    ['Q-', 'Again'],
+    ['?', 'Again'],
+  ] as const)('maps the answer path %s to %s', (path, expected) => {
+    expect(rating(path)).toBe(expected)
   })
 })

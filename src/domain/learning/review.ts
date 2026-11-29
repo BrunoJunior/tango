@@ -1,7 +1,20 @@
-import { rating, type Rating } from './card.ts'
-
 /** How the learner reached the answer: free recall right/wrong, multiple choice right/wrong, or "I don't know". */
 export type AnswerPath = 'L+' | 'L-' | 'Q+' | 'Q-' | '?'
+
+/** FSRS rating of an answer. Easy is never used. */
+export type Rating = 'Again' | 'Hard' | 'Good'
+
+const RATINGS: Readonly<Record<AnswerPath, Rating>> = {
+  'L+': 'Good',
+  'Q+': 'Hard',
+  'L-': 'Again',
+  'Q-': 'Again',
+  '?': 'Again',
+}
+
+export function rating(path: AnswerPath): Rating {
+  return RATINGS[path]
+}
 
 /** One answer given on a card. */
 export interface Review {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isDue, rating, reviewCard, type Card, type Rating } from '../card.ts'
+import { isDue, reviewCard, type Card } from '../card.ts'
+import type { Rating } from '../review.ts'
 import type { Review } from '../review.ts'
 import { studyDay } from '../study-day.ts'
 
@@ -23,18 +24,6 @@ function cardDueAt(due: Date): Card {
     lastReview: new Date(due.getTime() - 24 * 60 * 60 * 1000),
   }
 }
-
-describe('rating', () => {
-  it.each([
-    ['L+', 'Good'],
-    ['Q+', 'Hard'],
-    ['L-', 'Again'],
-    ['Q-', 'Again'],
-    ['?', 'Again'],
-  ] as const)('maps the answer path %s to %s', (path, expected) => {
-    expect(rating(path)).toBe(expected)
-  })
-})
 
 describe('reviewCard', () => {
   const answeredAt = new Date(2026, 10, 29, 14, 30)
@@ -72,6 +61,15 @@ describe('reviewCard', () => {
     expect(studyDay(card.due) > studyDay(lateNight)).toBe(true)
   })
 
+  it('keeps a failed card out of the rest of the study day when clocks fall back', () => {
+    // Paris, 2026-10-25: the night has 25 hours, so 24 hours after 4:30 a.m. is 3:30 a.m.
+    const beforeFallBack = new Date(2026, 9, 24, 4, 30)
+    const card = reviewCard(undefined, review(beforeFallBack, 'Again'))
+
+    expect(card.due).toEqual(new Date(2026, 9, 25, 4, 30))
+    expect(isDue(card, new Date(2026, 9, 24, 20, 0))).toBe(false)
+  })
+
   it('spaces Good further than Hard, and Hard at least as far as Again', () => {
     const due = (reviewRating: Rating) =>
       reviewCard(undefined, review(answeredAt, reviewRating)).due.getTime()
@@ -94,6 +92,30 @@ describe('reviewCard', () => {
     const second = reviewCard(first, review(first.due, 'Again'))
 
     expect(second.lapses).toBe(1)
+  })
+
+  it('carries the whole FSRS state from one answer to the next', () => {
+    // Reference values from ts-fsrs 5.4.2 (FSRS-6 default weights, 90 % retention, no fuzz).
+    // Pins the translation to and from ts-fsrs, the configuration, and the library behavior.
+    const ratings: Rating[] = ['Good', 'Good', 'Again', 'Again', 'Good']
+    const card = ratings.reduce<Card | undefined>(
+      (previous, reviewRating) =>
+        reviewCard(previous, review(previous?.due ?? answeredAt, reviewRating)),
+      undefined,
+    )
+
+    expect(card).toEqual({
+      cardKey: CARD_KEY,
+      state: 'review',
+      due: new Date(2026, 11, 22, 14, 30),
+      stability: 1.35540454,
+      difficulty: 9.11417507,
+      scheduledDays: 3,
+      learningSteps: 0,
+      reps: 5,
+      lapses: 2,
+      lastReview: new Date(2026, 11, 19, 14, 30),
+    })
   })
 })
 

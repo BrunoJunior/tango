@@ -45,18 +45,18 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 2, tabl
 
 `cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/learning/card.ts` (D48).
 
-| Champ           | Contenu                                                               |
-| --------------- | --------------------------------------------------------------------- |
-| `cardKey`       | Clé de la carte                                                       |
-| `state`         | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning` |
-| `due`           | Date et heure de la prochaine révision, indexée                       |
-| `stability`     | Stabilité FSRS (en jours)                                             |
-| `difficulty`    | Difficulté FSRS                                                       |
-| `scheduledDays` | Intervalle programmé à la dernière révision (en jours)                |
-| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27)     |
-| `reps`          | Nombre de révisions                                                   |
-| `lapses`        | Nombre d'oublis                                                       |
-| `lastReview`    | Date et heure de la dernière révision                                 |
+| Champ           | Contenu                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cardKey`       | Clé de la carte                                                                                                                                                                         |
+| `state`         | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning`                                                                                                                   |
+| `due`           | Date et heure de la prochaine révision, indexée : date de la réponse plus `scheduledDays` jours calendaires, à la même heure locale (pas de décalage d'une heure au changement d'heure) |
+| `stability`     | Stabilité FSRS (en jours)                                                                                                                                                               |
+| `difficulty`    | Difficulté FSRS                                                                                                                                                                         |
+| `scheduledDays` | Intervalle programmé à la dernière révision (en jours)                                                                                                                                  |
+| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27)                                                                                                                       |
+| `reps`          | Nombre de révisions                                                                                                                                                                     |
+| `lapses`        | Nombre d'oublis                                                                                                                                                                         |
+| `lastReview`    | Date et heure de la dernière révision                                                                                                                                                   |
 
 `reviews` :
 
