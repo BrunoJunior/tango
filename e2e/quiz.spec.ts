@@ -1,24 +1,32 @@
 import { expect, test, type Page } from '@playwright/test'
+import { studyDay } from '../src/domain/learning/study-day.ts'
 
 interface StoredReview {
   cardKey: string
   sessionId: string
   path: string
+  rating: string
   typedAnswer?: string
 }
 
-function storedReviews(page: Page): Promise<StoredReview[]> {
+interface StoredCard {
+  cardKey: string
+  due: Date
+}
+
+function storedRecords<T>(page: Page, storeName: 'cards' | 'reviews'): Promise<T[]> {
   return page.evaluate(
-    () =>
-      new Promise<StoredReview[]>((resolve, reject) => {
+    (name) =>
+      new Promise<T[]>((resolve, reject) => {
         const open = indexedDB.open('tango')
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
-          const request = open.result.transaction('reviews').objectStore('reviews').getAll()
+          const request = open.result.transaction(name).objectStore(name).getAll()
           request.onerror = () => reject(request.error)
-          request.onsuccess = () => resolve(request.result as StoredReview[])
+          request.onsuccess = () => resolve(request.result as T[])
         }
       }),
+    storeName,
   )
 }
 
@@ -49,15 +57,16 @@ test('answered kanji are saved and left out of the next session of the day', asy
   await expect(kanji).not.toHaveText(third ?? '')
   const fourth = await kanji.textContent()
 
-  const reviews = await storedReviews(page)
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
   expect(reviews).toEqual([
-    expect.objectContaining({ cardKey: `kanji:${first}:meaning`, path: '?' }),
+    expect.objectContaining({ cardKey: `kanji:${first}:meaning`, path: '?', rating: 'Again' }),
     expect.objectContaining({
       cardKey: `kanji:${second}:meaning`,
       path: 'L+',
+      rating: 'Good',
       typedAnswer: 'dire',
     }),
-    expect.objectContaining({ cardKey: `kanji:${third}:meaning`, path: 'L-' }),
+    expect.objectContaining({ cardKey: `kanji:${third}:meaning`, path: 'L-', rating: 'Again' }),
   ])
   expect(reviews[0]).not.toHaveProperty('typedAnswer')
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
@@ -67,4 +76,21 @@ test('answered kanji are saved and left out of the next session of the day', asy
   await page.getByRole('button', { name: 'Commencer' }).click()
   await expect(kanji).toHaveText(fourth ?? '')
   await expect(page.getByText('1 / 20')).toBeVisible()
+})
+
+test('an answered kanji gets a card due on a later study day', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+
+  const kanji = page.getByRole('heading', { level: 2 })
+  await expect(kanji).toHaveText(/^.$/u)
+  const answered = await kanji.textContent()
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+  await expect(kanji).not.toHaveText(answered ?? '')
+
+  const cards = await storedRecords<StoredCard>(page, 'cards')
+  expect(cards).toEqual([expect.objectContaining({ cardKey: `kanji:${answered}:meaning` })])
+  const today = studyDay(new Date())
+  expect(cards.map((card) => studyDay(card.due) > today)).toEqual([true])
 })

@@ -11,3 +11,9 @@ export function studyDay(now: Date): string {
   const date = String(day.getDate()).padStart(2, '0')
   return `${day.getFullYear()}-${month}-${date}`
 }
+
+/** End of the study day containing `now`, exclusive: the next 4 a.m. rollover, local time. */
+export function studyDayEnd(now: Date): Date {
+  const daysAhead = now.getHours() < ROLLOVER_HOUR ? 0 : 1
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead, ROLLOVER_HOUR)
+}

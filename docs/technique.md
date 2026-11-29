@@ -11,7 +11,7 @@
 | Build                                 | Vite                                                                              |
 | PWA (service worker, manifeste)       | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
 | Base locale                           | IndexedDB via Dexie                                                               |
-| Répétition espacée                    | `ts-fsrs`                                                                         |
+| Répétition espacée                    | `ts-fsrs` 5 (modèle FSRS-6, D47)                                                  |
 | Hébergement                           | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique                     |
 | Langue du code et de sa documentation | Anglais                                                                           |
 
@@ -39,9 +39,26 @@ Base IndexedDB (Dexie). Tables :
 
 Export / import : un fichier JSON contenant ces tables.
 
-Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI).
+Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, D46).
 
-Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule table `reviews`. Données jetables, schéma modifiable sans migration (D29).
+Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 2, tables `cards` et `reviews`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29).
+
+`cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/learning/card.ts` (D48).
+
+| Champ           | Contenu                                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cardKey`       | Clé de la carte                                                                                                                                                                         |
+| `state`         | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning`                                                                                                                   |
+| `due`           | Date et heure de la prochaine révision, indexée : date de la réponse plus `scheduledDays` jours calendaires, à la même heure locale (pas de décalage d'une heure au changement d'heure) |
+| `stability`     | Stabilité FSRS (en jours)                                                                                                                                                               |
+| `difficulty`    | Difficulté FSRS                                                                                                                                                                         |
+| `scheduledDays` | Intervalle programmé à la dernière révision (en jours)                                                                                                                                  |
+| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27)                                                                                                                       |
+| `reps`          | Nombre de révisions                                                                                                                                                                     |
+| `lapses`        | Nombre d'oublis                                                                                                                                                                         |
+| `lastReview`    | Date et heure de la dernière révision                                                                                                                                                   |
+
+`reviews` :
 
 | Champ         | Contenu                                                                                  |
 | ------------- | ---------------------------------------------------------------------------------------- |
@@ -50,10 +67,13 @@ Sprint 1 (`src/infrastructure/database.ts`) : base `tango`, version 1, une seule
 | `sessionId`   | Identifiant de la session                                                                |
 | `answeredAt`  | Date et heure de la réponse                                                              |
 | `studyDay`    | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39)      |
-| `path`        | Chemin de réponse : les 5 codes sont typés, le sprint 1 ne produit que `L+`, `L-` et `?` |
+| `path`        | Chemin de réponse : les 5 codes sont typés, le sprint 2 ne produit que `L+`, `L-` et `?` |
+| `rating`      | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good`                 |
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
 
-Pas de note FSRS au sprint 1. Lecture : les cartes revues le jour d'étude courant (`cardKeysReviewedToday(now)`, composition de session, #5). Stockage persistant demandé au démarrage (D40).
+Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz.
+
+Lecture : les cartes revues le jour d'étude courant (`cardKeysReviewedToday(now)`, composition de session, #5). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale) ; l'index sur `due` permet de lire les cartes dues par un intervalle (`where('due').below(studyDayEnd(now))`, #14). Stockage persistant demandé au démarrage (D40).
 
 Quiz du sprint 1 (#5) : une session = les 20 premiers kanji, dans l'ordre d'introduction, dont la carte `kanji:<caractère>:meaning` n'a aucune révision le jour d'étude courant (`composeSession`). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
@@ -89,7 +109,7 @@ src/
 
 Règles :
 
-- Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur. Il peut utiliser une bibliothèque de calcul pur : `ts-fsrs` est encapsulé dans un seul module du domaine, qui traduit nos notes (Good, Hard, Again) et applique la configuration (D27).
+- Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur. Il peut utiliser une bibliothèque de calcul pur : `ts-fsrs` est encapsulé dans un seul module du domaine (`src/domain/learning/card.ts`), qui traduit nos notes (Good, Hard, Again) et nos cartes, et applique la configuration (D27, D48).
 - Les dépendances pointent vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
 - **Pas de port par principe** : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment.
 - L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
