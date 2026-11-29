@@ -1,0 +1,49 @@
+# Règles de codage
+
+> Statut : **Validé**. Rédigé en français ; le code, ses commentaires et les messages de commit sont en anglais (D14).
+> Principe : tout ce qu'un outil peut vérifier est automatisé. Ce fichier ne contient que ce qui demande du jugement.
+
+## 1. Principes
+
+- **YAGNI** : on ne code que ce qu'une issue demande. Pas d'option, de paramètre ou d'abstraction « pour plus tard ».
+- **KISS** : entre deux solutions qui marchent, la plus simple à lire gagne.
+- **Clean code** : noms explicites tirés du glossaire (`glossaire.md`), pas de code mort ni de code commenté.
+- **Lisibilité par le nommage** : une fonction fait une seule chose et son nom dit ce qu'elle fait. Pas de limite chiffrée de taille. L'utilisateur peut demander à découper une fonction pour qu'elle se lise comme une suite d'étapes nommées.
+- **Commentaires** : uniquement le *pourquoi* que le code ne peut pas montrer.
+- **Dépendances** : toute nouvelle dépendance npm doit être justifiée. Jamais une dépendance pour quelques lignes.
+
+## 2. Architecture
+
+- Hexagonale légère (voir `technique.md`, section 6). Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur.
+- **Domaine** : types immuables (`readonly`) et fonctions pures (`review(card, rating): Card`). Pas de classes.
+- **Adaptateurs** (repositories Dexie, etc.) : classes qui implémentent les ports.
+
+## 3. Erreurs
+
+- Exceptions classiques. Pas de type `Result`.
+- Validation stricte aux frontières : import de fichiers (suivi, sauvegarde), lecture des données de référence.
+
+## 4. Outillage
+
+- TypeScript en mode `strict`.
+- ESLint + Prettier.
+- Hook de pre-commit rapide : lint, formatage et typage sur les fichiers modifiés, plus les tests unitaires.
+
+## 5. Tests
+
+- Vitest.
+- **TDD pour le domaine** : le test est écrit avant le code.
+- Ailleurs, tests écrits avec le code quand la logique le justifie. Pas de tests d'interface en V1.
+- Pas de seuil de couverture.
+
+## 6. Vue
+
+- Vue 3, Composition API avec `<script setup>`.
+- Pas de Pinia en V1 : des composables suffisent.
+- Les composants n'appellent que les cas d'usage de `application/`, jamais Dexie directement.
+
+## 7. Git
+
+- Une issue = une branche = une PR, même seul. La PR ferme l'issue (`Closes #n`).
+- Messages en Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), en anglais.
+- Nom de branche : `<type>/<n°-issue>-<description-courte>` (ex. `feat/12-session-composer`).
