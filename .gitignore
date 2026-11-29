@@ -1,4 +1,13 @@
 node_modules/
 dist/
+coverage/
+*.local
+*.log
+*.tsbuildinfo
+.eslintcache
 .idea/
+.vscode/
+.DS_Store
+
+# Personal progress file, imported through the app (never published)
 suivi_japonais.json
