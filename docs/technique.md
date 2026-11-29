@@ -4,16 +4,16 @@
 
 ## 1. Pile technique (validé)
 
-| Élément                               | Choix                                                         |
-| ------------------------------------- | ------------------------------------------------------------- |
-| Langage                               | TypeScript                                                    |
-| Interface                             | Vue 3                                                         |
-| Build                                 | Vite                                                          |
-| PWA (service worker, manifeste)       | `vite-plugin-pwa`                                             |
-| Base locale                           | IndexedDB via Dexie                                           |
-| Répétition espacée                    | `ts-fsrs`                                                     |
-| Hébergement                           | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique |
-| Langue du code et de sa documentation | Anglais                                                       |
+| Élément                               | Choix                                                                             |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Langage                               | TypeScript                                                                        |
+| Interface                             | Vue 3                                                                             |
+| Build                                 | Vite                                                                              |
+| PWA (service worker, manifeste)       | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
+| Base locale                           | IndexedDB via Dexie                                                               |
+| Répétition espacée                    | `ts-fsrs`                                                                         |
+| Hébergement                           | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique                     |
+| Langue du code et de sa documentation | Anglais                                                                           |
 
 ## 2. Données de référence (validé)
 
