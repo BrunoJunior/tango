@@ -72,6 +72,21 @@ describe('parseWordsCsv', () => {
     ['an invalid rank', csv('x,,の,particule,de,例,ex,,1'), 'line 2: invalid rank "x"'],
     ['an unknown remark', csv('1,,の,particule,de,例,ex,Rare,1'), 'unknown remark "Rare"'],
     ['an unterminated quote', csv('1,,の,particule,"de,例,ex,,1'), 'unterminated quoted field'],
+    [
+      'a quote inside an unquoted field',
+      csv('1,,の,particule,d"e,例,ex,,1'),
+      'quote inside an unquoted field',
+    ],
+    [
+      'text after a closing quote',
+      csv('1,,の,particule,"d"e,例,ex,,1'),
+      'text after a closing quote',
+    ],
+    [
+      'surrounding spaces',
+      csv('1,人 ,ひと,nom,de,例,ex,,1'),
+      'column "Mot (kanji)" has surrounding spaces',
+    ],
     ['a duplicate rank', csv('2,,の,particule,de,例,ex,,1'), 'rank 1 is missing or duplicated'],
     ['a missing word', csv().replace(/\r\n2000,.*\r\n$/, '\r\n'), 'expected 2000 words, got 1999'],
   ])('rejects %s', (_, text, message) => {
