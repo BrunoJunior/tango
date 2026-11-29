@@ -125,6 +125,8 @@ test('a failed kanji comes back as a due review on the next study day', async ({
 test('once the daily quota is used up and nothing is due, no empty session starts', async ({
   page,
 }) => {
+  // 20 answers, each waiting out the 350 ms tap guard (D43): close to the 30 s default timeout.
+  test.slow()
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
   for (let position = 1; position <= 20; position++) {

@@ -23,9 +23,12 @@ export function composeSession<K extends SessionKanji>(
     kanji.map((entry) => [kanjiMeaningCardKey(entry.character), entry]),
   )
   const kanjiCards = cards.filter((card) => kanjiByCardKey.has(card.cardKey))
+  // Ties (e.g. cards replayed at the same legacy quiz time) follow the introduction order, not the
+  // storage order.
+  const rank = (card: Card) => kanjiByCardKey.get(card.cardKey)?.introductionRank ?? 0
   const dueKanji = kanjiCards
     .filter((card) => isDue(card, now))
-    .sort((a, b) => a.due.getTime() - b.due.getTime())
+    .sort((a, b) => a.due.getTime() - b.due.getTime() || rank(a) - rank(b))
     .flatMap((card) => kanjiByCardKey.get(card.cardKey) ?? [])
     .slice(0, MAX_SESSION_QUESTIONS)
   const room = Math.min(

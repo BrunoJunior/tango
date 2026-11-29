@@ -104,6 +104,7 @@ async function run(failure: string, action: () => Promise<void>): Promise<boolea
 function goHome(): void {
   session.value = null
   error.value = null
+  nothingToReview.value = false
 }
 </script>
 

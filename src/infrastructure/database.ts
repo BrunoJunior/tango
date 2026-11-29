@@ -3,8 +3,8 @@ import { reviewCard, type Card } from '../domain/learning/card.ts'
 import type { Review } from '../domain/learning/review.ts'
 import { studyDay } from '../domain/learning/study-day.ts'
 
-// The study day is computed once, when the review is saved, so "reviewed today" is an exact
-// index match instead of a date range rebuilt around the 4 a.m. rollover and DST.
+// The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed but
+// not read yet: kept so that a later read by day needs no schema upgrade (D49).
 interface StoredReview extends Review {
   readonly id: number
   readonly studyDay: string
@@ -17,7 +17,7 @@ export const db = new Dexie('tango') as Dexie & {
 
 db.version(1).stores({ reviews: '++id, studyDay' })
 // Sprint 1 reviews carry no FSRS state: they are dropped, not migrated (D29).
-// `due` is indexed so due cards can be queried as a range.
+// `due` is indexed for a range read of due cards; sessions read every card instead (D49).
 db.version(2)
   .stores({ cards: 'cardKey, due' })
   .upgrade((transaction) => transaction.table('reviews').clear())

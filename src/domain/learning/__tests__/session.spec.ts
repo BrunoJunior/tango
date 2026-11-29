@@ -85,6 +85,13 @@ describe('composeSession', () => {
     ])
   })
 
+  it('breaks due date ties by introduction order', () => {
+    const sameDue = new Date(2026, 10, 28, 19, 0)
+    const cards = [dueCard(5, sameDue), dueCard(3, sameDue)]
+
+    expect(sessionCharacters(KANJI, cards, NOW).slice(0, 2)).toEqual([character(3), character(5)])
+  })
+
   it('adds the remaining daily quota of new kanji after the due reviews', () => {
     const cards = [dueCard(0, YESTERDAY), dueCard(1, YESTERDAY)]
 
