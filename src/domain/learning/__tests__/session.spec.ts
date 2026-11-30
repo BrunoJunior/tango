@@ -381,6 +381,13 @@ describe('sessionSize', () => {
     expect(sessionSize(KANJI, WORDS, dueCards(60), NOW)).toEqual({ questions: 50, available: 90 })
   })
 
+  it('counts the new items left out when the cap cuts only them', () => {
+    // 40 due, 20 new kanji and 10 new words: 50 questions out of 70.
+    expect(sessionSize(KANJI, WORDS, dueCards(40), NOW)).toEqual({ questions: 50, available: 70 })
+    // 50 due fill the session: every new item is left out.
+    expect(sessionSize(KANJI, WORDS, dueCards(50), NOW)).toEqual({ questions: 50, available: 80 })
+  })
+
   it('counts the new words among the unlocked ones, within what is left of the quota', () => {
     const answeredToday = [
       wordCard(1, { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) }),
@@ -403,13 +410,15 @@ describe('sessionSize', () => {
     expect(sessionSize(KANJI, [], answeredToday, NOW)).toEqual({ questions: 0, available: 0 })
   })
 
-  it('always counts as many questions as the session composes', () => {
+  it('always counts as many questions as the session composes, out of all on offer', () => {
     for (const count of [0, 20, 35, 43, 49, 50, 51, 70]) {
       const cards = dueCards(count)
 
-      expect(sessionSize(KANJI, WORDS, cards, NOW).questions).toBe(
-        composeSession(KANJI, WORDS, cards, NOW).length,
-      )
+      // The new kanji are those of the 80 without a card, at most 20; the 10 kana words are new.
+      expect(sessionSize(KANJI, WORDS, cards, NOW)).toEqual({
+        questions: composeSession(KANJI, WORDS, cards, NOW).length,
+        available: count + Math.min(20, KANJI.length - count) + 10,
+      })
     }
   })
 })
