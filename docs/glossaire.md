@@ -28,7 +28,8 @@
 | Okurigana | — | Kana qui suivent le kanji dans l'écriture d'un mot (言**う**). KANJIDIC les sépare de la lecture par un point (い.う) ; la correction les met entre parenthèses (`formatReading()`, D74) |
 | Taille maximale de session | `MAX_SESSION_QUESTIONS` | Nombre maximal de questions d'une session (50), les révisions dues passant en premier |
 | Déblocage | `isWordAvailable()` | Un mot devient disponible quand tous ses kanji sont `known` ou mieux ; un mot en kana l'est toujours, un mot déjà introduit (il a une carte) le reste (D59) |
-| Note sur 20 | `Score` | Résultat d'une session |
+| Session enregistrée | `SessionRecord`, `SessionType` | Ligne de la table `sessions` : `id`, `type` (`normal`), `startedAt`, puis `endedAt` et `score` quand la dernière réponse est enregistrée. Une session interrompue n'a ni fin ni note (D75) |
+| Note sur 20 | `score`, `sessionScore()` | Résultat d'une session terminée : (`L+` + 0,5 × `Q+`) × 20 / nombre de réponses, stocké exact, affiché à une décimale (D76) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
 | Kanji prérequis | `prerequisiteKanji` | Kanji jōyō d'un mot à connaître avant son déblocage. Jamais 々 ni un kanji hors jōyō ; aucun pour un mot en kana |
@@ -46,5 +47,5 @@
 | Note de carte | `CardNote` | Note d'erreur rattachée à une carte (`cardKey`, `text`), importée de l'existant et affichée avec la correction |
 | Ancien suivi | `LegacyProgress` | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) |
 | Ancien quiz | `LegacyQuiz` | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5`. Sa date est fixée par `legacyQuizDate()` |
-| Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte. Les données de référence n'en font pas partie (D20) |
+| Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions. Les données de référence n'en font pas partie (D20) |
 | Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'accueil (`regles.md` §15, D56) |

@@ -207,6 +207,9 @@ Validé :
 Validé :
 
 - Note sur 20 = (nombre de `L+` + 0,5 × nombre de `Q+`) / nombre de questions × 20.
+- Proposé (D75, D76) : la session est enregistrée à son lancement (début, type `normal`). Sa dernière réponse la termine : date de fin (celle de la réponse) et note. L'écran de fin affiche « Session terminée. » puis « Note : 16,7 / 20 » : note arrondie à une décimale à l'affichage, stockée exacte.
+- Proposé (D75) : une session interrompue (appli fermée ou rechargée avant la dernière réponse) n'a ni fin ni note. Ses réponses restent enregistrées. Elle n'est pas reprise : la session suivante recompose ce qui reste dû (§9).
+- Les sessions faites avant l'enregistrement des sessions n'ont pas de note : elles ne sont pas reconstruites (D75).
 - Un kanji compte comme « complété » à partir du statut `connu`.
 - Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
 
@@ -255,8 +258,9 @@ Validé :
 
 ## 15. Sauvegarde (V1, validé)
 
-- L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte), jamais les données de référence (D20). Format : `technique.md` §3.
+- L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
+- Proposé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).
