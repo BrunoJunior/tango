@@ -129,14 +129,11 @@ describe('buildWords', () => {
       expect(onlyWord(row(1, '喧嘩', null, 'けんか')).nonJoyo).toBe(true)
     })
 
-    it.each([
-      ['kana', '嬉しい', 'うれしい'],
-      ['々', '嬉々', 'きき'],
-    ])('ignores %s', (_ignored, kanjiForm, reading) => {
-      expect(onlyWord(row(1, kanjiForm, null, reading)).nonJoyo).toBe(true)
+    it('ignores kana', () => {
+      expect(onlyWord(row(1, '嬉しい', null, 'うれしい')).nonJoyo).toBe(true)
     })
 
-    it('is not set on a word with jōyō kanji', () => {
+    it('is not set on a word with jōyō kanji, ignoring 々', () => {
       expect(onlyWord(row(1, '時々', null, 'ときどき')).nonJoyo).toBe(false)
     })
 
