@@ -18,6 +18,8 @@ const session = ref<Session | null>(null)
 const index = ref(0)
 /** Null while the question is asked; the first choice once the correction is shown. */
 const claim = ref<Claim | null>(null)
+/** The choice picked after "Pas sûr", once saved; null otherwise. */
+const chosen = ref<string | null>(null)
 const typedAnswer = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
@@ -32,7 +34,8 @@ const screen = computed(() => {
   if (error.value !== null) return 'error'
   if (session.value === null) return 'home'
   if (current.value === undefined) return 'end'
-  return claim.value === null ? 'question' : 'correction'
+  if (claim.value === null) return 'question'
+  return claim.value === 'unsure' && chosen.value === null ? 'choices' : 'correction'
 })
 
 // The new screen puts a button where the one just tapped was: without this pause, the second
@@ -154,6 +157,11 @@ async function onClaim(choice: Claim): Promise<void> {
   claim.value = choice
 }
 
+async function onChoose(choice: string): Promise<void> {
+  const wasRight = choice === current.value?.multipleChoice.answer
+  if (await save({ claim: 'unsure', wasRight })) chosen.value = choice
+}
+
 async function onChecked(wasRight: boolean): Promise<void> {
   if (await save({ claim: 'know', wasRight })) next()
 }
@@ -165,6 +173,7 @@ function next(): void {
 
 function showQuestion(): void {
   claim.value = null
+  chosen.value = null
   typedAnswer.value = ''
 }
 
@@ -239,14 +248,16 @@ function goHome(): void {
         <p v-if="fileError" role="alert">{{ fileError }}</p>
       </section>
     </template>
-    <template v-else-if="screen === 'question' && session && current">
+    <template v-else-if="(screen === 'question' || screen === 'choices') && session && current">
       <QuestionScreen
         v-model:typed-answer="typedAnswer"
         :item="current"
         :position="index + 1"
         :total="session.items.length"
         :busy="busy"
+        :choices="screen === 'choices' ? current.multipleChoice.choices : null"
         @claim="onClaim"
+        @choose="onChoose"
       />
     </template>
     <template v-else-if="screen === 'correction' && current && claim">
@@ -254,6 +265,7 @@ function goHome(): void {
         :item="current"
         :claim="claim"
         :typed-answer="typedAnswer"
+        :chosen="chosen"
         :busy="busy"
         @checked="onChecked"
         @next="next"
@@ -412,6 +424,37 @@ input {
 
 .actions > :only-child {
   grid-column: 1 / -1;
+}
+
+.actions.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-bottom: 0.5rem;
+}
+
+.choices button {
+  font-weight: 500;
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.verdict.right {
+  color: #1b6e3a;
+}
+
+.verdict.wrong {
+  color: #a3261b;
 }
 
 .correction {
