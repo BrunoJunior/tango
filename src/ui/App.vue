@@ -283,7 +283,8 @@ function goHome(): void {
   <footer>
     <small>
       Données kanji :
-      <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © EDRDG, licence
+      <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a> © EDRDG, sens
+      français complétés par Tango, licence
       <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
     </small>
   </footer>

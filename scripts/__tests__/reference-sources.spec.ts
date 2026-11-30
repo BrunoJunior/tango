@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { kanjiChoices, wordChoices } from '../../src/domain/learning/multiple-choice.ts'
 import { buildWords } from '../../src/domain/reference/word.ts'
-import { parseKanjiJsonl, parseWordsCsv } from '../reference-sources.ts'
+import {
+  addFrenchMeanings,
+  parseFrenchMeanings,
+  parseKanjiJsonl,
+  parseWordsCsv,
+} from '../reference-sources.ts'
 
 const HEADER =
   'Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traduction de l’exemple (FR),Remarque,Fréquence (par million)'
@@ -165,12 +170,76 @@ describe('parseKanjiJsonl', () => {
   })
 })
 
+describe('parseFrenchMeanings', () => {
+  it('reads the French meanings of each kanji', () => {
+    expect(parseFrenchMeanings('{"人":["personne","gens"]}')).toEqual(
+      new Map([['人', ['personne', 'gens']]]),
+    )
+  })
+
+  it.each([
+    ['invalid JSON', '{', 'JSON'],
+    ['a non-object', '[]', 'the translations must be an object'],
+    ['a multi-character key', '{"人人":["personne"]}', 'must be a single character'],
+    ['meanings that are not strings', '{"人":[1]}', '人 must be an array of strings'],
+    ['no meaning', '{"人":[]}', '人 has no meaning'],
+    ['an empty meaning', '{"人":["personne",""]}', '人: empty meaning or surrounding spaces'],
+    ['surrounding spaces', '{"人":[" personne"]}', '人: empty meaning or surrounding spaces'],
+  ])('rejects %s', (_, text, message) => {
+    expect(() => parseFrenchMeanings(text)).toThrow(message)
+  })
+})
+
+describe('addFrenchMeanings', () => {
+  const english = parseKanjiJsonl(
+    jsonl({ t: 'k', c: '大', strokes: 3, mean: { en: ['big'] } }, { ...KANJI, c: '人' }).replace(
+      '"count":1',
+      '"count":2',
+    ),
+  )
+
+  it('gives French meanings to the kanji that only have English ones', () => {
+    const [big, person] = addFrenchMeanings(english, new Map([['大', ['grand']]]))
+    expect(big).toMatchObject({ character: '大', meanings: ['grand'], meaningLanguage: 'fr' })
+    expect(person).toMatchObject({ meanings: ['personne'], meaningLanguage: 'fr' })
+  })
+
+  it.each([
+    ['a kanji left in English', new Map(), 'no French meaning for 1 kanji: 大'],
+    [
+      'an unknown kanji',
+      new Map([
+        ['大', ['grand']],
+        ['猫', ['chat']],
+      ]),
+      'unknown kanji 猫',
+    ],
+    [
+      'a kanji that already has French meanings',
+      new Map([
+        ['大', ['grand']],
+        ['人', ['humain']],
+      ]),
+      '人 already has French meanings',
+    ],
+  ])('rejects %s', (_, frenchMeanings, message) => {
+    expect(() => addFrenchMeanings(english, frenchMeanings)).toThrow(message)
+  })
+})
+
 describe('the real sources', () => {
   const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
 
-  const kanji = parseKanjiJsonl(read('joyo-kanji.jsonl'))
+  const kanji = addFrenchMeanings(
+    parseKanjiJsonl(read('joyo-kanji.jsonl')),
+    parseFrenchMeanings(read('kanji-meanings-fr.json')),
+  )
   const joyo = new Set(kanji.map((entry) => entry.character))
   const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
+
+  it('give French meanings to every kanji', () => {
+    expect(kanji.filter((entry) => entry.meaningLanguage !== 'fr')).toEqual([])
+  })
 
   it('build every word, furigana included, and flag the 8 non-jōyō words', () => {
     expect(words.filter((word) => word.nonJoyo).map((word) => word.kanjiForm)).toEqual([
