@@ -184,7 +184,8 @@ describe('parseFrenchMeanings', () => {
     ['meanings that are not strings', '{"人":[1]}', '人 must be an array of strings'],
     ['no meaning', '{"人":[]}', '人 has no meaning'],
     ['an empty meaning', '{"人":["personne",""]}', '人: empty meaning or surrounding spaces'],
-    ['surrounding spaces', '{"人":[" personne"]}', '人: empty meaning or surrounding spaces'],
+    ['a leading space', '{"人":[" personne"]}', '人: empty meaning or surrounding spaces'],
+    ['a trailing space', '{"人":["personne "]}', '人: empty meaning or surrounding spaces'],
   ])('rejects %s', (_, text, message) => {
     expect(() => parseFrenchMeanings(text)).toThrow(message)
   })
@@ -230,12 +231,15 @@ describe('addFrenchMeanings', () => {
 describe('the real sources', () => {
   const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
 
-  const kanji = addFrenchMeanings(
-    parseKanjiJsonl(read('joyo-kanji.jsonl')),
-    parseFrenchMeanings(read('kanji-meanings-fr.json')),
-  )
+  const translations = read('kanji-meanings-fr.json')
+  const frenchMeanings = parseFrenchMeanings(translations)
+  const kanji = addFrenchMeanings(parseKanjiJsonl(read('joyo-kanji.jsonl')), frenchMeanings)
   const joyo = new Set(kanji.map((entry) => entry.character))
   const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
+
+  it('translate each kanji once: JSON.parse silently keeps the last duplicate key', () => {
+    expect(translations.match(/^ {2}"/gmu)).toHaveLength(frenchMeanings.size)
+  })
 
   it('give French meanings to every kanji', () => {
     expect(kanji.filter((entry) => entry.meaningLanguage !== 'fr')).toEqual([])
