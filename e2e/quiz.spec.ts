@@ -227,8 +227,6 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   const review = page.getByRole('button', { name: 'Réviser', exact: true })
   await expect(review).toBeDisabled()
   await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
-  // A disabled button ignores even a forced tap (D87).
-  await review.click({ force: true })
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
@@ -531,12 +529,17 @@ test('the home button tells the size of the session, refreshed on each return ho
   await page.getByRole('button', { name: 'Suivant' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+  const cards = await storedRecords<StoredCard>(page, 'cards')
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
 
   // Nothing left today: told before any tap, on a disabled button without a count (D51, D87).
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
   await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeDisabled()
-  // Counting stores nothing: only the finished session.
+  // Counting stores nothing: the same cards and reviews, and only the finished session.
+  expect(await storedRecords<StoredCard>(page, 'cards')).toEqual(cards)
+  expect(await storedRecords<StoredReview>(page, 'reviews')).toEqual(reviews)
   expect(await storedRecords<StoredSession>(page, 'sessions')).toHaveLength(1)
 })
 

@@ -72,6 +72,8 @@ onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange
 onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
 async function start(): Promise<void> {
+  // A refresh in flight read before this start: its result must not overwrite what start finds.
+  refreshes++
   await run('Impossible de charger les kanji et les mots.', async () => {
     const started = await startSession(new Date())
     nothingToReview.value = started.items.length === 0
@@ -81,6 +83,8 @@ async function start(): Promise<void> {
 }
 
 async function resume(): Promise<void> {
+  // Same as start: a refresh in flight must not overwrite what resume finds.
+  refreshes++
   nothingToReview.value = false
   await run('Impossible de reprendre la session.', async () => {
     // Read again: home may have stayed open past 4 a.m., or another tab may have answered (D79).
