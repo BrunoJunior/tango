@@ -6,6 +6,7 @@ import { isCardKey } from './card-key.ts'
 import type { CardNote } from './card-note.ts'
 import type { AnswerPath, Rating, Review } from './review.ts'
 import type { SessionRecord, SessionType } from './session-record.ts'
+import { checkSettings, type Settings } from './settings.ts'
 import { studyDay } from './study-day.ts'
 import { isRecord, withEntryName } from './validation.ts'
 
@@ -15,13 +16,19 @@ export interface UserData {
   readonly reviews: readonly Review[]
   readonly notes: readonly CardNote[]
   readonly sessions: readonly SessionRecord[]
+  readonly settings: Settings
 }
 
-const BACKUP_VERSION = 3
+/** What a backup file restores: no settings in a file from before them, the stored ones stay (D91). */
+export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Settings }
+
+const BACKUP_VERSION = 4
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
 const VERSION_WITHOUT_LAST_RATING = 1
 // Versions 1 and 2 predate stored sessions: they restore none (D77).
 const VERSION_WITHOUT_SESSIONS = 2
+// Versions 1 to 3 predate the settings: they leave the stored ones as they are (D91).
+const VERSION_WITHOUT_SETTINGS = 3
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
 const SESSION_TYPES: readonly SessionType[] = ['normal']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
@@ -48,19 +55,25 @@ export function backupFileName(exportedAt: Date): string {
 }
 
 /** Checks the whole backup file read by JSON.parse and turns it back into user data. */
-export function parseBackup(data: unknown): UserData {
+export function parseBackup(data: unknown): RestoredData {
   if (!isRecord(data)) throw new Error('le fichier doit contenir un objet JSON')
   const { version } = data
   if (
     version !== VERSION_WITHOUT_LAST_RATING &&
     version !== VERSION_WITHOUT_SESSIONS &&
+    version !== VERSION_WITHOUT_SETTINGS &&
     version !== BACKUP_VERSION
   ) {
-    throw new Error(`version 1, 2 ou 3 attendue, trouvée « ${String(version)} »`)
+    throw new Error(`version 1, 2, 3 ou 4 attendue, trouvée « ${String(version)} »`)
   }
   field(data, 'exportedAt', isoDate)
-  const withSessions = version === BACKUP_VERSION
-  rejectUnexpectedKey(data, withSessions ? [...ROOT_KEYS, 'sessions'] : ROOT_KEYS)
+  const withSessions = version === VERSION_WITHOUT_SETTINGS || version === BACKUP_VERSION
+  const withSettings = version === BACKUP_VERSION
+  rejectUnexpectedKey(data, [
+    ...ROOT_KEYS,
+    ...(withSessions ? ['sessions'] : []),
+    ...(withSettings ? ['settings'] : []),
+  ])
   const reviews = entries(data, 'reviews', 'révision', parseReview)
   const cards =
     version === VERSION_WITHOUT_LAST_RATING
@@ -75,7 +88,15 @@ export function parseBackup(data: unknown): UserData {
     'session',
     sessions.map((session) => session.id),
   )
-  return { cards, reviews, notes: entries(data, 'notes', 'note', parseNote), sessions }
+  const restored = { cards, reviews, notes: entries(data, 'notes', 'note', parseNote), sessions }
+  return withSettings ? { ...restored, settings: field(data, 'settings', parseSettings) } : restored
+}
+
+function parseSettings(value: unknown): Settings {
+  if (!isRecord(value)) throw new Error('objet attendu')
+  const settings = checkSettings(value)
+  rejectUnexpectedKey(value, Object.keys(settings))
+  return settings
 }
 
 function parseCard(entry: Record<string, unknown>): Card {

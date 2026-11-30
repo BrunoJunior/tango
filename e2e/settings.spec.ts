@@ -1,0 +1,110 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// getByLabel matches part of the label, which ends with the bounds: « (10 à 200) ».
+function sessionSizeInput(page: Page) {
+  return page.getByLabel('Taille maximale de session')
+}
+
+async function openSettingsScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible()
+}
+
+async function saveSettings(page: Page, values: Record<string, string>): Promise<void> {
+  for (const [label, value] of Object.entries(values)) {
+    await page.getByLabel(label).fill(value)
+  }
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
+}
+
+async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+}
+
+test('the next session and the home button follow the maximum session size', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
+  await openSettingsScreen(page)
+  await expect(page.getByLabel('Nouveaux kanji par jour')).toHaveValue('20')
+  await expect(page.getByLabel('Nouveaux mots par jour')).toHaveValue('10')
+  await expect(sessionSizeInput(page)).toHaveValue('50')
+  await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
+
+  await saveSettings(page, { 'Taille maximale de session': '12' })
+  // Edited again: the confirmation must not vouch for an unsaved value.
+  await page.getByLabel('Nouveaux mots par jour').fill('8')
+  await expect(page.getByRole('status')).toBeHidden()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+
+  // 20 new kanji and 10 new words on offer, 12 questions (D87).
+  await page.getByRole('button', { name: 'Réviser (12 / 30)', exact: true }).click()
+  await expect(page.getByText('1 / 12', { exact: true })).toBeVisible()
+})
+
+test('an out-of-bounds setting is refused with its reason, and nothing is saved', async ({
+  page,
+}) => {
+  await page.goto('/#/settings')
+  await sessionSizeInput(page).fill('5')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+
+  const message =
+    'Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n’a été enregistré.'
+  await expect(page.getByRole('alert')).toHaveText(message)
+  // The faulty field is marked, described by the message and focused.
+  await expect(sessionSizeInput(page)).toBeFocused()
+  await expect(sessionSizeInput(page)).toHaveAttribute('aria-invalid', 'true')
+  await expect(sessionSizeInput(page)).toHaveAccessibleDescription(message)
+  await expect(page.getByLabel('Rétention cible (70 à 97 %)')).not.toHaveAttribute('aria-invalid')
+  await sessionSizeInput(page).fill('20')
+  await expect(sessionSizeInput(page)).not.toHaveAttribute('aria-invalid')
+  await page.reload()
+  await expect(sessionSizeInput(page)).toHaveValue('50')
+})
+
+test('the settings survive a backup export and restore', async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
+  await page.goto('/#/settings')
+  await saveSettings(page, { 'Taille maximale de session': '12', 'Rétention cible': '85' })
+  await openBackupScreen(page)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
+  ])
+  const backupPath = testInfo.outputPath(download.suggestedFilename())
+  await download.saveAs(backupPath)
+
+  // A fresh browser profile, as on a reset phone.
+  const freshContext = await browser.newContext({ baseURL })
+  const freshPage = await freshContext.newPage()
+  await freshPage.goto('/#/backup')
+  await freshPage.getByLabel('Restaurer une sauvegarde').setInputFiles(backupPath)
+  await expect(freshPage.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+  )
+  await openSettingsScreen(freshPage)
+
+  await expect(sessionSizeInput(freshPage)).toHaveValue('12')
+  await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
+  await freshContext.close()
+})
+
+test('a backup from before the settings keeps the current ones', async ({ page }) => {
+  await page.goto('/#/settings')
+  await saveSettings(page, { 'Taille maximale de session': '12' })
+  await openBackupScreen(page)
+
+  // A version 1 file, without settings (D91).
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles('e2e/fixtures/backup.json')
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.',
+  )
+  await openSettingsScreen(page)
+
+  await expect(sessionSizeInput(page)).toHaveValue('12')
+})

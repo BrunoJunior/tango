@@ -21,12 +21,14 @@
 | Connu ou mieux | `isKnownOrBetter()` | Statut `known` ou `mastered` : condition du déblocage d'un mot |
 | Dernière note | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen` |
 | Session | `Session` | Une série de questions : normale ou plus ratés |
-| Quota du jour | `DAILY_NEW_KANJI_QUOTA`, `DAILY_NEW_WORD_QUOTA` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots. Une nouveauté le consomme à sa première réponse enregistrée |
+| Quota du jour | `dailyNewKanji`, `dailyNewWords` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots par défaut, réglables de 0 à 100 (D88). Une nouveauté le consomme à sa première réponse enregistrée |
 | Nouveauté | `newKanji`, `newWords` | Élément encore sans carte, donc jamais répondu |
 | Élément de session | `SessionItem`, `QuizItem` | Une question de la session : un kanji (carte `meaning`) ou un mot (carte `jp_fr`), avec sa clé de carte (`kind` : `kanji` ou `word`). `QuizItem` y ajoute les notes de la carte, son QCM et, pour un kanji, ses mots vus |
 | Mots vus (d'un kanji) | `seenWords`, `seenWordsWithKanji()`, `MAX_SEEN_WORDS_SHOWN` | Au plus 3 mots qui ont le kanji parmi leurs kanji prérequis et déjà une carte `jp_fr` au début de la session (statut `seen` ou mieux), par rang du CSV : affichés dans la correction du kanji (D73) |
 | Okurigana | — | Kana qui suivent le kanji dans l'écriture d'un mot (言**う**). KANJIDIC les sépare de la lecture par un point (い.う) ; la correction les met entre parenthèses (`formatReading()`, D74) |
-| Taille maximale de session | `MAX_SESSION_QUESTIONS` | Nombre maximal de questions d'une session (50), les révisions dues passant en premier |
+| Taille maximale de session | `maxSessionQuestions` | Nombre maximal de questions d'une session (50 par défaut, réglable de 10 à 200, D88), les révisions dues passant en premier |
+| Rétention cible | `targetRetention` | Part des cartes, en pour cent, que FSRS vise à faire retrouver à leur date de révision (`request_retention`) : 90 par défaut, réglable de 70 à 97 ; ne vaut que pour les réponses suivantes (D89) |
+| Paramètres | `Settings`, `DEFAULT_SETTINGS`, `SETTING_BOUNDS`, `checkSettings()`, `InvalidSettingError`, `loadSettings()`, `saveSettings()` | Les quatre réglages de l'utilisateur (quotas du jour, taille maximale de session, rétention cible), un seul enregistrement de la table `settings` ; leurs bornes et leur validation (D88) |
 | Taille de session | `SessionSize`, `sessionSize()`, `nextSessionSize()` | Nombre de questions de la session qui démarrerait maintenant (`questions`) et ce parmi quoi elle est choisie (`available` : toutes les révisions dues plus les nouveautés encore permises aujourd'hui), affichés sur le bouton de l'accueil : « Réviser (N) » ou « Réviser (N / total) » (D87) |
 | Déblocage | `isWordAvailable()` | Un mot devient disponible quand tous ses kanji sont `known` ou mieux ; un mot en kana l'est toujours, un mot déjà introduit (il a une carte) le reste (D59) |
 | Session enregistrée | `SessionRecord`, `SessionType` | Ligne de la table `sessions` : `id`, `type` (`normal`), `startedAt`, `questions` tant qu'elle n'est pas terminée, puis `endedAt` et `score` quand la dernière réponse est enregistrée. Une session interrompue n'a ni fin ni note (D75) |
@@ -54,5 +56,5 @@
 | Note de carte | `CardNote` | Note d'erreur rattachée à une carte (`cardKey`, `text`), importée de l'existant et affichée avec la correction |
 | Ancien suivi | `LegacyProgress` | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) |
 | Ancien quiz | `LegacyQuiz` | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5`. Sa date est fixée par `legacyQuizDate()` |
-| Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions. Les données de référence n'en font pas partie (D20) |
+| Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions, paramètres. Les données de référence n'en font pas partie (D20) |
 | Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'écran Sauvegarde (`regles.md` §15, D56, D85) |

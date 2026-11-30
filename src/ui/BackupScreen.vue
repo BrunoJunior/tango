@@ -32,12 +32,16 @@ function onBackupFile(event: Event): Promise<void> {
     'Fichier de sauvegarde invalide',
     async (content, confirmOverwrite) => {
       const restored = await importBackup(content, confirmOverwrite)
-      return (
-        restored &&
-        `Sauvegarde restaurée : ${count(restored.cards.length, 'carte')}, ` +
-          `${count(restored.reviews.length, 'révision')}, ${count(restored.notes.length, 'note')} ` +
-          `et ${count(restored.sessions.length, 'session')}.`
-      )
+      if (!restored) return null
+      const parts = [
+        count(restored.cards.length, 'carte'),
+        count(restored.reviews.length, 'révision'),
+        count(restored.notes.length, 'note'),
+        count(restored.sessions.length, 'session'),
+        // Only a version 4 file carries settings; an older one leaves them as they are (D91).
+        ...(restored.settings ? ['les paramètres'] : []),
+      ]
+      return `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`
     },
   )
 }

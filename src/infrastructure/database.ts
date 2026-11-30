@@ -1,5 +1,5 @@
-import { Dexie, type EntityTable } from 'dexie'
-import type { UserData } from '../domain/learning/backup.ts'
+import { Dexie, type EntityTable, type Table } from 'dexie'
+import type { RestoredData, UserData } from '../domain/learning/backup.ts'
 import {
   restoreLastRating,
   reviewCard,
@@ -9,6 +9,7 @@ import {
 import type { CardNote } from '../domain/learning/card-note.ts'
 import type { Review } from '../domain/learning/review.ts'
 import { sessionScore, type SessionRecord } from '../domain/learning/session-record.ts'
+import { DEFAULT_SETTINGS, type Settings } from '../domain/learning/settings.ts'
 import { studyDay } from '../domain/learning/study-day.ts'
 
 // The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed but
@@ -27,7 +28,11 @@ export const db = new Dexie('tango') as Dexie & {
   reviews: EntityTable<StoredReview, 'id'>
   notes: EntityTable<StoredNote, 'id'>
   sessions: EntityTable<SessionRecord, 'id'>
+  /** A single record, under SETTINGS_KEY. */
+  settings: Table<Settings, string>
 }
+
+const SETTINGS_KEY = 'settings'
 
 db.version(1).stores({ reviews: '++id, studyDay' })
 // Sprint 1 reviews carry no FSRS state: they are dropped, not migrated (D29).
@@ -50,12 +55,21 @@ db.version(4)
 db.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
 // Sessions are indexed by start, to find the latest one to resume; no data changes (D79, D80).
 db.version(6).stores({ sessions: 'id, startedAt' })
+// Settings are stored from now on, out-of-line under one key; no data changes. Until the first
+// save, the defaults apply (D90).
+db.version(7).stores({ settings: '' })
 
-/** Saves the review and reschedules its card in one transaction: neither is saved alone. */
+/**
+ * Saves the review and reschedules its card, with the saved target retention, in one transaction:
+ * neither is saved alone.
+ */
 export async function saveReview(review: Review): Promise<void> {
-  await db.transaction('rw', db.cards, db.reviews, async () => {
-    const card = await db.cards.get(review.cardKey)
-    await db.cards.put(reviewCard(card, review))
+  await db.transaction('rw', db.cards, db.reviews, db.settings, async () => {
+    const [card, { targetRetention }] = await Promise.all([
+      db.cards.get(review.cardKey),
+      loadSettings(),
+    ])
+    await db.cards.put(reviewCard(card, review, targetRetention))
     await db.reviews.add({ ...review, studyDay: studyDay(review.answeredAt) })
   })
 }
@@ -110,6 +124,15 @@ export async function abandonSession(sessionId: string): Promise<void> {
   })
 }
 
+/** The saved settings, or the defaults until the first save (D90). */
+export async function loadSettings(): Promise<Settings> {
+  return (await db.settings.get(SETTINGS_KEY)) ?? DEFAULT_SETTINGS
+}
+
+export async function saveSettings(settings: Settings): Promise<void> {
+  await db.settings.put(settings, SETTINGS_KEY)
+}
+
 /** Every stored card: session composition filters them in the domain (D49). */
 export function loadCards(): Promise<Card[]> {
   return db.cards.toArray()
@@ -120,7 +143,10 @@ export function loadNotes(cardKeys: readonly string[]): Promise<CardNote[]> {
   return db.notes.where('cardKey').anyOf(cardKeys).sortBy('id')
 }
 
-/** Whether any user data is stored: an import must then ask before replacing it (D45). */
+/**
+ * Whether any card, review, note or session is stored: an import must then ask before replacing it
+ * (D45). Settings alone do not count (D91).
+ */
 export async function hasUserData(): Promise<boolean> {
   const counts = await Promise.all(
     [db.cards, db.reviews, db.notes, db.sessions].map((table) => table.count()),
@@ -130,37 +156,41 @@ export async function hasUserData(): Promise<boolean> {
 
 /**
  * Every user table without its ids and study days; reviews and notes in insertion order, sessions
- * by start.
+ * by start, settings as loadSettings gives them.
  */
 export function loadUserData(): Promise<UserData> {
-  return db.transaction('r', db.cards, db.reviews, db.notes, db.sessions, async () => {
-    const [cards, reviews, notes, sessions] = await Promise.all([
+  return db.transaction('r', db.cards, db.reviews, db.notes, db.sessions, db.settings, async () => {
+    const [cards, reviews, notes, sessions, settings] = await Promise.all([
       db.cards.toArray(),
       db.reviews.orderBy('id').toArray(),
       db.notes.orderBy('id').toArray(),
       db.sessions.toArray(),
+      loadSettings(),
     ])
     return {
       cards,
       reviews: reviews.map(toReview),
       notes: notes.map(({ cardKey, text }) => ({ cardKey, text })),
       sessions: sessions.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()),
+      settings,
     }
   })
 }
 
 /**
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
- * study day of each review is derived as when it was first saved (D39).
+ * study day of each review is derived as when it was first saved (D39). The settings are replaced
+ * only when given: the legacy import and a backup from before them have none and keep them (D91).
  */
 export async function replaceUserData({
   cards,
   reviews,
   notes,
   sessions,
-}: UserData): Promise<void> {
+  settings,
+}: RestoredData): Promise<void> {
   const tables = [db.cards, db.reviews, db.notes, db.sessions]
-  await db.transaction('rw', tables, async () => {
+  await db.transaction('rw', [...tables, db.settings], async () => {
     await Promise.all(tables.map((table) => table.clear()))
     await db.cards.bulkAdd(cards)
     await db.reviews.bulkAdd(
@@ -168,6 +198,7 @@ export async function replaceUserData({
     )
     await db.notes.bulkAdd(notes)
     await db.sessions.bulkAdd(sessions)
+    if (settings) await saveSettings(settings)
   })
 }
 

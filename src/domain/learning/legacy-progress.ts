@@ -36,10 +36,15 @@ interface LegacyItem {
 }
 
 /**
- * Replays each history in FSRS (one review per item and per quiz) and gathers the notes. Other
- * root fields (status, next quiz, legend…) are informative and ignored: FSRS recomputes them.
+ * Replays each history in FSRS (one review per item and per quiz), with the target retention set
+ * at import time (D89), and gathers the notes. Other root fields (status, next quiz, legend…) are
+ * informative and ignored: FSRS recomputes them.
  */
-export function parseLegacyProgress(data: unknown, reference: LegacyReference): LegacyProgress {
+export function parseLegacyProgress(
+  data: unknown,
+  reference: LegacyReference,
+  targetRetention: number,
+): LegacyProgress {
   if (!isRecord(data)) throw new Error('le fichier doit contenir un objet JSON')
   if (data.version !== SUPPORTED_VERSION) {
     throw new Error(`version ${SUPPORTED_VERSION} attendue, trouvée « ${String(data.version)} »`)
@@ -48,8 +53,8 @@ export function parseLegacyProgress(data: unknown, reference: LegacyReference): 
   const words = parseWordItems(table(data, 'vocab'), reference)
   if (kanji.size === 0 && words.size === 0) throw new Error('aucun élément à importer')
   return {
-    kanjiCards: [...kanji.values()].map(replay),
-    wordCards: [...words.values()].map(replay),
+    kanjiCards: [...kanji.values()].map((item) => replay(item, targetRetention)),
+    wordCards: [...words.values()].map((item) => replay(item, targetRetention)),
     notes: [
       ...fileNotes(table(data, 'notes'), kanji, words),
       ...[...kanji.values(), ...words.values()].flatMap(historyNote),
@@ -121,9 +126,9 @@ function checkedItem(cardKey: string, entry: unknown): LegacyItem {
 }
 
 // Built through reviewCard, so an imported card has the very shape of a card made in the app (D48).
-function replay({ cardKey, results }: LegacyItem): Card {
+function replay({ cardKey, results }: LegacyItem, targetRetention: number): Card {
   const review = (card: Card | undefined, { quiz, rating }: LegacyQuizResult): Card =>
-    reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating })
+    reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating }, targetRetention)
   const [first, ...rest] = results
   return rest.reduce(review, review(undefined, first))
 }

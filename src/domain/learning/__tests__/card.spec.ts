@@ -36,7 +36,7 @@ describe('reviewCard', () => {
   const answeredAt = new Date(2026, 10, 29, 14, 30)
 
   it('creates the card on its first answer', () => {
-    const card = reviewCard(undefined, review(answeredAt, 'Good'))
+    const card = reviewCard(undefined, review(answeredAt, 'Good'), 90)
 
     expect(card).toEqual(
       expect.objectContaining({ cardKey: CARD_KEY, reps: 1, lapses: 0, lastReview: answeredAt }),
@@ -46,7 +46,7 @@ describe('reviewCard', () => {
   it.each(['Again', 'Hard', 'Good'] as const)(
     'schedules a %s answer on a later study day, never the same one',
     (reviewRating) => {
-      const card = reviewCard(undefined, review(answeredAt, reviewRating))
+      const card = reviewCard(undefined, review(answeredAt, reviewRating), 90)
 
       expect(studyDay(card.due) > studyDay(answeredAt)).toBe(true)
       expect(isDue(card, answeredAt)).toBe(false)
@@ -54,7 +54,7 @@ describe('reviewCard', () => {
   )
 
   it('brings a failed card back on the next study day', () => {
-    const card = reviewCard(undefined, review(answeredAt, 'Again'))
+    const card = reviewCard(undefined, review(answeredAt, 'Again'), 90)
 
     expect(studyDay(card.due)).toBe('2026-11-30')
   })
@@ -62,7 +62,7 @@ describe('reviewCard', () => {
   it('keeps a failed late-night card out of the rest of that study day', () => {
     // 1 a.m. still belongs to the previous study day.
     const lateNight = new Date(2026, 10, 30, 1, 0)
-    const card = reviewCard(undefined, review(lateNight, 'Again'))
+    const card = reviewCard(undefined, review(lateNight, 'Again'), 90)
 
     expect(isDue(card, lateNight)).toBe(false)
     expect(studyDay(card.due) > studyDay(lateNight)).toBe(true)
@@ -71,7 +71,7 @@ describe('reviewCard', () => {
   it('keeps a failed card out of the rest of the study day when clocks fall back', () => {
     // Paris, 2026-10-25: the night has 25 hours, so 24 hours after 4:30 a.m. is 3:30 a.m.
     const beforeFallBack = new Date(2026, 9, 24, 4, 30)
-    const card = reviewCard(undefined, review(beforeFallBack, 'Again'))
+    const card = reviewCard(undefined, review(beforeFallBack, 'Again'), 90)
 
     expect(card.due).toEqual(new Date(2026, 9, 25, 4, 30))
     expect(isDue(card, new Date(2026, 9, 24, 20, 0))).toBe(false)
@@ -79,7 +79,7 @@ describe('reviewCard', () => {
 
   it('spaces Good further than Hard, and Hard at least as far as Again', () => {
     const due = (reviewRating: Rating) =>
-      reviewCard(undefined, review(answeredAt, reviewRating)).due.getTime()
+      reviewCard(undefined, review(answeredAt, reviewRating), 90).due.getTime()
 
     expect(due('Good')).toBeGreaterThan(due('Hard'))
     expect(due('Hard')).toBeGreaterThanOrEqual(due('Again'))
@@ -88,15 +88,15 @@ describe('reviewCard', () => {
   it.each(['Again', 'Hard', 'Good'] as const)(
     'records the %s rating of the answer',
     (reviewRating) => {
-      const first = reviewCard(undefined, review(answeredAt, 'Good'))
+      const first = reviewCard(undefined, review(answeredAt, 'Good'), 90)
 
-      expect(reviewCard(first, review(first.due, reviewRating)).lastRating).toBe(reviewRating)
+      expect(reviewCard(first, review(first.due, reviewRating), 90).lastRating).toBe(reviewRating)
     },
   )
 
   it('updates an existing card from its previous state', () => {
-    const first = reviewCard(undefined, review(answeredAt, 'Good'))
-    const second = reviewCard(first, review(first.due, 'Good'))
+    const first = reviewCard(undefined, review(answeredAt, 'Good'), 90)
+    const second = reviewCard(first, review(first.due, 'Good'), 90)
 
     expect(second).toEqual(expect.objectContaining({ cardKey: CARD_KEY, reps: 2, lapses: 0 }))
     expect(second.lastReview).toEqual(first.due)
@@ -104,21 +104,30 @@ describe('reviewCard', () => {
   })
 
   it('counts a lapse when a reviewed card is failed', () => {
-    const first = reviewCard(undefined, review(answeredAt, 'Good'))
-    const second = reviewCard(first, review(first.due, 'Again'))
+    const first = reviewCard(undefined, review(answeredAt, 'Good'), 90)
+    const second = reviewCard(first, review(first.due, 'Again'), 90)
 
     expect(second.lapses).toBe(1)
   })
 
   it('schedules an answer dated before the last review from the last review', () => {
     // Clock moved back, or a backup restored from a device whose clock was ahead.
-    const first = reviewCard(undefined, review(answeredAt, 'Good'))
+    const first = reviewCard(undefined, review(answeredAt, 'Good'), 90)
     const earlier = new Date(2026, 10, 27, 9, 0)
 
-    const second = reviewCard(first, review(earlier, 'Good'))
+    const second = reviewCard(first, review(earlier, 'Good'), 90)
 
-    expect(second).toEqual(reviewCard(first, review(answeredAt, 'Good')))
+    expect(second).toEqual(reviewCard(first, review(answeredAt, 'Good'), 90))
     expect(second.lastReview).toEqual(answeredAt)
+  })
+
+  it('spaces the reviews further when the target retention is lower', () => {
+    const first = reviewCard(undefined, review(answeredAt, 'Good'), 90)
+    const scheduledDays = (targetRetention: number) =>
+      reviewCard(first, review(first.due, 'Good'), targetRetention).scheduledDays
+
+    expect(scheduledDays(80)).toBeGreaterThan(scheduledDays(90))
+    expect(scheduledDays(97)).toBeLessThan(scheduledDays(90))
   })
 
   it('carries the whole FSRS state from one answer to the next', () => {
@@ -127,7 +136,7 @@ describe('reviewCard', () => {
     const ratings: Rating[] = ['Good', 'Good', 'Again', 'Again', 'Good']
     const card = ratings.reduce<Card | undefined>(
       (previous, reviewRating) =>
-        reviewCard(previous, review(previous?.due ?? answeredAt, reviewRating)),
+        reviewCard(previous, review(previous?.due ?? answeredAt, reviewRating), 90),
       undefined,
     )
 
@@ -160,7 +169,7 @@ describe('restoreLastRating', () => {
   function cardAfter(ratings: readonly Rating[], cardKey = CARD_KEY): Card {
     return ratings.reduce<Card | undefined>(
       (previous, reviewRating) =>
-        reviewCard(previous, { ...review(previous?.due ?? answeredAt, reviewRating), cardKey }),
+        reviewCard(previous, { ...review(previous?.due ?? answeredAt, reviewRating), cardKey }, 90),
       undefined,
     ) as Card
   }

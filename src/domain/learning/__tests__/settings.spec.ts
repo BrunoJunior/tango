@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest'
+import { checkSettings, DEFAULT_SETTINGS, InvalidSettingError } from '../settings.ts'
+
+describe('DEFAULT_SETTINGS', () => {
+  it('keeps the values used before the settings screen (D46)', () => {
+    expect(DEFAULT_SETTINGS).toEqual({
+      dailyNewKanji: 20,
+      dailyNewWords: 10,
+      maxSessionQuestions: 50,
+      targetRetention: 90,
+    })
+  })
+})
+
+describe('checkSettings', () => {
+  it('accepts every setting at its bounds', () => {
+    const lowest = {
+      dailyNewKanji: 0,
+      dailyNewWords: 0,
+      maxSessionQuestions: 10,
+      targetRetention: 70,
+    }
+    const highest = {
+      dailyNewKanji: 100,
+      dailyNewWords: 100,
+      maxSessionQuestions: 200,
+      targetRetention: 97,
+    }
+
+    expect(checkSettings(lowest)).toEqual(lowest)
+    expect(checkSettings(highest)).toEqual(highest)
+  })
+
+  it('keeps only the settings', () => {
+    expect(checkSettings({ ...DEFAULT_SETTINGS, theme: 'dark' } as object)).toEqual(
+      DEFAULT_SETTINGS,
+    )
+  })
+
+  it.each([
+    [{ dailyNewKanji: -1 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewKanji: 101 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewWords: 2.5 }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
+    // An empty or unreadable number input gives back a string.
+    [{ dailyNewWords: '' }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
+    [{ maxSessionQuestions: 9 }, 'Taille maximale de session : nombre entier de 10 à 200 attendu'],
+    [
+      { maxSessionQuestions: 201 },
+      'Taille maximale de session : nombre entier de 10 à 200 attendu',
+    ],
+    [{ targetRetention: 69 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: undefined }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: NaN }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+  ])('refuses %o with a French message naming the setting', (value, message) => {
+    expect(() => checkSettings({ ...DEFAULT_SETTINGS, ...value })).toThrow(message)
+  })
+
+  it('tells which setting it refuses, so that the screen can point at its field', () => {
+    const values = { ...DEFAULT_SETTINGS, dailyNewWords: -1, targetRetention: 0 }
+
+    expect(() => checkSettings(values)).toThrow(InvalidSettingError)
+    expect(() => checkSettings(values)).toThrow(
+      expect.objectContaining({ key: 'dailyNewWords' }) as Error,
+    )
+  })
+})

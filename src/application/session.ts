@@ -24,6 +24,7 @@ import {
   loadLatestSession,
   loadNotes,
   loadSessionReviews,
+  loadSettings,
   saveReview,
 } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
@@ -52,16 +53,22 @@ export interface Session {
 }
 
 /**
- * Due reviews and new kanji and words, shuffled together; empty when nothing is due and the
- * quotas are used up. The cards are read once here: the statuses that unlock words are those at
+ * Due reviews and new kanji and words, shuffled together, within the saved quotas and session
+ * size (D88); empty when nothing is due and the quotas are used up. The cards are read once here: the statuses that unlock words are those at
  * session start (D63), and so are the seen words shown with a kanji (D73). The choices
  * of each question are drawn here too, from the whole reference (D66). A session with questions
  * is stored at once, with its questions and choices, without end or score until its last answer
  * (D75, D78).
  */
 export async function startSession(now: Date): Promise<Session> {
-  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  const selected = shuffle(composeSession(kanji, words, cards, now), Math.random).map((item) => ({
+  const [kanji, words, cards, settings] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadSettings(),
+  ])
+  const composed = composeSession(kanji, words, cards, settings, now)
+  const selected = shuffle(composed, Math.random).map((item) => ({
     ...item,
     multipleChoice:
       item.kind === 'kanji'
@@ -81,8 +88,13 @@ export async function startSession(now: Date): Promise<Session> {
  * stores nothing (D87).
  */
 export async function nextSessionSize(now: Date): Promise<SessionSize> {
-  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  return sessionSize(kanji, words, cards, now)
+  const [kanji, words, cards, settings] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadSettings(),
+  ])
+  return sessionSize(kanji, words, cards, settings, now)
 }
 
 /**

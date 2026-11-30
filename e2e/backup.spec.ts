@@ -129,7 +129,7 @@ test('a backup restores the answered card and its review, every date a Date', as
   await backupFileInput(freshPage).setInputFiles(backupPath)
 
   await expect(freshPage.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note et 1 session.',
+    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres.',
   )
   expect(questions).toEqual([])
   // The questions kept to resume the session are not backed up (D80).
