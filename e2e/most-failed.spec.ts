@@ -78,34 +78,72 @@ async function expectQuestion(page: Page, position: number): Promise<void> {
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(QUESTIONS[position - 1] ?? '')
 }
 
-async function answerRight(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Je sais' }).click()
-  await page.getByRole('button', { name: "J'avais juste" }).click()
+async function answerAllRight(page: Page, from: number): Promise<void> {
+  for (let position = from; position <= QUESTIONS.length; position++) {
+    await expectQuestion(page, position)
+    await page.getByRole('button', { name: 'Je sais' }).click()
+    await page.getByRole('button', { name: "J'avais juste" }).click()
+  }
 }
 
-test('the stats screen lists the most failed items, and their session asks only them', async ({
+function tile(page: Page) {
+  return page.getByRole('link', { name: /^Les plus ratés/ })
+}
+
+/** The cards of the browse screen, one per most failed item. */
+function cards(page: Page) {
+  return page.getByRole('region', { name: 'Éléments, du plus oublié au moins oublié' })
+}
+
+test('the most failed items are browsed one card at a time, and their session asks only them', async ({
   context,
 }) => {
   await restore(await context.newPage())
-  // Opened directly, in a new tab: no home behind Stats, the end of the session still leads home.
+  // Opened directly, in a new tab: nothing behind Stats, the end of the session still leads home.
   const page = await context.newPage()
   await page.clock.install({ time: NOW })
   await page.goto('/#/stats')
+  await expect(tile(page)).toHaveAccessibleName('Les plus ratés 5 éléments')
+  await tile(page).click()
 
-  const list = page.getByRole('region', { name: 'Les plus ratés' }).getByRole('listitem')
-  await expect(list).toHaveText([
-    /^人\s*être humain, personne\s*3 oublis\s*vu$/u,
-    /^見みる\s*voir, regarder\s*2 oublis\s*assimilé$/u,
-    /^見\s*regarder, voir, .*\s*2 oublis\s*connu$/u,
-    /^日\s*jour, soleil, Japon, compteur de jours\s*2 oublis\s*en cours$/u,
-    /^分\s*portion, .*\s*1 oubli\s*connu$/u,
+  const strip = cards(page)
+  // As in the correction, a word shows its furigana.
+  await expect(strip.getByRole('heading', { level: 3 })).toHaveText([
+    '人',
+    '見みる',
+    '見',
+    '日',
+    '分',
   ])
+  const card = (index: number) => strip.locator(':scope > div').nth(index)
+  await expect(card(0)).toContainText('Kanji')
+  await expect(card(0)).toContainText(/Sens\s*être humain, personne/u)
+  await expect(card(0)).toContainText(/Oublis\s*3\s*Statut\s*vu/u)
+  await expect(card(1)).toContainText('Vocabulaire')
+  await expect(card(1)).toContainText(/Oublis\s*2\s*Statut\s*assimilé/u)
+  await expect(card(2)).toContainText(/Oublis\s*2\s*Statut\s*connu/u)
+  await expect(card(3)).toContainText(/Oublis\s*2\s*Statut\s*en cours/u)
+  await expect(card(4)).toContainText(/Oublis\s*1\s*Statut\s*connu/u)
+
+  await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Précédent' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
+  await expect(card(1)).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Précédent' }).click()
+  await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
+  // A swipe scrolls the strip: the position follows the card in view.
+  await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth * 4 }))
+  await expect(page.getByText('5 / 5', { exact: true })).toBeVisible()
+  await expect(card(4)).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeDisabled()
+  // The strip takes the focus: the arrow keys scroll it, one card at a time.
+  await strip.focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByText('4 / 5', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Réviser les plus ratés (5)' }).click()
-  for (let position = 1; position <= QUESTIONS.length; position++) {
-    await expectQuestion(page, position)
-    await answerRight(page)
-  }
+  await answerAllRight(page, 1)
   await expect(page.getByText('Note : 20 / 20')).toBeVisible()
   const [session] = await storedSessions(page)
   expect(session).toMatchObject({ type: 'mostFailed', score: 20, endedAt: expect.any(Date) })
@@ -113,25 +151,21 @@ test('the stats screen lists the most failed items, and their session asks only 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
   // No new item answered, no quota used: home still offers the 20 new kanji and 10 new words.
   await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
-  await page.goBack()
-  expect(page.url()).toBe('about:blank')
 })
 
 test('back during a most failed session leads home, which resumes it', async ({ page }) => {
   await restore(page)
   await page.getByRole('link', { name: 'Statistiques' }).click()
+  await tile(page).click()
   await page.getByRole('button', { name: 'Réviser les plus ratés (5)' }).click()
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
 
-  // The session replaced Stats: back leads home (D82), which offers to resume it (D79).
+  // Opened right above home, as from home: back leads home (D82), which offers to resume it.
   await page.goBack()
   await page.getByRole('button', { name: 'Reprendre la session (2 / 5)' }).click()
-  for (let position = 2; position <= QUESTIONS.length; position++) {
-    await expectQuestion(page, position)
-    await answerRight(page)
-  }
+  await answerAllRight(page, 2)
   // Four L+ and one ? out of five.
   await expect(page.getByText('Note : 16 / 20')).toBeVisible()
   const [session] = await storedSessions(page)
@@ -143,12 +177,45 @@ test('back during a most failed session leads home, which resumes it', async ({ 
   expect(page.url()).toBe('about:blank')
 })
 
-test('the stats screen says when no item was ever forgotten, without a session to start', async ({
+test('the browse screen stacks once above Stats: back, the Stats icon and the title', async ({
+  page,
+}) => {
+  await restore(page)
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  const stats = page.getByRole('heading', { name: 'Statistiques', level: 2 })
+  const browse = page.getByRole('heading', { name: 'Les plus ratés', level: 2 })
+
+  await tile(page).click()
+  await expect(browse).toBeVisible()
+  await page.goBack()
+  await expect(stats).toBeVisible()
+
+  // The Stats icon goes back to Stats instead of stacking it twice.
+  await tile(page).click()
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(stats).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+
+  // The title goes back two entries, to home: back from home still leaves.
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await tile(page).click()
+  await expect(browse).toBeVisible()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
+})
+
+test('without a forgotten item, the tile opens nothing and no session can start', async ({
   page,
 }) => {
   await page.goto('/#/stats')
-  await expect(
-    page.getByRole('region', { name: 'Les plus ratés' }).getByText('Aucun élément oublié'),
-  ).toBeVisible()
+  const section = page.getByRole('region', { name: 'Les plus ratés' })
+  await expect(section).toContainText('Aucun élément oublié pour l’instant.')
+  await expect(section.getByRole('link')).toHaveCount(0)
+
+  await page.goto('/#/stats/most-failed')
+  await expect(page.getByText('Aucun élément oublié pour l’instant.')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Réviser les plus ratés/ })).toBeHidden()
 })

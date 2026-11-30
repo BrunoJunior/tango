@@ -20,7 +20,10 @@
 | Statut | `Status`, `cardStatus()` | `new` (nouveau), `seen` (vu), `inProgress` (en_cours), `known` (connu), `mastered` (assimile). Calculé depuis la carte (`regles.md` §11) ; un élément sans carte est `new`. `learning` est évité : il entre en conflit avec `State.Learning` de ts-fsrs. |
 | Connu ou mieux | `isKnownOrBetter()` | Statut `known` ou `mastered` : condition du déblocage d'un mot, et d'un kanji complété |
 | Complétion JLPT | `jlptCompletion()`, `LevelCompletion`, `completionPercentText()` | Par niveau JLPT (N5 à N1, puis « Hors JLPT », `level: null`) : kanji complétés (`completed`, statut connu ou mieux) sur kanji du référentiel (`total`) ; pourcentage arrondi à l'entier inférieur, « < 1 % » sous 1 % mais pas à 0 (D95). Kanji seulement |
-| Plus ratés | `mostFailedItems()`, `FailedItem`, `MostFailedItem`, `loadMostFailed()`, `startMostFailedSession()` | Éléments oubliés au moins une fois (`lapses` > 0), les plus oubliés d'abord, au plus la taille maximale de session : la liste de l'écran Statistiques et la session plus ratés (type `mostFailed`), sans nouveauté (D96) |
+| Plus ratés | `mostFailedItems()`, `FailedItem`, `MostFailedItem`, `loadMostFailed()`, `startMostFailedSession()` | Éléments oubliés au moins une fois (`lapses` > 0), les plus oubliés d'abord, au plus la taille maximale de session : le nombre de la tuile de l'écran Statistiques, les fiches du parcours et la session plus ratés (type `mostFailed`), sans nouveauté (D96) |
+| Parcours des plus ratés | `MostFailedScreen`, `mostFailed` (route) | Sous-écran de Statistiques : une fiche par élément le plus raté, à faire défiler (D98) |
+| Détail d'un élément | `ItemDetail`, `DetailedItem` | Tout ce que montre la correction d'un kanji ou d'un mot (sens, lectures, exemple, notes, mots vus…), avec son bandeau « Kanji » ou « Vocabulaire » ; repris par les fiches des plus ratés (D98) |
+| Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête, empilé une fois au-dessus de lui (D82 amendée, D98) |
 | Oubli | `lapses` | Nombre de fois où une carte révisée a été notée Again (compté par FSRS) |
 | Dernière note | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen` |
 | Session | `Session` | Une série de questions : normale (`startSession`) ou plus ratés (`startMostFailedSession`, D96) |
@@ -39,7 +42,7 @@
 | Reprise de session | `ResumableSession`, `InterruptedSession`, `interruptedSession()`, `settleLatestSession()`, `resumeSession()` | Une session interrompue reprise à sa première question sans réponse (`position`) : seulement la dernière lancée, le jour d'étude courant, une seule à la fois ; entièrement répondue, elle est terminée à l'accueil (D79) |
 | Session abandonnée | `abandonSession()` | Session interrompue qui ne peut pas être reconstruite : ses questions sont retirées, elle n'est plus jamais proposée (D79) |
 | Note sur 20 | `score`, `sessionScore()` | Résultat d'une session terminée : (`L+` + 0,5 × `Q+`) × 20 / nombre de réponses, stocké exact, affiché à une décimale (D76) |
-| Écran | `HomeScreen`, `SessionScreen`, `StatsScreen`, `BackupScreen`, `SettingsScreen` | Page de l'appli derrière une route : accueil (`home`), session (`session`), statistiques (`stats`), sauvegarde (`backup`), paramètres (`settings`) (D81) |
+| Écran | `HomeScreen`, `SessionScreen`, `StatsScreen`, `MostFailedScreen`, `BackupScreen`, `SettingsScreen` | Page de l'appli derrière une route : accueil (`home`), session (`session`), statistiques (`stats`), parcours des plus ratés (`mostFailed`), sauvegarde (`backup`), paramètres (`settings`) (D81) |
 | Session en cours | `useSession()` | Session affichée par l'écran de session, en mémoire : position, premier choix, saisie, note (D83) |
 | En-tête | — | Haut de l'écran : « Tango » et, hors session, les icônes Sauvegarde et Paramètres, « Tango » menant alors à l'accueil (D84) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |

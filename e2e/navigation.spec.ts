@@ -177,6 +177,7 @@ test.describe('while reference data loads', () => {
     })
     await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
     await page.getByRole('link', { name: 'Statistiques' }).click()
+    await page.getByRole('link', { name: /^Les plus ratés/ }).click()
     const review = page.getByRole('button', { name: 'Réviser les plus ratés (1)' })
     await expect(review).toBeVisible()
     const release = await holdWords(page)
@@ -189,7 +190,7 @@ test.describe('while reference data loads', () => {
     await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
     await expect(page.getByText('1 / 1', { exact: true })).toBeHidden()
     // Stored at its start (D75): home offers to resume it, like a normal session (D79).
-    await page.goBack()
+    await page.getByRole('link', { name: 'Tango, accueil' }).click()
     await expect(page.getByRole('button', { name: 'Reprendre la session (1 / 1)' })).toBeVisible()
   })
 })

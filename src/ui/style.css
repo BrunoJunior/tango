@@ -12,6 +12,9 @@
   --color-ink: #1a1a1a;
   --color-muted: #5b6573;
   --color-on-accent: #fff;
+  /* Corner ribbon of an item (D98): white text on each at least 4.5:1. */
+  --color-ribbon-kanji: #5b3a8c;
+  --color-ribbon-word: #0f5f66;
   --color-selected: #e3e9f1;
   --color-success: #1b6e3a;
   --color-surface: #fff;
@@ -28,6 +31,7 @@
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-score: 2rem;
+  --text-ribbon: 0.75rem;
   --text-word: clamp(2.5rem, 12vw, 4rem);
   --text-word--line-height: 1.6;
   --text-kanji: clamp(6rem, 40vw, 10rem);
