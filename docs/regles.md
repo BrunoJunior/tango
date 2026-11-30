@@ -189,8 +189,8 @@ Lecture de l'historique (format réel, vérifié) :
 - Exception, les **homographes** : une même forme kanji présente plusieurs fois dans le CSV (21 formes, ex. 人 ひと / にん, 方, 開く). Pour ces mots, la question affiche la lecture, sinon la question est ambiguë.
 - Validé : les furigana couvrent la partie kanji du mot. L'okurigana commun est retiré de la lecture (見える + みえる donne 見(み)える). Pour un composé (日本 + にっぽん), les furigana couvrent tout le composé, sans alignement kanji par kanji.
 - Validé : exception, les **mots hors jōyō** (section 5) : la question `jp_fr` affiche le mot **avec** furigana. Leur kanji n'est jamais enseigné : sans furigana, la question serait illisible.
-- Proposé (D60) : un mot où des kana séparent plusieurs groupes de kanji reçoit des furigana sur chaque groupe (思い出す donne 思(おも)い出(だ)す, 女の子 donne 女(おんな)の子(こ)). Un préfixe en kana reste sans furigana (お前 donne お前(まえ)). 々 et ヶ font partie du groupe de kanji (ヶ月 donne ヶ月(かげつ)).
-- Proposé (D60) : un mot sans forme kanji n'a pas de furigana. Un mot en kana a des furigana sur sa forme kanji, pour la correction. Un mot que la règle ne sait pas découper (aucun découpage possible, ou plusieurs) fait échouer le build : les 1672 formes kanji du CSV sont toutes découpées.
+- Validé (D60) : un mot où des kana séparent plusieurs groupes de kanji reçoit des furigana sur chaque groupe (思い出す donne 思(おも)い出(だ)す, 女の子 donne 女(おんな)の子(こ)). Un préfixe en kana reste sans furigana (お前 donne お前(まえ)). 々 et ヶ font partie du groupe de kanji (ヶ月 donne ヶ月(かげつ)).
+- Validé (D60) : un mot sans forme kanji n'a pas de furigana. Un mot en kana a des furigana sur sa forme kanji, pour la correction. Un mot que la règle ne sait pas découper (aucun découpage possible, ou plusieurs) fait échouer le build : les 1672 formes kanji du CSV sont toutes découpées.
 
 ## 11. Statistiques (V1)
 
