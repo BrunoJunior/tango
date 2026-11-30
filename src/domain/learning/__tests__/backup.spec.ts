@@ -121,6 +121,23 @@ describe('parseBackup', () => {
     expect(userData.cards).toEqual([card, failedCard])
   })
 
+  it('takes the last rating of a version 1 card from its latest review, not from its interval', () => {
+    // The interval alone cannot tell Hard (D58): only the review can give it back.
+    const hardCard = reviewCard(undefined, {
+      cardKey: 'kanji:言:meaning',
+      answeredAt: firstAnswer,
+      rating: 'Hard',
+    })
+    const file = backupFile({
+      root: { version: 1 },
+      card: JSON.parse(JSON.stringify(hardCard)) as Record<string, unknown>,
+      review: { rating: 'Hard', path: 'Q+' },
+    }) as { cards: Record<string, unknown>[] }
+    delete file.cards[0]?.lastRating
+
+    expect(parseBackup(file).cards).toEqual([hardCard])
+  })
+
   it('rejects a last rating in a version 1 card', () => {
     expect(() => parseBackup(backupFile({ root: { version: 1 } }))).toThrow(
       new Error('carte n° 1 : clé inattendue « lastRating »'),
