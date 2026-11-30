@@ -101,6 +101,8 @@ Configuration FSRS (validé) :
 - Un mot écrit habituellement en kana peut être proposé sans prérequis. Détection : la colonne Remarque vaut exactement « Écrit surtout en kana » (129 mots).
 - Le caractère 々 (répétition) et les kanji hors jōyō ne sont jamais des prérequis.
 - Affichage d'un mot écrit en kana : la question montre les kana, la correction montre aussi la forme kanji.
+- Validé : les **mots hors jōyō** sont les mots écrits en kanji dont tous les kanji sont hors jōyō (々 ignoré). Il y en a 8 : 嬉しい (446), 嘘 (499), 噂 (1655), 喧嘩 (1836), 叩く (1951), 噛む (1957), 揃う (1960), 舐める (1985). Ils gardent leur place dans l'ordre du CSV et leur forme kanji : ce ne sont pas des mots en kana. Sans kanji prérequis, ils sont disponibles dès le début. Leur question montre les furigana (section 10).
+- Validé : un mot écrit en kanji qui mélange kanji jōyō et hors jōyō fait échouer le build (aucun aujourd'hui). Les mots en kana ne sont pas concernés : 勿論, 綺麗 ou 烏賊 mélangent les deux, mais leur question montre les kana (D61).
 
 ## 6. Ordre d'apprentissage des kanji (existant, vérifié)
 
@@ -186,6 +188,9 @@ Lecture de l'historique (format réel, vérifié) :
 - Validé : dans la question `jp_fr`, le mot s'affiche **sans** furigana. La correction affiche les furigana, la lecture, la traduction et l'exemple.
 - Exception, les **homographes** : une même forme kanji présente plusieurs fois dans le CSV (21 formes, ex. 人 ひと / にん, 方, 開く). Pour ces mots, la question affiche la lecture, sinon la question est ambiguë.
 - Validé : les furigana couvrent la partie kanji du mot. L'okurigana commun est retiré de la lecture (見える + みえる donne 見(み)える). Pour un composé (日本 + にっぽん), les furigana couvrent tout le composé, sans alignement kanji par kanji.
+- Validé : exception, les **mots hors jōyō** (section 5) : la question `jp_fr` affiche le mot **avec** furigana. Leur kanji n'est jamais enseigné : sans furigana, la question serait illisible.
+- Proposé (D60) : un mot où des kana séparent plusieurs groupes de kanji reçoit des furigana sur chaque groupe (思い出す donne 思(おも)い出(だ)す, 女の子 donne 女(おんな)の子(こ)). Un préfixe en kana reste sans furigana (お前 donne お前(まえ)). 々 et ヶ font partie du groupe de kanji (ヶ月 donne ヶ月(かげつ)).
+- Proposé (D60) : un mot sans forme kanji n'a pas de furigana. Un mot en kana a des furigana sur sa forme kanji, pour la correction. Un mot que la règle ne sait pas découper (aucun découpage possible, ou plusieurs) fait échouer le build : les 1672 formes kanji du CSV sont toutes découpées.
 
 ## 11. Statistiques (V1)
 
