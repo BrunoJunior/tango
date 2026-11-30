@@ -1,5 +1,5 @@
 import { Dexie, type EntityTable, type Table } from 'dexie'
-import type { UserData } from '../domain/learning/backup.ts'
+import type { RestoredData, UserData } from '../domain/learning/backup.ts'
 import {
   restoreLastRating,
   reviewCard,
@@ -180,7 +180,7 @@ export function loadUserData(): Promise<UserData> {
 /**
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
  * study day of each review is derived as when it was first saved (D39). The settings are replaced
- * only when given: the legacy import has none and keeps them (D91).
+ * only when given: the legacy import and a backup from before them have none and keep them (D91).
  */
 export async function replaceUserData({
   cards,
@@ -188,7 +188,7 @@ export async function replaceUserData({
   notes,
   sessions,
   settings,
-}: Omit<UserData, 'settings'> & { readonly settings?: Settings }): Promise<void> {
+}: RestoredData): Promise<void> {
   const tables = [db.cards, db.reviews, db.notes, db.sessions]
   await db.transaction('rw', [...tables, db.settings], async () => {
     await Promise.all(tables.map((table) => table.clear()))

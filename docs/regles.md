@@ -268,7 +268,7 @@ Validé :
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
 - Validé (D80) : la liste des questions d'une session interrompue n'est pas sauvegardée ; une session restaurée n'est donc pas reprise.
-- Validé (D91) : la restauration remplace aussi les paramètres. Une sauvegarde exportée avant les paramètres (format version 1 à 3) les remet aux valeurs par défaut. L'import de l'ancien suivi ne les touche pas. Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
+- Validé (D91) : la restauration remplace aussi les paramètres. Une sauvegarde exportée avant les paramètres (format version 1 à 3) les laisse tels quels, comme l'import de l'ancien suivi. Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).
 
@@ -287,4 +287,4 @@ Validé :
 - Les quotas et la taille s'appliquent dès la session suivante, et au nombre du bouton de l'accueil, toujours égal à la taille de la session qui démarrerait (D87).
 - En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
 - La rétention cible est la part des cartes que FSRS vise à faire retrouver à leur date de révision : plus basse, des intervalles plus longs ; plus haute, plus courts. Un changement ne vaut que pour les réponses suivantes : les dates de révision déjà calculées ne bougent pas (D89).
-- Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres se restaure avec les valeurs par défaut ; l'import de l'ancien suivi ne les change pas (D91).
+- Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres, comme l'import de l'ancien suivi, ne les change pas (D91).

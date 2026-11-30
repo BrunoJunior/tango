@@ -2,7 +2,7 @@ import {
   backupFileName,
   parseBackup,
   serializeBackup,
-  type UserData,
+  type RestoredData,
 } from '../domain/learning/backup.ts'
 import { hasUserData, loadUserData, replaceUserData } from '../infrastructure/database.ts'
 import { parseImportedFile } from './imported-file.ts'
@@ -24,7 +24,7 @@ export async function exportBackup(now: Date): Promise<BackupFile> {
 export async function importBackup(
   fileContent: string,
   confirmOverwrite: () => boolean,
-): Promise<UserData | null> {
+): Promise<RestoredData | null> {
   const userData = parseImportedFile(fileContent, parseBackup)
   if ((await hasUserData()) && !confirmOverwrite()) return null
   await replaceUserData(userData)

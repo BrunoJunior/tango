@@ -82,7 +82,7 @@ test('the settings survive a backup export and restore', async ({
   await freshContext.close()
 })
 
-test('a backup from before the settings restores the default ones', async ({ page }) => {
+test('a backup from before the settings keeps the current ones', async ({ page }) => {
   await page.goto('/#/settings')
   await saveSettings(page, { 'Taille maximale de session': '12' })
   await openBackupScreen(page)
@@ -92,5 +92,5 @@ test('a backup from before the settings restores the default ones', async ({ pag
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
   await openSettingsScreen(page)
 
-  await expect(sessionSizeInput(page)).toHaveValue('50')
+  await expect(sessionSizeInput(page)).toHaveValue('12')
 })

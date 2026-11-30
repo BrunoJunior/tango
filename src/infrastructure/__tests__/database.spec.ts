@@ -291,7 +291,7 @@ describe('user data replacement', () => {
     const noData = { cards: [], reviews: [], notes: [], sessions: [] }
     await saveSettings(saved)
 
-    // The legacy import has no settings: they stay as they are (D91).
+    // The legacy import and a backup from before the settings have none: they stay (D91).
     await replaceUserData(noData)
     expect(await loadSettings()).toEqual(saved)
 

@@ -48,6 +48,14 @@ const USER_DATA: UserData = {
   settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85 },
 }
 
+// What a file from before the settings gives back: no settings, so the stored ones stay (D91).
+const WITHOUT_SETTINGS = {
+  cards: USER_DATA.cards,
+  reviews: USER_DATA.reviews,
+  notes: USER_DATA.notes,
+  sessions: USER_DATA.sessions,
+}
+
 const exportedAt = new Date(2026, 10, 30, 21, 45)
 
 /** The backup file as JSON.parse reads it, with the given fields of its first entries replaced. */
@@ -170,12 +178,7 @@ describe('parseBackup', () => {
 
     const userData = parseBackup({ ...file, version: 1, cards: file.cards.map(versionOne) })
 
-    expect(userData).toEqual({
-      ...USER_DATA,
-      cards: [card, failedCard],
-      sessions: [],
-      settings: DEFAULT_SETTINGS,
-    })
+    expect(userData).toStrictEqual({ ...WITHOUT_SETTINGS, cards: [card, failedCard], sessions: [] })
   })
 
   it('reads a version 2 file, which has no sessions, as having none', () => {
@@ -183,14 +186,14 @@ describe('parseBackup', () => {
     delete file.sessions
     delete file.settings
 
-    expect(parseBackup(file)).toEqual({ ...USER_DATA, sessions: [], settings: DEFAULT_SETTINGS })
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, sessions: [] })
   })
 
-  it('reads a version 3 file, which has no settings, with the default settings', () => {
+  it('reads a version 3 file, which has no settings, as leaving the settings as they are', () => {
     const file = backupFile({ root: { version: 3 } })
     delete file.settings
 
-    expect(parseBackup(file)).toEqual({ ...USER_DATA, settings: DEFAULT_SETTINGS })
+    expect(parseBackup(file)).toStrictEqual(WITHOUT_SETTINGS)
   })
 
   it.each([1, 2])('rejects sessions in a version %i file', (version) => {
