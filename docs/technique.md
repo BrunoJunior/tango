@@ -9,6 +9,7 @@
 | Langage | TypeScript |
 | Interface | Vue 3 |
 | Build | Vite |
+| Styles | Tailwind CSS 4 (`@tailwindcss/vite`), jetons dans `@theme` de `src/ui/style.css` (D94) |
 | PWA (service worker, manifeste) | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
 | Navigation | `vue-router` 4, mode hash (D81) |
 | Base locale | IndexedDB via Dexie |
@@ -174,7 +175,7 @@ Règles :
 
 ### Écrans et navigation (validé, D81 à D84)
 
-`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43). Ses styles sont globaux ; les écrans de l'en-tête (Sauvegarde, Paramètres) posent leur titre (`h2.title`) puis leur contenu en haut, dans une `section.panel` (D93).
+`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43). Styles en utilitaires Tailwind dans les gabarits, jetons et styles de base dans `src/ui/style.css` (D94). Composants partagés : `AppButton.vue` (boutons), `HeaderIconLink.vue` (icônes de l'en-tête), `HeaderScreen.vue` (écrans de l'en-tête, Sauvegarde et Paramètres : titre puis contenu en haut, D93).
 
 | Route | Nom | Composant | Contenu |
 | --- | --- | --- | --- |

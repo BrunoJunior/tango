@@ -10,6 +10,7 @@ import {
   type Session,
   type SessionSize,
 } from '../application/session.ts'
+import AppButton from './AppButton.vue'
 import { useSession } from './use-session.ts'
 
 const router = useRouter()
@@ -107,20 +108,20 @@ function openSession(shown: Session, position: number): void {
 </script>
 
 <template>
-  <p v-if="nothingToReview" id="nothing-to-review" class="message" role="status">
+  <p v-if="nothingToReview" id="nothing-to-review" class="my-5 text-center text-xl" role="status">
     Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
   </p>
-  <button v-if="resumable" type="button" class="primary" :disabled="busy" @click="resume">
+  <AppButton v-if="resumable" type="button" variant="primary" :disabled="busy" @click="resume">
     Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
-  </button>
-  <button
+  </AppButton>
+  <AppButton
     v-else-if="resumable === null"
     type="button"
-    class="primary"
+    variant="primary"
     :disabled="busy || nothingToReview"
     :aria-describedby="nothingToReview ? 'nothing-to-review' : undefined"
     @click="start"
   >
     Réviser{{ sizeLabel }}
-  </button>
+  </AppButton>
 </template>

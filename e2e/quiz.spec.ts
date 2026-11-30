@@ -461,7 +461,7 @@ test('an interrupted session resumes at its next question and is scored on every
     expect.objectContaining({ id: reviews[0]?.sessionId, score: 50 / 3 }),
   ])
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  await expect(page.getByRole('button', { name: 'Réviser' })).toHaveClass('primary')
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Reprendre/u })).toBeHidden()
 })
 
