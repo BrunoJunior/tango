@@ -46,18 +46,20 @@ function backupFileInput(page: Page) {
   return page.getByLabel('Restaurer une sauvegarde')
 }
 
-/** Answers one kanji of a fresh session, then reloads the home screen: the database is not empty. */
-async function answerOneKanji(page: Page): Promise<string> {
+/**
+ * Answers the first question of a fresh session, then reloads the home screen: the database is not
+ * empty. Returns the key of the card created, a kanji or a word one.
+ */
+async function answerOneQuestion(page: Page): Promise<string> {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const answered = (await kanji.textContent()) ?? ''
+  await expect(page.getByText(/^1 \/ \d+$/u)).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(kanji).not.toHaveText(answered)
+  await expect(page.getByText(/^2 \/ \d+$/u)).toBeVisible()
   await page.reload()
-  return answered
+  const [answered] = await storedCardKeys(page)
+  return String(answered)
 }
 
 test('a backup restores the answered card and its review, every date a Date', async ({
@@ -65,11 +67,11 @@ test('a backup restores the answered card and its review, every date a Date', as
   browser,
   baseURL,
 }, testInfo) => {
-  const answered = await answerOneKanji(page)
+  const answered = await answerOneQuestion(page)
   const saved = await storedUserData(page)
   expect(saved.cards).toEqual([
     expect.objectContaining({
-      cardKey: `kanji:${answered}:meaning`,
+      cardKey: answered,
       due: expect.stringMatching(/^Date /u),
       lastReview: expect.stringMatching(/^Date /u),
       lastRating: 'Again',
@@ -77,7 +79,7 @@ test('a backup restores the answered card and its review, every date a Date', as
   ])
   expect(saved.reviews).toEqual([
     expect.objectContaining({
-      cardKey: `kanji:${answered}:meaning`,
+      cardKey: answered,
       answeredAt: expect.stringMatching(/^Date /u),
       path: '?',
     }),
@@ -115,7 +117,7 @@ test('a backup restores the answered card and its review, every date a Date', as
 test('a restore over existing data asks first, and changes nothing when declined', async ({
   page,
 }) => {
-  const answered = await answerOneKanji(page)
+  const answered = await answerOneQuestion(page)
 
   const questions: string[] = []
   page.once('dialog', (dialog) => {
@@ -127,7 +129,7 @@ test('a restore over existing data asks first, and changes nothing when declined
     .poll(() => questions)
     .toEqual(['Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'])
   await expect(page.getByRole('status')).toBeHidden()
-  expect(await storedCardKeys(page)).toEqual([`kanji:${answered}:meaning`])
+  expect(await storedCardKeys(page)).toEqual([answered])
 
   page.once('dialog', (dialog) => void dialog.accept())
   await backupFileInput(page).setInputFiles(FIXTURE)
@@ -151,7 +153,7 @@ test('a restore over existing data asks first, and changes nothing when declined
 test('an invalid backup is rejected with its reason, before any question, and writes nothing', async ({
   page,
 }) => {
-  const answered = await answerOneKanji(page)
+  const answered = await answerOneQuestion(page)
   const questions: string[] = []
   page.on('dialog', (dialog) => {
     questions.push(dialog.message())
@@ -170,5 +172,5 @@ test('an invalid backup is rejected with its reason, before any question, and wr
       'trouvée « 2026-11-28 ». Rien n’a été importé.',
   )
   expect(questions).toEqual([])
-  expect(await storedCardKeys(page)).toEqual([`kanji:${answered}:meaning`])
+  expect(await storedCardKeys(page)).toEqual([answered])
 })
