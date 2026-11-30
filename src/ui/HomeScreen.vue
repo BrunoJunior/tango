@@ -1,37 +1,66 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
+  nextSessionSize,
   resumeSession,
   settleLatestSession,
   startSession,
   type ResumableSession,
   type Session,
+  type SessionSize,
 } from '../application/session.ts'
 import { useSession } from './use-session.ts'
 
 const router = useRouter()
 const { busy, run, showSession } = useSession()
-/** Set when Commencer finds nothing due and no new item left today: no empty session starts. */
+/**
+ * Set when nothing is due and no new item is left today, as counted when home shows or found by
+ * Réviser: no empty session starts (D51, D87).
+ */
 const nothingToReview = ref(false)
 /**
  * The interrupted session the home screen offers to resume instead of starting one, read each time
- * home shows; undefined until read, so that Commencer is never tapped while one is resumable (D79).
+ * home shows; undefined until read, so that Réviser is never tapped while one is resumable (D79).
  */
 const resumable = ref<ResumableSession | null | undefined>(undefined)
 
-/** Never blocks the home screen: on failure, no resume is offered. */
-async function refreshResumable(): Promise<void> {
+/** Size of the session Réviser would start, counted when it shows; null until counted (D87). */
+const size = ref<SessionSize | null>(null)
+/** The total only when the cap leaves due reviews or new items out (D87). */
+const sizeLabel = computed(() => {
+  if (!size.value || nothingToReview.value) return ''
+  const { questions, available } = size.value
+  return questions < available ? ` (${questions} / ${available})` : ` (${questions})`
+})
+
+/**
+ * Never blocks the home screen: on failure, no resume is offered, or Réviser shows no size. No
+ * button until both are read, so that the label does not change under the thumb (D87).
+ */
+async function refreshHome(): Promise<void> {
   resumable.value = undefined
+  const now = new Date()
+  let latest: ResumableSession | null = null
   try {
-    resumable.value = await settleLatestSession(new Date())
+    latest = await settleLatestSession(now)
   } catch (cause) {
     console.error(cause)
-    resumable.value = null
   }
+  if (!latest) await refreshSize(now)
+  resumable.value = latest
 }
 // Home shows again each time it is routed to: after a session or another screen.
-void refreshResumable()
+void refreshHome()
+
+async function refreshSize(now: Date): Promise<void> {
+  try {
+    size.value = await nextSessionSize(now)
+    nothingToReview.value = size.value.questions === 0
+  } catch (cause) {
+    console.error(cause)
+  }
+}
 
 async function start(): Promise<void> {
   await run('Impossible de charger les kanji et les mots.', async () => {
@@ -48,9 +77,10 @@ async function resume(): Promise<void> {
     // Read again: home may have stayed open past 4 a.m., or another tab may have answered (D79).
     const interrupted = await settleLatestSession(new Date())
     const resumed = interrupted && (await resumeSession(interrupted))
-    // Gone, or abandoned as it could not be rebuilt: Commencer takes its place (D79).
-    if (!interrupted || !resumed) resumable.value = null
-    else openSession(resumed, interrupted.position)
+    // Gone, or abandoned as it could not be rebuilt: Réviser takes its place (D79).
+    if (interrupted && resumed) return openSession(resumed, interrupted.position)
+    await refreshSize(new Date())
+    resumable.value = null
   })
 }
 
@@ -78,6 +108,6 @@ function openSession(shown: Session, position: number): void {
     :disabled="busy"
     @click="start"
   >
-    Commencer
+    Réviser{{ sizeLabel }}
   </button>
 </template>

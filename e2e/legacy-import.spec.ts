@@ -53,7 +53,7 @@ async function openBackupScreen(page: Page): Promise<void> {
  */
 async function answerOneQuestion(page: Page): Promise<string> {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await expect(page.getByText(/^1 \/ \d+$/u)).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
@@ -89,7 +89,7 @@ async function startAfterImport(page: Page): Promise<void> {
   await legacyFileInput(page).setInputFiles(FIXTURE)
   await expect(page.getByRole('status')).toHaveText(IMPORTED)
   await page.goBack()
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 }
 
 // The 2 due kanji, the 2 due words, and fresh daily quotas of 20 new kanji and 10 new words.

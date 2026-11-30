@@ -12,12 +12,12 @@ test('back from a header screen returns to the previous screen, then home', asyn
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
 })
 
 test('back during a session returns home, which offers to resume it', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await expect(page.getByText('1 / 30', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sauvegarde' })).toBeHidden()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -92,10 +92,13 @@ test.describe('while reference data loads', () => {
   test('a session started then left for another screen does not open there (D82)', async ({
     page,
   }) => {
-    const release = await holdWords(page)
     await page.goto('/')
-    await page.getByRole('button', { name: 'Commencer' }).click()
-    await expect(page.getByRole('button', { name: 'Commencer' })).toBeDisabled()
+    // Held once home has counted the session (D87): only the start of the session waits.
+    const review = page.getByRole('button', { name: 'Réviser (30)', exact: true })
+    await expect(review).toBeVisible()
+    const release = await holdWords(page)
+    await review.click()
+    await expect(review).toBeDisabled()
     await page.getByRole('link', { name: 'Sauvegarde' }).click()
     release()
 
