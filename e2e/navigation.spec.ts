@@ -34,3 +34,31 @@ test('back during a session returns home, which offers to resume it', async ({ p
   await page.goBack()
   expect(page.url()).toBe('about:blank')
 })
+
+test.describe('during an import', () => {
+  // Reference data from the network, not the precache: the test holds it to keep the import busy.
+  test.use({ serviceWorkers: 'block' })
+
+  test('the backup screen cannot be left, so its outcome is never lost (D86)', async ({ page }) => {
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/data/words.json', async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    await page
+      .getByLabel('Importer l’ancien suivi')
+      .setInputFiles('e2e/fixtures/legacy-progress.json')
+    await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
+
+    await page.getByRole('link', { name: 'Paramètres' }).click()
+    await page.goBack()
+    release()
+
+    await expect(page.getByRole('status')).toHaveText('Import réussi : 3 kanji, 2 mots et 3 notes.')
+    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    expect(new URL(page.url()).hash).toBe('#/backup')
+  })
+})

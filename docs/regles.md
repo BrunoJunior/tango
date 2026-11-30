@@ -126,6 +126,8 @@ Configuration FSRS (validé) :
 
 ## 8. Import de l'existant (validé)
 
+L'import se lance depuis l'écran Sauvegarde (icône de l'en-tête, D85) : « Importer l'ancien suivi (`suivi_japonais.json`) ».
+
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
 | Quiz | Date |
@@ -259,7 +261,8 @@ Validé :
 
 ## 15. Sauvegarde (V1, validé)
 
-- L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions), jamais les données de référence (D20). Format : `technique.md` §3.
+- L'écran Sauvegarde (icône disquette de l'en-tête, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision. Pendant une de ces opérations, on ne quitte pas l'écran : le message de résultat reste visible (D86).
+- « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.

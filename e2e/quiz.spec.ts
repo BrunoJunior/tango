@@ -240,6 +240,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
     Math.random = () => 0.999
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Importer l’ancien suivi').setInputFiles({
     name: 'suivi_japonais.json',
     mimeType: 'application/json',
@@ -253,6 +254,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Import réussi/u)
+  await page.goBack()
   await page.getByRole('button', { name: 'Commencer' }).click()
 
   await expectQuestion(page, 1, 31)
@@ -289,6 +291,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
     lastRating,
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango.json',
     mimeType: 'application/json',
@@ -307,6 +310,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await page.goBack()
   await page.getByRole('button', { name: 'Commencer' }).click()
 
   await expectQuestion(page, 1, 31)
@@ -321,7 +325,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
  * Restores a backup on December 1, 10:00, whose daily quotas are used up by 20 kanji and 10 words
  * answered for the first time this morning: a session holds only the 3 due kanji. Each random draw
  * keeps its position: the session stays in priority order (D50), 言 then 人 then 大, and the right
- * choice comes first.
+ * choice comes first. Ends on home.
  */
 async function restoreThreeDueKanji(page: Page): Promise<void> {
   await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
@@ -352,6 +356,7 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
     card(`kanji:${kanji}:meaning`, new Date(2026, 11, 1, 7, index), yesterday),
   )
   await page.goto('/')
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango.json',
     mimeType: 'application/json',
@@ -367,6 +372,7 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await page.goBack()
 }
 
 /** Answers 言 right by free recall, then 人 right after "Pas sûr": L+ then Q+. */
