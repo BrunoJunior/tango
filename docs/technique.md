@@ -10,6 +10,7 @@
 | Interface | Vue 3 |
 | Build | Vite |
 | PWA (service worker, manifeste) | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
+| Navigation | `vue-router` 4, mode hash (D81) |
 | Base locale | IndexedDB via Dexie |
 | Répétition espacée | `ts-fsrs` 5 (modèle FSRS-6, D47) |
 | Hébergement | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique |
@@ -103,7 +104,7 @@ Composition d'une session (#14, #23, `regles.md` §9) : `composeSession(kanji, w
 3. les nouveaux mots : sans carte, disponibles (`isWordAvailable` sur les cartes reçues, donc les statuts au lancement de la session, D63), dans l'ordre du CSV, dans la limite du reste de `DAILY_NEW_WORD_QUOTA` = 10, compté de la même façon (D64) ;
 4. la place laissée par les révisions dues est partagée entre nouveaux kanji et nouveaux mots au prorata de leur nombre, arrondi au plus proche (D62).
 
-`startSession` lit le référentiel (`loadKanji()`, `loadWords()`) et les cartes en une fois, compose et mélange la session, puis lit les notes des cartes retenues (`loadNotes(cardKeys)`, index `cardKey`) : la session est une liste de `QuizItem` (élément de session et ses notes). Pour un kanji, `QuizItem` porte aussi ses mots vus (`seenWords`, vide pour un mot), choisis au lancement par `seenWordsWithKanji` (`src/domain/learning/seen-words.ts`) sur les cartes lues pour la session (D73) ; la correction les affiche avec leurs furigana et met en forme les lectures du kanji avec `formatReading` (`src/domain/reference/reading.ts`, D74). Chaque `QuizItem` porte aussi son QCM (`multipleChoice` : 4 `choices` et la bonne réponse `answer`), tiré au lancement par `kanjiChoices` ou `wordChoices` (`src/domain/learning/multiple-choice.ts`) avec `Math.random`, sur tout le référentiel (D66, D67, D68). `answerQuestion` enregistre la réponse sur la `cardKey` de l'élément ; l'auto-évaluation `{ claim: 'unsure', wasRight }` donne `Q+` ou `Q-`. Écrans : `QuestionScreen.vue` et `CorrectionScreen.vue` affichent un kanji ou un mot selon `kind` (règles d'affichage d'un mot : D65). Après « Pas sûr », `QuestionScreen.vue` remplace la saisie et les boutons par les 4 choix (écran `choices` de `App.vue`) ; la correction affiche le verdict et « Ton choix » (D68). `FuriganaText.vue` reçoit le type `FuriganaSegment` réexporté par `application/session.ts`, comme les autres écrans.
+`startSession` lit le référentiel (`loadKanji()`, `loadWords()`) et les cartes en une fois, compose et mélange la session, puis lit les notes des cartes retenues (`loadNotes(cardKeys)`, index `cardKey`) : la session est une liste de `QuizItem` (élément de session et ses notes). Pour un kanji, `QuizItem` porte aussi ses mots vus (`seenWords`, vide pour un mot), choisis au lancement par `seenWordsWithKanji` (`src/domain/learning/seen-words.ts`) sur les cartes lues pour la session (D73) ; la correction les affiche avec leurs furigana et met en forme les lectures du kanji avec `formatReading` (`src/domain/reference/reading.ts`, D74). Chaque `QuizItem` porte aussi son QCM (`multipleChoice` : 4 `choices` et la bonne réponse `answer`), tiré au lancement par `kanjiChoices` ou `wordChoices` (`src/domain/learning/multiple-choice.ts`) avec `Math.random`, sur tout le référentiel (D66, D67, D68). `answerQuestion` enregistre la réponse sur la `cardKey` de l'élément ; l'auto-évaluation `{ claim: 'unsure', wasRight }` donne `Q+` ou `Q-`. Écrans : `QuestionScreen.vue` et `CorrectionScreen.vue` affichent un kanji ou un mot selon `kind` (règles d'affichage d'un mot : D65). Après « Pas sûr », `QuestionScreen.vue` remplace la saisie et les boutons par les 4 choix (écran `choices` de `SessionScreen.vue`) ; la correction affiche le verdict et « Ton choix » (D68). `FuriganaText.vue` reçoit le type `FuriganaSegment` réexporté par `application/session.ts`, comme les autres écrans.
 
 Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWords()`), puis `parseLegacyProgress(data, reference)` (`src/domain/learning/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidFileError` (`src/application/imported-file.ts`, commun à l'import de l'existant et à la sauvegarde), dont le message en français nomme l'entrée fautive ; l'accueil l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData({ cards, reviews, notes, sessions })` vide `cards`, `reviews`, `notes` et `sessions` puis écrit les cartes et les notes (aucune révision ni session, D52), dans une seule transaction.
 
@@ -120,15 +121,15 @@ Statuts et déblocage (#21, `regles.md` §5 et §11) :
 
 Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
-Sessions et note sur 20 (#27, D75, D76) : `startSession` enregistre la session composée, si elle a au moins une question (`addSession({ id, type: 'normal', startedAt })`). Quand la réponse enregistrée est celle de la dernière question, `App.vue` appelle `finishSession(id, now)` (`src/infrastructure/database.ts`, réexporté par `application/session.ts`) : une transaction lit les révisions de la session (index `sessionId`), calcule `sessionScore(paths)` (`src/domain/learning/session-record.ts`) et réécrit la session avec `endedAt` et `score` (`get` puis `put`, pas `update`, D75). L'écran de fin affiche la note rendue, arrondie à une décimale. `hasUserData()` compte aussi les sessions.
+Sessions et note sur 20 (#27, D75, D76) : `startSession` enregistre la session composée, si elle a au moins une question (`addSession({ id, type: 'normal', startedAt })`). Quand la réponse enregistrée est celle de la dernière question, `useSession()` (`src/ui/use-session.ts`) appelle `finishSession(id, now)` (`src/infrastructure/database.ts`, réexporté par `application/session.ts`) : une transaction lit les révisions de la session (index `sessionId`), calcule `sessionScore(paths)` (`src/domain/learning/session-record.ts`) et réécrit la session avec `endedAt` et `score` (`get` puis `put`, pas `update`, D75). L'écran de fin affiche la note rendue, arrondie à une décimale. `hasUserData()` compte aussi les sessions.
 
-Reprise d'une session interrompue (#45, D78 à D80) : `startSession` enregistre aussi les questions de la session (`questions` : clé de carte et QCM tiré, dans l'ordre posé). À chaque affichage de l'accueil, `App.vue` appelle `settleLatestSession(now)` (`application/session.ts`) : `loadLatestSession()` (index `startedAt`) puis `loadSessionReviews(id)` (index `sessionId`), et `interruptedSession(session, answers, now)` (`src/domain/learning/session-record.ts`) rend `resumable` (`{ id, questions, position }`, première question sans réponse), `answered` (date de la dernière réponse : `settleLatestSession` appelle `finishSession` à cette date) ou `null` (terminée, sans questions, jour d'étude précédent). Tant que la lecture n'est pas finie, l'accueil n'affiche aucun des deux boutons ; un échec est journalisé et affiche « Commencer ». « Reprendre la session (position + 1 / total) » relit la dernière session (`settleLatestSession`, l'accueil a pu rester ouvert après 4 h) puis appelle `resumeSession(resumable)` : référentiel et cartes relus, `resumedItems(questions, kanji, words)` (`src/domain/learning/session.ts`) rend les éléments avec leurs choix stockés, notes et mots vus relus (même calcul que `startSession`) ; `App.vue` affiche la session à `position`. Une clé de carte absente du référentiel : `resumeSession` journalise l'erreur, appelle `abandonSession(id)` (la ligne perd `questions`) et rend `null`, l'accueil affiche alors « Commencer ». `finishSession` note toutes les révisions de la session et réécrit la ligne sans `questions`.
+Reprise d'une session interrompue (#45, D78 à D80) : `startSession` enregistre aussi les questions de la session (`questions` : clé de carte et QCM tiré, dans l'ordre posé). À chaque affichage de l'accueil, `HomeScreen.vue` appelle `settleLatestSession(now)` (`application/session.ts`) : `loadLatestSession()` (index `startedAt`) puis `loadSessionReviews(id)` (index `sessionId`), et `interruptedSession(session, answers, now)` (`src/domain/learning/session-record.ts`) rend `resumable` (`{ id, questions, position }`, première question sans réponse), `answered` (date de la dernière réponse : `settleLatestSession` appelle `finishSession` à cette date) ou `null` (terminée, sans questions, jour d'étude précédent). Tant que la lecture n'est pas finie, l'accueil n'affiche aucun des deux boutons ; un échec est journalisé et affiche « Commencer ». « Reprendre la session (position + 1 / total) » relit la dernière session (`settleLatestSession`, l'accueil a pu rester ouvert après 4 h) puis appelle `resumeSession(resumable)` : référentiel et cartes relus, `resumedItems(questions, kanji, words)` (`src/domain/learning/session.ts`) rend les éléments avec leurs choix stockés, notes et mots vus relus (même calcul que `startSession`) ; l'accueil ouvre la session à `position`. Une clé de carte absente du référentiel : `resumeSession` journalise l'erreur, appelle `abandonSession(id)` (la ligne perd `questions`) et rend `null`, l'accueil affiche alors « Commencer ». `finishSession` note toutes les révisions de la session et réécrit la ligne sans `questions`.
 
 ## 4. Tests (validé)
 
 Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests unitaires de composants Vue.
 
-Playwright, pour quelques tests de bout en bout (fumée) sur le build de production : PWA hors ligne, puis un parcours nominal du quiz. Chrome du système (`channel: 'chrome'`), aucun navigateur téléchargé. Hors du hook de pre-commit ; lancés avant chaque déploiement (D34).
+Playwright, pour quelques tests de bout en bout (fumée) sur le build de production : PWA hors ligne, parcours nominal du quiz, retour arrière (`page.goBack()`, D82). Chrome du système (`channel: 'chrome'`), aucun navigateur téléchargé. Hors du hook de pre-commit ; lancés avant chaque déploiement (D34).
 
 ## 5. Dépôt et déploiement (validé)
 
@@ -137,7 +138,7 @@ Playwright, pour quelques tests de bout en bout (fumée) sur le build de product
 - Domaine : `tango.bdesprez.com`, via un enregistrement CNAME chez Ionos vers `brunojunior.github.io`, plus un fichier `CNAME` dans le build. HTTPS forcé dans les réglages Pages.
 - Déploiement manuel, sans CI, depuis `main` à jour : `npm run deploy` (`scripts/deploy.sh`) refuse une copie de travail modifiée ou une autre branche que `main`, lance les tests e2e (qui buildent `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` (D35).
 - `public/CNAME` et `public/.nojekyll` sont copiés dans le build ; `.nojekyll` désactive le traitement Jekyll de Pages.
-- Pas de routeur en mode « history » : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue.
+- Routeur en mode hash : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue, une URL `/#/…` n'en a pas besoin (D81).
 
 ## 6. Architecture (validé)
 
@@ -160,5 +161,34 @@ Règles :
 - Les dépendances pointent vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
 - **Pas de port par principe** : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment.
 - L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
-- Interface : pas de routeur, l'écran découle de l'état de `App.vue` (D41) ; un échec de chargement ou d'enregistrement affiche un message (D43).
+- Interface : voir « Écrans et navigation » ; un échec de chargement ou d'enregistrement affiche un message (D43).
+
+### Écrans et navigation (validé, D81 à D84)
+
+`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43).
+
+| Route | Nom | Composant | Contenu |
+| --- | --- | --- | --- |
+| `/` | `home` | `HomeScreen.vue` | « Reprendre la session (n / total) » ou « Commencer », « Rien à réviser », export, restauration et import de l'ancien suivi (jusqu'à #42) |
+| `/session` | `session` | `SessionScreen.vue` | Question, QCM, correction (`QuestionScreen.vue`, `CorrectionScreen.vue`), fin et note ; aucune entrée d'historique par question |
+| `/backup` | `backup` | `BackupScreen.vue` | Écran d'attente (#42) |
+| `/settings` | `settings` | `SettingsScreen.vue` | Écran d'attente (#44) |
+
+Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
+
+En-tête : « Tango », puis, hors session, deux liens-icônes en SVG (disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`) ; l'écran ouvert porte `aria-current="page"`.
+
+Retour arrière (Android ou navigateur, D82) :
+
+| Écran | Retour |
+| --- | --- |
+| Accueil | Quitte l'appli |
+| Sauvegarde, Paramètres | Écran précédent (accueil, ou l'autre écran de l'en-tête) |
+| Session : question, QCM, correction | Accueil ; les réponses déjà enregistrées le restent (D42), « Reprendre la session (n / total) » |
+| Session : fin | Accueil (session terminée : « Commencer ») |
+| Erreur | Accueil |
+
+« Retour à l'accueil » (fin, erreur pendant la session) fait `history.back()` une seule fois : l'historique ne garde jamais une session derrière l'accueil.
+
+État partagé (D83) : `useSession()` (`src/ui/use-session.ts`), composable à état de module, porte la session en cours (session, position, premier choix, choix du QCM, saisie, note, `busy`, erreur) et les actions de réponse. Quitter `/session` vide la session en mémoire. L'état propre à l'accueil reste dans `HomeScreen.vue`.
 - Termes du domaine : voir `glossaire.md`.

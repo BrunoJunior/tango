@@ -407,6 +407,12 @@ test('a finished session shows its score out of 20 and is stored with it', async
   })
   expect(session?.startedAt.getTime()).toBeGreaterThanOrEqual(now.getTime())
   expect(session?.endedAt?.getTime()).toBeGreaterThanOrEqual(session?.startedAt.getTime() ?? 0)
+
+  // One history.back(), even on a double tap: the session entry is gone, back from home leaves (D82).
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).dblclick()
+  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
 })
 
 test('an interrupted session resumes at its next question and is scored on every answer', async ({
@@ -438,6 +444,30 @@ test('an interrupted session resumes at its next question and is scored on every
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
   await expect(page.getByRole('button', { name: 'Commencer' })).toHaveClass('primary')
   await expect(page.getByRole('button', { name: /^Reprendre/u })).toBeHidden()
+})
+
+test('back while the last answer is saved still finishes the session, without an error', async ({
+  page,
+}) => {
+  await restoreThreeDueKanji(page)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await answerTwoOfThree(page)
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expectQuestion(page, 3, 3)
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  const lastAnswer = page.getByRole('button', { name: "J'avais juste" })
+  await expect(lastAnswer).toBeEnabled()
+  // Same task: Android back lands while the answer is being saved, before the session ends (D82).
+  await lastAnswer.evaluate((button: HTMLElement) => {
+    button.click()
+    history.back()
+  })
+
+  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await expect(page.getByRole('alert')).toBeHidden()
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
+    expect.objectContaining({ score: 50 / 3 }),
+  ])
 })
 
 test('a session interrupted on a previous study day is not offered', async ({ page }) => {

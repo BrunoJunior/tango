@@ -1,349 +1,66 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import {
-  answerQuestion,
-  finishSession,
-  resumeSession,
-  settleLatestSession,
-  startSession,
-  type Claim,
-  type ResumableSession,
-  type SelfAssessment,
-  type Session,
-} from '../application/session.ts'
-import { exportBackup, importBackup, type BackupFile } from '../application/backup.ts'
-import { InvalidFileError } from '../application/imported-file.ts'
-import { importLegacyProgress } from '../application/legacy-import.ts'
-import CorrectionScreen from './CorrectionScreen.vue'
-import QuestionScreen from './QuestionScreen.vue'
+import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { useSession } from './use-session.ts'
 
-// No router: the screen follows from this state (see screen below).
-const session = ref<Session | null>(null)
-const index = ref(0)
-/** Null while the question is asked; the first choice once the correction is shown. */
-const claim = ref<Claim | null>(null)
-/** The choice picked after "Pas sûr", once saved; null otherwise. */
-const chosen = ref<string | null>(null)
-const typedAnswer = ref('')
-/** Score out of 20, set once the last answer of the session is saved. */
-const score = ref<number | null>(null)
-const busy = ref(false)
-const error = ref<string | null>(null)
-/** Set when Commencer finds nothing due and no new item left today: no empty session starts. */
-const nothingToReview = ref(false)
-/** Outcome of the last export or import, on the home screen. */
-const fileStatus = ref<string | null>(null)
-const fileError = ref<string | null>(null)
-/**
- * The interrupted session the home screen offers to resume instead of starting one, read each time
- * home shows; undefined until read, so that Commencer is never tapped while one is resumable (D79).
- */
-const resumable = ref<ResumableSession | null | undefined>(undefined)
-
-const current = computed(() => session.value?.items[index.value])
-const screen = computed(() => {
+const route = useRoute()
+const { error, screen, leaveSession } = useSession()
+const inSession = computed(() => route.name === 'session')
+const shown = computed(() => {
   if (error.value !== null) return 'error'
-  if (session.value === null) return 'home'
-  if (current.value === undefined) return 'end'
-  if (claim.value === null) return 'question'
-  return claim.value === 'unsure' && chosen.value === null ? 'choices' : 'correction'
+  return inSession.value ? screen.value : route.name
 })
+
+// A failure is shown in place of the screen it happened on (D43): leaving that screen clears it.
+watch(
+  () => route.name,
+  () => (error.value = null),
+)
+
+function leaveError(): void {
+  if (inSession.value) leaveSession()
+  else error.value = null
+}
 
 // The new screen puts a button where the one just tapped was: without this pause, the second
 // tap of a double tap would answer the next question unseen (e.g. "Suivant" then "Je ne sais pas").
 const SETTLE_MS = 350
 const settling = ref(false)
 let settleTimer: ReturnType<typeof setTimeout> | undefined
-watch(screen, () => {
+watch(shown, () => {
   clearTimeout(settleTimer)
   settling.value = true
   settleTimer = setTimeout(() => (settling.value = false), SETTLE_MS)
 })
-
-/** Never blocks the home screen: on failure, no resume is offered. */
-async function refreshResumable(): Promise<void> {
-  resumable.value = undefined
-  try {
-    resumable.value = await settleLatestSession(new Date())
-  } catch (cause) {
-    console.error(cause)
-    resumable.value = null
-  }
-}
-void refreshResumable()
-
-async function start(): Promise<void> {
-  fileStatus.value = null
-  fileError.value = null
-  await run('Impossible de charger les kanji et les mots.', async () => {
-    const started = await startSession(new Date())
-    nothingToReview.value = started.items.length === 0
-    if (nothingToReview.value) return
-    showSession(started, 0)
-  })
-}
-
-async function resume(): Promise<void> {
-  fileStatus.value = null
-  fileError.value = null
-  nothingToReview.value = false
-  await run('Impossible de reprendre la session.', async () => {
-    // Read again: home may have stayed open past 4 a.m., or another tab may have answered (D79).
-    const interrupted = await settleLatestSession(new Date())
-    const resumed = interrupted && (await resumeSession(interrupted))
-    // Gone, or abandoned as it could not be rebuilt: Commencer takes its place (D79).
-    if (!interrupted || !resumed) resumable.value = null
-    else showSession(resumed, interrupted.position)
-  })
-}
-
-function showSession(shown: Session, position: number): void {
-  session.value = shown
-  index.value = position
-  score.value = null
-  showQuestion()
-}
-
-const OVERWRITE_QUESTION = 'Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'
-
-function onLegacyFile(event: Event): Promise<void> {
-  return importPickedFile(event, 'Fichier de suivi invalide', async (content, confirmOverwrite) => {
-    const imported = await importLegacyProgress(content, confirmOverwrite)
-    return (
-      imported &&
-      `Import réussi : ${imported.kanji} kanji, ${imported.words} mots et ${imported.notes} notes.`
-    )
-  })
-}
-
-function onBackupFile(event: Event): Promise<void> {
-  return importPickedFile(
-    event,
-    'Fichier de sauvegarde invalide',
-    async (content, confirmOverwrite) => {
-      const restored = await importBackup(content, confirmOverwrite)
-      return (
-        restored &&
-        `Sauvegarde restaurée : ${count(restored.cards.length, 'carte')}, ` +
-          `${count(restored.reviews.length, 'révision')}, ${count(restored.notes.length, 'note')} ` +
-          `et ${count(restored.sessions.length, 'session')}.`
-      )
-    },
-  )
-}
-
-/** Imports the picked file; `importFile` gives the success message, or null when declined. */
-async function importPickedFile(
-  event: Event,
-  invalidFile: string,
-  importFile: (content: string, confirmOverwrite: () => boolean) => Promise<string | null>,
-): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  // Cleared so that picking the same file again still fires a change.
-  input.value = ''
-  if (!file) return
-  await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
-    try {
-      fileStatus.value = await importFile(await file.text(), () =>
-        window.confirm(OVERWRITE_QUESTION),
-      )
-      // The sessions were replaced: the one offered may be gone.
-      await refreshResumable()
-    } catch (cause) {
-      if (!(cause instanceof InvalidFileError)) throw cause
-      console.error(cause)
-      fileError.value = `${invalidFile} : ${cause.message}. Rien n’a été importé.`
-    }
-  })
-}
-
-function onExport(): Promise<void> {
-  return runFileAction('Impossible d’exporter la sauvegarde.', async () => {
-    const file = await exportBackup(new Date())
-    download(file)
-    fileStatus.value = `Sauvegarde exportée : ${file.name}.`
-  })
-}
-
-function download({ name, content }: BackupFile): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = name
-  link.click()
-  // Revoking at once can cancel the download on some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000)
-}
-
-/** Runs a home-screen file action with buttons disabled; on failure, shows the message there. */
-async function runFileAction(failure: string, action: () => Promise<void>): Promise<void> {
-  fileStatus.value = null
-  fileError.value = null
-  nothingToReview.value = false
-  busy.value = true
-  try {
-    await action()
-  } catch (cause) {
-    console.error(cause)
-    fileError.value = failure
-  } finally {
-    busy.value = false
-  }
-}
-
-function count(value: number, noun: string): string {
-  return `${value} ${noun}${value > 1 ? 's' : ''}`
-}
-
-async function onClaim(choice: Claim): Promise<void> {
-  // "Je ne sais pas" already settles the answer path: save it before showing the correction.
-  if (choice === 'dontKnow' && !(await save({ claim: 'dontKnow' }))) return
-  claim.value = choice
-}
-
-async function onChoose(choice: string): Promise<void> {
-  const wasRight = choice === current.value?.multipleChoice.answer
-  if (await save({ claim: 'unsure', wasRight })) chosen.value = choice
-}
-
-async function onChecked(wasRight: boolean): Promise<void> {
-  if (await save({ claim: 'know', wasRight })) next()
-}
-
-function next(): void {
-  index.value += 1
-  showQuestion()
-}
-
-function showQuestion(): void {
-  claim.value = null
-  chosen.value = null
-  typedAnswer.value = ''
-}
-
-function save(assessment: SelfAssessment): Promise<boolean> {
-  return run("Impossible d'enregistrer la réponse.", async () => {
-    if (!session.value || !current.value) throw new Error('No question to answer')
-    const now = new Date()
-    await answerQuestion(
-      {
-        sessionId: session.value.id,
-        cardKey: current.value.cardKey,
-        assessment,
-        typedAnswer: typedAnswer.value,
-      },
-      now,
-    )
-    // The session ends with its last answer, even if the app is closed on that correction (D75).
-    if (index.value === session.value.items.length - 1) {
-      score.value = await finishSession(session.value.id, now)
-    }
-  })
-}
-
-/** Runs an action with buttons disabled; on failure, shows the message instead of the quiz. */
-async function run(failure: string, action: () => Promise<void>): Promise<boolean> {
-  busy.value = true
-  try {
-    await action()
-    return true
-  } catch (cause) {
-    console.error(cause)
-    error.value = failure
-    return false
-  } finally {
-    busy.value = false
-  }
-}
-
-function goHome(): void {
-  session.value = null
-  error.value = null
-  nothingToReview.value = false
-  void refreshResumable()
-}
 </script>
 
 <template>
   <header>
     <h1>Tango</h1>
+    <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
+    <nav v-if="!inSession">
+      <RouterLink :to="{ name: 'backup' }" aria-label="Sauvegarde">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 4h12l4 4v12H4z" />
+          <path d="M8 4v5h7V4M7 20v-6h10v6" />
+        </svg>
+      </RouterLink>
+      <RouterLink :to="{ name: 'settings' }" aria-label="Paramètres">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M19.34 10.03L21.85 10.26L21.85 13.74L19.34 13.97A7.6 7.6 0 0 1 18.58 15.8L20.19 17.74L17.74 20.19L15.8 18.58A7.6 7.6 0 0 1 13.97 19.34L13.74 21.85L10.26 21.85L10.03 19.34A7.6 7.6 0 0 1 8.2 18.58L6.26 20.19L3.81 17.74L5.42 15.8A7.6 7.6 0 0 1 4.66 13.97L2.15 13.74L2.15 10.26L4.66 10.03A7.6 7.6 0 0 1 5.42 8.2L3.81 6.26L6.26 3.81L8.2 5.42A7.6 7.6 0 0 1 10.03 4.66L10.26 2.15L13.74 2.15L13.97 4.66A7.6 7.6 0 0 1 15.8 5.42L17.74 3.81L20.19 6.26L18.58 8.2A7.6 7.6 0 0 1 19.34 10.03Z"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </RouterLink>
+    </nav>
   </header>
   <main :class="{ settling }">
-    <template v-if="screen === 'home'">
-      <p v-if="nothingToReview" class="message" role="status">
-        Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
-      </p>
-      <button v-if="resumable" type="button" class="primary" :disabled="busy" @click="resume">
-        Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
-      </button>
-      <button
-        v-else-if="resumable === null"
-        type="button"
-        class="primary"
-        :disabled="busy"
-        @click="start"
-      >
-        Commencer
-      </button>
-      <section class="files">
-        <button type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</button>
-        <label>
-          Restaurer une sauvegarde
-          <input
-            type="file"
-            accept="application/json,.json"
-            :disabled="busy"
-            @change="onBackupFile"
-          />
-        </label>
-        <label>
-          Importer l’ancien suivi (<code>suivi_japonais.json</code>)
-          <input
-            type="file"
-            accept="application/json,.json"
-            :disabled="busy"
-            @change="onLegacyFile"
-          />
-        </label>
-        <p v-if="fileStatus" role="status">{{ fileStatus }}</p>
-        <p v-if="fileError" role="alert">{{ fileError }}</p>
-      </section>
-    </template>
-    <template v-else-if="(screen === 'question' || screen === 'choices') && session && current">
-      <QuestionScreen
-        v-model:typed-answer="typedAnswer"
-        :item="current"
-        :position="index + 1"
-        :total="session.items.length"
-        :busy="busy"
-        :choices="screen === 'choices' ? current.multipleChoice.choices : null"
-        @claim="onClaim"
-        @choose="onChoose"
-      />
-    </template>
-    <template v-else-if="screen === 'correction' && current && claim">
-      <CorrectionScreen
-        :item="current"
-        :claim="claim"
-        :typed-answer="typedAnswer"
-        :chosen="chosen"
-        :busy="busy"
-        @checked="onChecked"
-        @next="next"
-      />
-    </template>
-    <template v-else-if="screen === 'end'">
-      <p class="message">Session terminée.</p>
-      <p v-if="score !== null" class="score">
-        Note : {{ score.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) }} / 20
-      </p>
-      <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
-    </template>
-    <template v-else-if="screen === 'error'">
+    <template v-if="error !== null">
       <p class="message" role="alert">{{ error }}</p>
-      <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
+      <button type="button" class="primary" @click="leaveError">Retour à l’accueil</button>
     </template>
+    <RouterView v-else />
   </main>
   <footer>
     <small>
@@ -388,9 +105,49 @@ body {
     Meiryo, sans-serif;
 }
 
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
 h1 {
   margin: 1rem 0;
   font-size: 1.5rem;
+  color: var(--accent);
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  color: var(--accent);
+}
+
+nav a[aria-current='page'] {
+  background: #e3e9f1;
+}
+
+nav svg {
+  width: 1.75rem;
+  height: 1.75rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
   color: var(--accent);
 }
 

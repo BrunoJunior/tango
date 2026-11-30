@@ -42,7 +42,8 @@
 ## 6. Vue
 
 - Vue 3, Composition API avec `<script setup>`.
-- Pas de Pinia en V1 : des composables suffisent.
+- Pas de Pinia en V1 : des composables suffisent. Un état partagé entre écrans vit dans un composable à état de module (`src/ui/use-session.ts`, D83).
+- Navigation : `vue-router`, mode hash (D81). Une entrée d'historique par écran, jamais par étape d'un écran (D82).
 - Les composants n'appellent que les cas d'usage de `application/`, jamais Dexie directement.
 
 ## 7. Git

@@ -33,6 +33,9 @@
 | Reprise de session | `ResumableSession`, `InterruptedSession`, `interruptedSession()`, `settleLatestSession()`, `resumeSession()` | Une session interrompue reprise à sa première question sans réponse (`position`) : seulement la dernière lancée, le jour d'étude courant, une seule à la fois ; entièrement répondue, elle est terminée à l'accueil (D79) |
 | Session abandonnée | `abandonSession()` | Session interrompue qui ne peut pas être reconstruite : ses questions sont retirées, elle n'est plus jamais proposée (D79) |
 | Note sur 20 | `score`, `sessionScore()` | Résultat d'une session terminée : (`L+` + 0,5 × `Q+`) × 20 / nombre de réponses, stocké exact, affiché à une décimale (D76) |
+| Écran | `HomeScreen`, `SessionScreen`, `BackupScreen`, `SettingsScreen` | Page de l'appli derrière une route : accueil (`home`), session (`session`), sauvegarde (`backup`), paramètres (`settings`) (D81) |
+| Session en cours | `useSession()` | Session affichée par l'écran de session, en mémoire : position, premier choix, saisie, note (D83) |
+| En-tête | — | Haut de l'écran : « Tango » et, hors session, les icônes Sauvegarde et Paramètres (D84) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
 | Kanji prérequis | `prerequisiteKanji` | Kanji jōyō d'un mot à connaître avant son déblocage. Jamais 々 ni un kanji hors jōyō ; aucun pour un mot en kana |
