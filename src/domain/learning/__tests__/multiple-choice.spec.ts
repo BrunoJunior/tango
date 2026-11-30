@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import type { KanjiEntry } from '../../reference/kanji.ts'
+import type { Word } from '../../reference/word.ts'
+import { kanjiChoices, wordChoices } from '../multiple-choice.ts'
+
+type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'meaningLanguage' | 'jlpt' | 'parts'>
+type ChoiceWord = Pick<Word, 'translation' | 'category'>
+
+// Each draw keeps its position: the pool stays in its order, the right answer comes first.
+const KEEP_ORDER = () => 0.999
+
+function kanji(meanings: string[], fields: Partial<ChoiceKanji> = {}): ChoiceKanji {
+  return { meanings, meaningLanguage: 'fr', jlpt: 'N3', parts: [], ...fields }
+}
+
+function word(translation: string, category = 'nom'): ChoiceWord {
+  return { translation, category }
+}
+
+describe('kanjiChoices', () => {
+  const answer = kanji(['avoir', 'tenir'], { parts: ['寸', '土', '扎'] })
+
+  it('offers the meanings of the kanji and 3 others, each as one text', () => {
+    const pool = [answer, kanji(['un']), kanji(['deux', 'second']), kanji(['trois'])]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: 'avoir, tenir',
+      choices: ['avoir, tenir', 'un', 'deux, second', 'trois'],
+    })
+  })
+
+  it('prefers the kanji sharing the most parts, then the same JLPT level, then any', () => {
+    const pool = [
+      kanji(['other level'], { jlpt: 'N1' }),
+      kanji(['same level']),
+      kanji(['one part'], { parts: ['木', '寸'] }),
+      answer,
+      kanji(['two parts'], { parts: ['寸', '土'] }),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'two parts',
+      'one part',
+      'same level',
+    ])
+  })
+
+  it('counts kanji without JLPT level as one level', () => {
+    const unleveled = kanji(['clé'], { jlpt: null, meaningLanguage: 'fr' })
+    const pool = [kanji(['a']), kanji(['b']), kanji(['c'], { jlpt: null }), unleveled]
+
+    expect(kanjiChoices(unleveled, pool, KEEP_ORDER).choices.slice(1)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('only offers meanings in the language of the kanji', () => {
+    const english = kanji(['key'], { meaningLanguage: 'en', parts: ['金'] })
+    const pool = [
+      kanji(['métal'], { parts: ['金'] }),
+      kanji(['riddle'], { meaningLanguage: 'en' }),
+      kanji(['chair'], { meaningLanguage: 'en' }),
+      kanji(['noodles'], { meaningLanguage: 'en' }),
+      english,
+    ]
+
+    expect(kanjiChoices(english, pool, KEEP_ORDER).choices).toEqual([
+      'key',
+      'riddle',
+      'chair',
+      'noodles',
+    ])
+  })
+
+  it('leaves out a kanji sharing a meaning with the answer, ignoring case and parentheses', () => {
+    const pool = [
+      kanji(['Tenir (fermement)', 'serrer']),
+      kanji(['posséder', 'avoir']),
+      kanji(['un']),
+      kanji(['deux']),
+      kanji(['trois']),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un',
+      'deux',
+      'trois',
+    ])
+  })
+
+  it('never offers two choices sharing a meaning', () => {
+    const pool = [kanji(['un']), kanji(['premier', 'un']), kanji(['deux']), kanji(['trois'])]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un',
+      'deux',
+      'trois',
+    ])
+  })
+
+  it('shuffles the choices with the random source', () => {
+    const pool = [kanji(['un']), kanji(['deux']), kanji(['trois'])]
+
+    const { choices } = kanjiChoices(answer, pool, () => 0)
+
+    expect(choices).toHaveLength(4)
+    expect(choices[0]).not.toBe('avoir, tenir')
+    expect(choices).toContain('avoir, tenir')
+  })
+
+  it('fails without 3 wrong choices', () => {
+    const pool = [kanji(['un']), kanji(['deux']), kanji(['avoir'])]
+
+    expect(() => kanjiChoices(answer, pool, KEEP_ORDER)).toThrow(
+      'Only 2 wrong choices for "avoir, tenir"',
+    )
+  })
+})
+
+describe('wordChoices', () => {
+  it('prefers the translations of words of the same category, then any word', () => {
+    const answer = word('faire ; pratiquer', 'verbe irrégulier')
+    const pool = [
+      word('maison'),
+      word('venir', 'verbe irrégulier'),
+      answer,
+      word('chat'),
+      word('aller', 'verbe irrégulier'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: 'faire ; pratiquer',
+      choices: ['faire ; pratiquer', 'venir', 'aller', 'maison'],
+    })
+  })
+
+  it('splits a translation on semicolons and commas to find shared meanings', () => {
+    const answer = word('bon, bien')
+    const pool = [
+      word('bien (adverbe) ; très'),
+      word('pratiquer ; Bon'),
+      word('chat'),
+      word('chien'),
+      word('maison'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'bon, bien',
+      'chat',
+      'chien',
+      'maison',
+    ])
+  })
+})
