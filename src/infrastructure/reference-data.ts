@@ -1,5 +1,5 @@
 import type { FuriganaSegment } from '../domain/reference/furigana.ts'
-import type { Kanji } from '../domain/reference/kanji.ts'
+import { JLPT_LEVELS, type JlptLevel, type Kanji } from '../domain/reference/kanji.ts'
 import type { Word } from '../domain/reference/word.ts'
 
 /** The kanji fields the quiz uses; only these are validated and kept. */
@@ -11,6 +11,8 @@ export type QuizKanji = Pick<
   | 'onReadings'
   | 'kunReadings'
   | 'strokeCount'
+  | 'jlpt'
+  | 'parts'
   | 'introductionRank'
 >
 
@@ -97,8 +99,16 @@ function parseKanji(entry: unknown): QuizKanji {
     onReadings: stringArray(fields.onReadings, 'onReadings', { nonEmpty: false }),
     kunReadings: stringArray(fields.kunReadings, 'kunReadings', { nonEmpty: false }),
     strokeCount: positiveInteger(fields.strokeCount, 'strokeCount'),
+    jlpt: nullOr(fields.jlpt, 'jlpt', jlptLevel),
+    parts: stringArray(fields.parts, 'parts', { nonEmpty: false }),
     introductionRank: positiveInteger(fields.introductionRank, 'introductionRank'),
   }
+}
+
+function jlptLevel(value: unknown, field: string): JlptLevel {
+  const level = JLPT_LEVELS.find((candidate) => candidate === value)
+  if (level === undefined) throw new Error(`${field}: expected ${JLPT_LEVELS.join(', ')} or null`)
+  return level
 }
 
 function record(value: unknown, field?: string): Record<string, unknown> {

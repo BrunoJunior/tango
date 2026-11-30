@@ -37,9 +37,18 @@ describe('parseKanjiList', () => {
         onReadings: ['ゲン', 'ゴン'],
         kunReadings: [],
         strokeCount: 7,
+        jlpt: 'N4',
+        parts: ['言'],
         introductionRank: 1,
       },
     ])
+  })
+
+  it('accepts a kanji without JLPT level or parts', () => {
+    expect(parseKanjiList([{ ...VALID, jlpt: null, parts: [] }])[0]).toMatchObject({
+      jlpt: null,
+      parts: [],
+    })
   })
 
   it.each([null, {}, []])('rejects anything but a non-empty array (%j)', (data) => {
@@ -56,6 +65,9 @@ describe('parseKanjiList', () => {
     ['missing readings', { ...VALID, onReadings: undefined }, 'onReadings'],
     ['an empty reading', { ...VALID, kunReadings: [''] }, 'kunReadings'],
     ['a fractional stroke count', { ...VALID, strokeCount: 1.5 }, 'strokeCount'],
+    ['an unknown JLPT level', { ...VALID, jlpt: 'N6' }, 'jlpt'],
+    ['missing parts', { ...VALID, parts: undefined }, 'parts'],
+    ['an empty part', { ...VALID, parts: [''] }, 'parts'],
     ['a zero introduction rank', { ...VALID, introductionRank: 0 }, 'introductionRank'],
   ])('rejects %s and says where', (_, entry, field) => {
     const message = errorChain(() => parseKanjiList([VALID, entry]))
