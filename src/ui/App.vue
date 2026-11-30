@@ -21,13 +21,13 @@ const claim = ref<Claim | null>(null)
 const typedAnswer = ref('')
 const busy = ref(false)
 const error = ref<string | null>(null)
-/** Set when Commencer finds nothing due and the daily quota used up: no empty session starts. */
+/** Set when Commencer finds nothing due and no new item left today: no empty session starts. */
 const nothingToReview = ref(false)
 /** Outcome of the last export or import, on the home screen. */
 const fileStatus = ref<string | null>(null)
 const fileError = ref<string | null>(null)
 
-const current = computed(() => session.value?.kanji[index.value])
+const current = computed(() => session.value?.items[index.value])
 const screen = computed(() => {
   if (error.value !== null) return 'error'
   if (session.value === null) return 'home'
@@ -36,7 +36,7 @@ const screen = computed(() => {
 })
 
 // The new screen puts a button where the one just tapped was: without this pause, the second
-// tap of a double tap would answer the next kanji unseen (e.g. "Suivant" then "Je ne sais pas").
+// tap of a double tap would answer the next question unseen (e.g. "Suivant" then "Je ne sais pas").
 const SETTLE_MS = 350
 const settling = ref(false)
 let settleTimer: ReturnType<typeof setTimeout> | undefined
@@ -49,9 +49,9 @@ watch(screen, () => {
 async function start(): Promise<void> {
   fileStatus.value = null
   fileError.value = null
-  await run('Impossible de charger les kanji.', async () => {
+  await run('Impossible de charger les kanji et les mots.', async () => {
     const started = await startSession(new Date())
-    nothingToReview.value = started.kanji.length === 0
+    nothingToReview.value = started.items.length === 0
     if (nothingToReview.value) return
     session.value = started
     index.value = 0
@@ -174,7 +174,7 @@ function save(assessment: SelfAssessment): Promise<boolean> {
     await answerQuestion(
       {
         sessionId: session.value.id,
-        character: current.value.character,
+        cardKey: current.value.cardKey,
         assessment,
         typedAnswer: typedAnswer.value,
       },
@@ -212,8 +212,7 @@ function goHome(): void {
   <main :class="{ settling }">
     <template v-if="screen === 'home'">
       <p v-if="nothingToReview" class="message" role="status">
-        Rien à réviser : aucune révision due et le quota de nouveaux kanji du jour est atteint.
-        Reviens demain !
+        Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
       </p>
       <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
       <section class="files">
@@ -243,16 +242,16 @@ function goHome(): void {
     <template v-else-if="screen === 'question' && session && current">
       <QuestionScreen
         v-model:typed-answer="typedAnswer"
-        :kanji="current"
+        :item="current"
         :position="index + 1"
-        :total="session.kanji.length"
+        :total="session.items.length"
         :busy="busy"
         @claim="onClaim"
       />
     </template>
     <template v-else-if="screen === 'correction' && current && claim">
       <CorrectionScreen
-        :kanji="current"
+        :item="current"
         :claim="claim"
         :typed-answer="typedAnswer"
         :busy="busy"
@@ -381,6 +380,28 @@ input {
   text-align: center;
 }
 
+.word {
+  margin: 0;
+  font-size: clamp(2.5rem, 12vw, 4rem);
+  font-weight: 400;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.reading,
+.category {
+  margin: 0;
+  text-align: center;
+}
+
+.reading {
+  font-size: 1.5rem;
+}
+
+.category {
+  color: var(--muted);
+}
+
 .actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -396,6 +417,7 @@ input {
 .correction {
   display: grid;
   grid-template-columns: max-content 1fr;
+  align-items: baseline;
   gap: 0.5rem 1rem;
   margin: 0;
   font-size: 1.125rem;

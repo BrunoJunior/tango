@@ -1,3 +1,4 @@
+import type { FuriganaSegment } from '../domain/reference/furigana.ts'
 import type { Kanji } from '../domain/reference/kanji.ts'
 import type { Word } from '../domain/reference/word.ts'
 
@@ -13,15 +14,12 @@ export type QuizKanji = Pick<
   | 'introductionRank'
 >
 
-/** The word fields the legacy import checks a word against; only these are validated and kept. */
-export type WordForm = Pick<Word, 'rank' | 'kanjiForm' | 'reading'>
-
 export async function loadKanji(): Promise<readonly QuizKanji[]> {
   return parseKanjiList(await fetchReferenceData('kanji'))
 }
 
-export async function loadWordForms(): Promise<readonly WordForm[]> {
-  return parseWordForms(await fetchReferenceData('words'))
+export async function loadWords(): Promise<readonly Word[]> {
+  return parseWords(await fetchReferenceData('words'))
 }
 
 async function fetchReferenceData(name: 'kanji' | 'words'): Promise<unknown> {
@@ -36,8 +34,8 @@ export function parseKanjiList(data: unknown): readonly QuizKanji[] {
 }
 
 /** Validates the word reference data, like the kanji. */
-export function parseWordForms(data: unknown): readonly WordForm[] {
-  return parseList(data, 'word', parseWordForm)
+export function parseWords(data: unknown): readonly Word[] {
+  return parseList(data, 'word', parseWord)
 }
 
 function parseList<T>(data: unknown, name: string, parse: (entry: unknown) => T): readonly T[] {
@@ -53,19 +51,41 @@ function parseList<T>(data: unknown, name: string, parse: (entry: unknown) => T)
   })
 }
 
-function parseWordForm(entry: unknown): WordForm {
-  if (typeof entry !== 'object' || entry === null) throw new Error('expected an object')
-  const fields = entry as Record<string, unknown>
+function parseWord(entry: unknown): Word {
+  const fields = record(entry)
   return {
     rank: positiveInteger(fields.rank, 'rank'),
-    kanjiForm: fields.kanjiForm === null ? null : nonEmptyString(fields.kanjiForm, 'kanjiForm'),
+    kanjiForm: nullOr(fields.kanjiForm, 'kanjiForm', nonEmptyString),
     reading: nonEmptyString(fields.reading, 'reading'),
+    category: nonEmptyString(fields.category, 'category'),
+    translation: nonEmptyString(fields.translation, 'translation'),
+    example: nonEmptyString(fields.example, 'example'),
+    exampleTranslation: nonEmptyString(fields.exampleTranslation, 'exampleTranslation'),
+    remark: nullOr(fields.remark, 'remark', nonEmptyString),
+    kanaUsual: boolean(fields.kanaUsual, 'kanaUsual'),
+    homograph: boolean(fields.homograph, 'homograph'),
+    prerequisiteKanji: stringArray(fields.prerequisiteKanji, 'prerequisiteKanji', {
+      nonEmpty: false,
+    }),
+    furigana: nullOr(fields.furigana, 'furigana', furiganaSegments),
+    nonJoyo: boolean(fields.nonJoyo, 'nonJoyo'),
   }
 }
 
+function furiganaSegments(value: unknown, field: string): readonly FuriganaSegment[] {
+  if (!Array.isArray(value) || value.length === 0)
+    throw new Error(`${field}: expected a non-empty array`)
+  return value.map((item: unknown) => {
+    const segment = record(item, field)
+    const text = nonEmptyString(segment.text, `${field}.text`)
+    return segment.reading === undefined
+      ? { text }
+      : { text, reading: nonEmptyString(segment.reading, `${field}.reading`) }
+  })
+}
+
 function parseKanji(entry: unknown): QuizKanji {
-  if (typeof entry !== 'object' || entry === null) throw new Error('expected an object')
-  const fields = entry as Record<string, unknown>
+  const fields = record(entry)
   const meaningLanguage = fields.meaningLanguage
   if (meaningLanguage !== 'fr' && meaningLanguage !== 'en') {
     throw new Error('meaningLanguage: expected "fr" or "en"')
@@ -79,6 +99,26 @@ function parseKanji(entry: unknown): QuizKanji {
     strokeCount: positiveInteger(fields.strokeCount, 'strokeCount'),
     introductionRank: positiveInteger(fields.introductionRank, 'introductionRank'),
   }
+}
+
+function record(value: unknown, field?: string): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`${field === undefined ? '' : `${field}: `}expected an object`)
+  }
+  return value as Record<string, unknown>
+}
+
+function nullOr<T>(
+  value: unknown,
+  field: string,
+  parse: (value: unknown, field: string) => T,
+): T | null {
+  return value === null ? null : parse(value, field)
+}
+
+function boolean(value: unknown, field: string): boolean {
+  if (typeof value !== 'boolean') throw new Error(`${field}: expected a boolean`)
+  return value
 }
 
 function nonEmptyString(value: unknown, field: string): string {

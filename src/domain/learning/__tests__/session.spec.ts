@@ -3,6 +3,7 @@ import type { Card } from '../card.ts'
 import {
   composeSession,
   DAILY_NEW_KANJI_QUOTA,
+  DAILY_NEW_WORD_QUOTA,
   MAX_SESSION_QUESTIONS,
   shuffle,
 } from '../session.ts'
@@ -48,6 +49,32 @@ function kanjiCard(index: number, fields: Partial<Card> = {}): Card {
   return card(`kanji:${character(index)}:meaning`, fields)
 }
 
+function wordCard(rank: number, fields: Partial<Card> = {}): Card {
+  return card(`word:${rank}:jp_fr`, fields)
+}
+
+/** Words of ranks 1 to `count`, in CSV order; kana words unless prerequisite kanji are given. */
+function wordList(
+  count: number,
+  prerequisiteKanji: readonly string[] = [],
+): { rank: number; prerequisiteKanji: readonly string[] }[] {
+  return Array.from({ length: count }, (_, index) => ({ rank: index + 1, prerequisiteKanji }))
+}
+
+const WORDS = wordList(30)
+
+function kanjiKeys(from: number, to: number): string[] {
+  return CHARACTERS.slice(from, to).map((entry) => `kanji:${entry}:meaning`)
+}
+
+function wordKeys(from: number, to: number): string[] {
+  return Array.from({ length: to - from + 1 }, (_, index) => `word:${from + index}:jp_fr`)
+}
+
+function sessionKeys(...args: Parameters<typeof composeSession>): string[] {
+  return composeSession(...args).map((item) => item.cardKey)
+}
+
 /** A kanji card due at `due`, answered on an earlier day. */
 function dueCard(index: number, due: Date): Card {
   return kanjiCard(index, { due })
@@ -58,8 +85,15 @@ function firstAnsweredCard(index: number, answeredAt: Date): Card {
   return kanjiCard(index, { reps: 1, lastReview: answeredAt, due: new Date(2026, 11, 2, 20, 0) })
 }
 
-function sessionCharacters(...args: Parameters<typeof composeSession>): string[] {
-  return composeSession(...args).map((entry) => entry.character)
+/** Characters of a session composed without words. */
+function sessionCharacters(
+  kanji: Parameters<typeof composeSession>[0],
+  cards: readonly Card[],
+  now: Date,
+): string[] {
+  return composeSession(kanji, [], cards, now).map((item) =>
+    item.kind === 'kanji' ? item.kanji.character : item.cardKey,
+  )
 }
 
 describe('composeSession', () => {
@@ -164,7 +198,7 @@ describe('composeSession', () => {
       firstAnsweredCard(index, new Date(2026, 10, 29, 9, 0)),
     )
 
-    expect(composeSession(KANJI, answeredToday, NOW)).toEqual([])
+    expect(composeSession(KANJI, [], answeredToday, NOW)).toEqual([])
   })
 
   it('caps the session at 50 questions, the due reviews filling it first', () => {
@@ -195,6 +229,136 @@ describe('composeSession', () => {
     const kanji = kanjiList(CHARACTERS.slice(0, 3))
 
     expect(sessionCharacters(kanji, [kanjiCard(1)], NOW)).toEqual([character(0), character(2)])
+  })
+})
+
+describe('composeSession with words', () => {
+  it('adds 10 new words in CSV order after the 20 new kanji when nothing was answered yet', () => {
+    expect(DAILY_NEW_WORD_QUOTA).toBe(10)
+    expect(sessionKeys(KANJI, [...WORDS].reverse(), [], NOW)).toEqual([
+      ...kanjiKeys(0, 20),
+      ...wordKeys(1, 10),
+    ])
+  })
+
+  it('returns each word with its kind, card key and reference entry', () => {
+    const word = { rank: 1, prerequisiteKanji: [] }
+
+    expect(composeSession([], [word], [], NOW)).toEqual([
+      { kind: 'word', cardKey: 'word:1:jp_fr', word },
+    ])
+  })
+
+  it('takes the new words among the unlocked ones only', () => {
+    const words = [
+      { rank: 1, prerequisiteKanji: [character(0)] },
+      { rank: 2, prerequisiteKanji: [] },
+      { rank: 3, prerequisiteKanji: [character(1)] },
+    ]
+    const cards = [kanjiCard(0, { stability: 7 }), kanjiCard(1, { stability: 6 })]
+
+    expect(sessionKeys(KANJI, words, cards, NOW)).toEqual([...kanjiKeys(2, 22), ...wordKeys(1, 2)])
+  })
+
+  it('counts the word quota among the unlocked words, after the locked ones are skipped', () => {
+    const words = [...wordList(5, [character(79)]), ...wordList(20).slice(5)]
+
+    expect(sessionKeys(KANJI, words, [], NOW)).toEqual([...kanjiKeys(0, 20), ...wordKeys(6, 15)])
+  })
+
+  it('never unlocks a word with a kanji that is new in the same session', () => {
+    const words = [{ rank: 1, prerequisiteKanji: [character(0)] }]
+
+    expect(sessionKeys(KANJI, words, [], NOW)).toEqual(kanjiKeys(0, 20))
+  })
+
+  it('reviews a due word even when one of its kanji is no longer known', () => {
+    const words = [{ rank: 1, prerequisiteKanji: [character(0)] }]
+    const cards = [wordCard(1, { due: YESTERDAY }), kanjiCard(0, { lastRating: 'Again' })]
+
+    expect(sessionKeys(KANJI, words, cards, NOW)[0]).toBe('word:1:jp_fr')
+  })
+
+  it('sorts the due kanji and words together, the most overdue first', () => {
+    const cards = [
+      wordCard(2, { due: new Date(2026, 10, 27, 9, 0) }),
+      kanjiCard(5, { due: new Date(2026, 10, 28, 9, 0) }),
+      wordCard(1, { due: new Date(2026, 10, 28, 9, 0) }),
+      kanjiCard(6, { due: new Date(2026, 10, 26, 9, 0) }),
+    ]
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW).slice(0, 4)).toEqual([
+      ...kanjiKeys(6, 7),
+      'word:2:jp_fr',
+      ...kanjiKeys(5, 6),
+      'word:1:jp_fr',
+    ])
+  })
+
+  it('keeps the due kanji before the due words on a tie when more than 50 are due', () => {
+    const cards = [
+      ...Array.from({ length: 30 }, (_, index) => wordCard(index + 1, { due: YESTERDAY })),
+      ...Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY)),
+    ]
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(0, 30), ...wordKeys(1, 20)])
+  })
+
+  it('deducts the words first answered today from the word quota only', () => {
+    const today = new Date(2026, 10, 29, 9, 0)
+    const cards = [1, 2, 3].map((rank) =>
+      wordCard(rank, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
+    )
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(0, 20), ...wordKeys(4, 10)])
+  })
+
+  it('does not deduct the kanji first answered today from the word quota', () => {
+    const today = new Date(2026, 10, 29, 9, 0)
+    const cards = [0, 1].map((index) =>
+      kanjiCard(index, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
+    )
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(2, 20), ...wordKeys(1, 10)])
+  })
+
+  it('leaves the fr_jp cards out of the session and of the word quota', () => {
+    const cards = [card('word:1:fr_jp', { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) })]
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(0, 20), ...wordKeys(1, 10)])
+  })
+
+  it('shares the room left between new kanji and new words in proportion to what each offers', () => {
+    const due = Array.from({ length: 35 }, (_, index) => dueCard(index, YESTERDAY))
+
+    // 15 places for 20 new kanji and 10 new words: 10 kanji and 5 words.
+    expect(sessionKeys(KANJI, WORDS, due, NOW)).toEqual([
+      ...kanjiKeys(0, 35),
+      ...kanjiKeys(35, 45),
+      ...wordKeys(1, 5),
+    ])
+  })
+
+  it('rounds the share of the new kanji to the nearest', () => {
+    const due = (count: number) =>
+      Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
+
+    // 7 places: 4.67 kanji give 5 kanji and 2 words; 5 places: 3.33 kanji give 3 and 2 words.
+    expect(sessionKeys(KANJI, WORDS, due(43), NOW).slice(43)).toEqual([
+      ...kanjiKeys(43, 48),
+      ...wordKeys(1, 2),
+    ])
+    expect(sessionKeys(KANJI, WORDS, due(45), NOW).slice(45)).toEqual([
+      ...kanjiKeys(45, 48),
+      ...wordKeys(1, 2),
+    ])
+  })
+
+  it('leaves the whole room to the new kanji when no word is available', () => {
+    const due = Array.from({ length: 35 }, (_, index) => dueCard(index, YESTERDAY))
+    const lockedWords = wordList(10, [character(79)])
+
+    expect(sessionKeys(KANJI, lockedWords, due, NOW)).toEqual(kanjiKeys(0, 50))
   })
 })
 

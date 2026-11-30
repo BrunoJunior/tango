@@ -30,107 +30,112 @@ function storedRecords<T>(page: Page, storeName: 'cards' | 'reviews'): Promise<T
   )
 }
 
+const CARD_KEY = /^(?:kanji:.:meaning|word:\d+:jp_fr)$/u
+
+/** Waits for the question at `position` of a fresh session: 20 new kanji and 10 new words. */
+async function expectQuestion(page: Page, position: number, total = 30): Promise<void> {
+  await expect(page.getByText(`${position} / ${total}`)).toBeVisible()
+}
+
 test('each answer is saved with its path, rating and typed answer', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
 
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const first = await kanji.textContent()
-
+  await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await expect(page.getByText('Traits')).toBeVisible()
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  await expect(kanji).not.toHaveText(first ?? '')
-  const second = await kanji.textContent()
-  await page.getByRole('textbox', { name: 'Sens (facultatif)' }).fill('dire')
+  await expectQuestion(page, 2)
+  await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('dire')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(page.getByText('Ta réponse')).toBeVisible()
   await page.getByRole('button', { name: "J'avais juste" }).click()
 
-  await expect(kanji).not.toHaveText(second ?? '')
-  const third = await kanji.textContent()
+  await expectQuestion(page, 3)
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: "J'avais faux" }).click()
 
-  await expect(kanji).not.toHaveText(third ?? '')
+  await expectQuestion(page, 4)
 
   const reviews = await storedRecords<StoredReview>(page, 'reviews')
   expect(reviews).toEqual([
-    expect.objectContaining({ cardKey: `kanji:${first}:meaning`, path: '?', rating: 'Again' }),
     expect.objectContaining({
-      cardKey: `kanji:${second}:meaning`,
+      cardKey: expect.stringMatching(CARD_KEY),
+      path: '?',
+      rating: 'Again',
+    }),
+    expect.objectContaining({
+      cardKey: expect.stringMatching(CARD_KEY),
       path: 'L+',
       rating: 'Good',
       typedAnswer: 'dire',
     }),
-    expect.objectContaining({ cardKey: `kanji:${third}:meaning`, path: 'L-', rating: 'Again' }),
+    expect.objectContaining({
+      cardKey: expect.stringMatching(CARD_KEY),
+      path: 'L-',
+      rating: 'Again',
+    }),
   ])
   expect(reviews[0]).not.toHaveProperty('typedAnswer')
+  expect(new Set(reviews.map((review) => review.cardKey)).size).toBe(3)
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
 })
 
-test('an answered kanji gets a card due on a later study day', async ({ page }) => {
+test('an answered question gets a card due on a later study day', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
 
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const answered = await kanji.textContent()
+  await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: "J'avais juste" }).click()
-  await expect(kanji).not.toHaveText(answered ?? '')
+  await expectQuestion(page, 2)
 
   const cards = await storedRecords<StoredCard>(page, 'cards')
-  expect(cards).toEqual([expect.objectContaining({ cardKey: `kanji:${answered}:meaning` })])
+  expect(cards).toEqual([expect.objectContaining({ cardKey: expect.stringMatching(CARD_KEY) })])
   const today = studyDay(new Date())
   expect(cards.map((card) => studyDay(card.due) > today)).toEqual([true])
 })
 
-test('new kanji answered today are deducted from the daily quota', async ({ page }) => {
+test('new items answered today are deducted from the daily quotas', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
-  await expect(page.getByText('1 / 20')).toBeVisible()
 
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const first = await kanji.textContent()
+  await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(kanji).not.toHaveText(first ?? '')
+  await expectQuestion(page, 2)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await expect(page.getByText('Traits')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
 
-  // Reloading must not hand out a fresh quota: 2 of the 20 new kanji of the day are used.
+  // Reloading must not hand out fresh quotas: 2 of the 30 new items of the day are used.
   await page.reload()
   await page.getByRole('button', { name: 'Commencer' }).click()
-  await expect(page.getByText('1 / 18')).toBeVisible()
+  await expectQuestion(page, 1, 28)
 })
 
-test('a failed kanji comes back as a due review on the next study day', async ({ page }) => {
+test('a failed question comes back as a due review on the next study day', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 10, 0) })
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await expect(page.getByText('Traits')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
 
   await page.clock.setSystemTime(new Date(2026, 10, 30, 10, 0))
   await page.reload()
   await page.getByRole('button', { name: 'Commencer' }).click()
-  // A fresh daily quota of 20 new kanji, plus the failed one, due again.
-  await expect(page.getByText('1 / 21')).toBeVisible()
+  // Fresh daily quotas of 20 new kanji and 10 new words, plus the failed item, due again.
+  await expectQuestion(page, 1, 31)
 })
 
-test('once the daily quota is used up and nothing is due, no empty session starts', async ({
+test('once the daily quotas are used up and nothing is due, no empty session starts', async ({
   page,
 }) => {
-  // 20 answers, each waiting out the 350 ms tap guard (D43): close to the 30 s default timeout.
+  // 30 answers, each waiting out the 350 ms tap guard (D43): close to the 30 s default timeout.
   test.slow()
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
-  for (let position = 1; position <= 20; position++) {
-    await expect(page.getByText(`${position} / 20`)).toBeVisible()
+  for (let position = 1; position <= 30; position++) {
+    await expectQuestion(page, position)
     await page.getByRole('button', { name: 'Je ne sais pas' }).click()
     await page.getByRole('button', { name: 'Suivant' }).click()
   }

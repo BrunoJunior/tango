@@ -23,57 +23,108 @@ function storedCardKeys(page: Page): Promise<string[]> {
   )
 }
 
+function storedWordCard(page: Page): Promise<unknown> {
+  return page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const request = open.result.transaction('cards').objectStore('cards').get('word:25:jp_fr')
+          request.onerror = () => reject(request.error)
+          request.onsuccess = () => resolve(request.result)
+        }
+      }),
+  )
+}
+
 function legacyFileInput(page: Page) {
   return page.getByLabel('Importer l’ancien suivi')
 }
 
-/** Answers one kanji of a fresh session, then reloads the home screen: the database is not empty. */
-async function answerOneKanji(page: Page): Promise<string> {
+/**
+ * Answers the first question of a fresh session, then reloads the home screen: the database is not
+ * empty. Returns the key of the card created, a kanji or a word one.
+ */
+async function answerOneQuestion(page: Page): Promise<string> {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
-  const kanji = page.getByRole('heading', { level: 2 })
-  await expect(kanji).toHaveText(/^.$/u)
-  const answered = (await kanji.textContent()) ?? ''
+  await expect(page.getByText(/^1 \/ \d+$/u)).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(kanji).not.toHaveText(answered)
+  await expect(page.getByText(/^2 \/ \d+$/u)).toBeVisible()
   await page.reload()
-  return answered
+  const [answered] = await storedCardKeys(page)
+  return String(answered)
 }
+
+/** Answers "Je ne sais pas" until the question shows `shown`, then stops on it. */
+async function skipUntil(page: Page, shown: string, total: number): Promise<void> {
+  const question = page.getByRole('heading', { level: 2 })
+  for (let position = 1; position <= total; position++) {
+    await expect(page.getByText(`${position} / ${total}`)).toBeVisible()
+    if ((await question.textContent()) === shown) return
+    await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+    await page.getByRole('button', { name: 'Suivant' }).click()
+  }
+  throw new Error(`${shown} was never asked`)
+}
+
+/** Imports the fixture on December 1, then starts a session. */
+async function startAfterImport(page: Page): Promise<void> {
+  // Replayed on 2026-11-28 at the latest: 人 (failed), 日 (one success), する (one success) and
+  // 言う (Hard) are due by December 1, 言 (two successes) is not.
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // Each draw keeps its position: the session stays in priority order (D50), the 4 due items first.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await legacyFileInput(page).setInputFiles(FIXTURE)
+  await expect(page.getByRole('status')).toHaveText(IMPORTED)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+}
+
+// The 2 due kanji, the 2 due words, and fresh daily quotas of 20 new kanji and 10 new words.
+const SESSION_SIZE = 34
 
 test('the next session offers the due imported kanji, with their notes, and skips the others', async ({
   page,
 }) => {
-  // Up to 22 answers, each waiting out the 350 ms tap guard (D43), before 人 shows up.
-  test.slow()
-  // Replayed on 2026-11-28 at the latest: 人 (failed) and 日 (one success) are due by December 1,
-  // 言 (two successes) is not.
-  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
-  await page.goto('/')
-  await legacyFileInput(page).setInputFiles(FIXTURE)
-  await expect(page.getByRole('status')).toHaveText(IMPORTED)
+  await startAfterImport(page)
 
-  await page.getByRole('button', { name: 'Commencer' }).click()
-  // The 2 due kanji and a fresh daily quota of 20 new ones: 言 is neither due nor new.
-  await expect(page.getByText('1 / 22')).toBeVisible()
-
-  const kanji = page.getByRole('heading', { level: 2 })
-  for (let position = 1; position <= 22; position++) {
-    await expect(page.getByText(`${position} / 22`)).toBeVisible()
-    const shown = await kanji.textContent()
-    await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-    if (shown === '人') break
-    await page.getByRole('button', { name: 'Suivant' }).click()
-  }
-  await expect(kanji).toHaveText('人')
+  await skipUntil(page, '人', SESSION_SIZE)
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByText('confondu avec 入')).toBeVisible()
   await expect(page.getByText('Historique : 5:L- sens 5:Q+')).toBeVisible()
+})
+
+test('a due imported word is asked without furigana, then corrected in full', async ({ page }) => {
+  await startAfterImport(page)
+
+  await skipUntil(page, '言う', SESSION_SIZE)
+  await expect(page.getByText('verbe (godan)')).toBeVisible()
+  await expect(page.locator('h2 rt')).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Traduction (facultatif)' }).fill('dire')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+
+  await expect(page.locator('h2 rt')).toHaveText('い')
+  const correction = page.locator('dl')
+  await expect(correction).toContainText('verbe (godan)')
+  await expect(correction).toContainText('いう')
+  await expect(correction).toContainText('dire ; s’appeler')
+  await expect(correction).toContainText('この動物は日本語で何と言いますか。')
+  await expect(correction).toContainText('Comment dit-on cet animal en japonais ?')
+  await expect(page.getByText('synthetic word note')).toBeVisible()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+
+  await expect.poll(() => storedWordCard(page)).toMatchObject({ reps: 2, lastRating: 'Good' })
 })
 
 test('an import over existing data asks first, and changes nothing when declined', async ({
   page,
 }) => {
-  const answered = await answerOneKanji(page)
+  const answered = await answerOneQuestion(page)
 
   const questions: string[] = []
   page.once('dialog', (dialog) => {
@@ -85,7 +136,7 @@ test('an import over existing data asks first, and changes nothing when declined
     .poll(() => questions)
     .toEqual(['Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'])
   await expect(page.getByRole('status')).toBeHidden()
-  expect(await storedCardKeys(page)).toEqual([`kanji:${answered}:meaning`])
+  expect(await storedCardKeys(page)).toEqual([answered])
 
   page.once('dialog', (dialog) => void dialog.accept())
   await legacyFileInput(page).setInputFiles(FIXTURE)
@@ -104,7 +155,7 @@ test('an import over existing data asks first, and changes nothing when declined
 test('an invalid file is rejected with its reason, before any question, and writes nothing', async ({
   page,
 }) => {
-  const answered = await answerOneKanji(page)
+  const answered = await answerOneQuestion(page)
   const questions: string[] = []
   page.on('dialog', (dialog) => {
     questions.push(dialog.message())
@@ -123,5 +174,5 @@ test('an invalid file is rejected with its reason, before any question, and writ
   )
   // The file is checked in full before the D45 question (D55).
   expect(questions).toEqual([])
-  expect(await storedCardKeys(page)).toEqual([`kanji:${answered}:meaning`])
+  expect(await storedCardKeys(page)).toEqual([answered])
 })

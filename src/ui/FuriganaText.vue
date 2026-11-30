@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { FuriganaSegment } from '../domain/reference/furigana.ts'
+import type { FuriganaSegment } from '../application/session.ts'
 
 defineProps<{ segments: readonly FuriganaSegment[] }>()
 </script>
