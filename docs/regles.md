@@ -261,7 +261,7 @@ Validé :
 
 ## 15. Sauvegarde (V1, validé)
 
-- L'écran Sauvegarde (icône disquette de l'en-tête, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision. Pendant une de ces opérations, on ne quitte pas l'écran : le message de résultat reste visible (D86).
+- L'écran Sauvegarde (icône disquette de l'en-tête, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision. Pendant une de ces opérations, on ne quitte pas l'écran : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
 - « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).

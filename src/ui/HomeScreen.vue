@@ -30,7 +30,7 @@ async function refreshResumable(): Promise<void> {
     resumable.value = null
   }
 }
-// Home shows again each time it is routed to: after a session, an import or another screen.
+// Home shows again each time it is routed to: after a session or another screen.
 void refreshResumable()
 
 async function start(): Promise<void> {
@@ -56,6 +56,9 @@ async function resume(): Promise<void> {
 
 /** A push: Android back on the session comes back here (D82). */
 function openSession(shown: Session, position: number): void {
+  // Home left while the session loaded: opening it there would put it behind that screen in the
+  // history (D82). It is stored, so home offers to resume it (D79).
+  if (router.currentRoute.value.name !== 'home') return
   showSession(shown, position)
   void router.push({ name: 'session' })
 }
