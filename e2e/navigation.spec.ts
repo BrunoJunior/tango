@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 // page.goBack() stands in for the Android back button: both pop the browser history.
 
@@ -33,4 +33,79 @@ test('back during a session returns home, which offers to resume it', async ({ p
   // No session entry left behind home: back from home leaves the app.
   await page.goBack()
   expect(page.url()).toBe('about:blank')
+})
+
+test.describe('while reference data loads', () => {
+  // Reference data from the network, not the precache: the test holds it to keep the app busy.
+  test.use({ serviceWorkers: 'block' })
+
+  function storedSessionCount(page: Page): Promise<number> {
+    return page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const open = indexedDB.open('tango')
+          open.onerror = () => reject(open.error)
+          open.onsuccess = () => {
+            if (!open.result.objectStoreNames.contains('sessions')) {
+              resolve(0)
+              return
+            }
+            const request = open.result.transaction('sessions').objectStore('sessions').count()
+            request.onerror = () => reject(request.error)
+            request.onsuccess = () => resolve(request.result)
+          }
+        }),
+    )
+  }
+
+  /** Holds `words.json` until the returned function is called. */
+  async function holdWords(page: Page): Promise<() => void> {
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/data/words.json', async (route) => {
+      await held
+      await route.continue()
+    })
+    return release
+  }
+
+  test('the backup screen cannot be left during an import, so its outcome is never lost (D86)', async ({
+    page,
+  }) => {
+    const release = await holdWords(page)
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    await page
+      .getByLabel('Importer l’ancien suivi')
+      .setInputFiles('e2e/fixtures/legacy-progress.json')
+    await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
+
+    await page.getByRole('link', { name: 'Paramètres' }).click()
+    await page.goBack()
+    release()
+
+    await expect(page.getByRole('status')).toHaveText('Import réussi : 3 kanji, 2 mots et 3 notes.')
+    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    expect(new URL(page.url()).hash).toBe('#/backup')
+  })
+
+  test('a session started then left for another screen does not open there (D82)', async ({
+    page,
+  }) => {
+    const release = await holdWords(page)
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Commencer' }).click()
+    await expect(page.getByRole('button', { name: 'Commencer' })).toBeDisabled()
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    release()
+
+    await expect.poll(() => storedSessionCount(page)).toBe(1)
+    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    await expect(page.getByText('1 / 30', { exact: true })).toBeHidden()
+    // Stored at its start (D75): home offers to resume it, and back from home still leaves.
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'Reprendre la session (1 / 30)' })).toBeVisible()
+    await page.goBack()
+    expect(page.url()).toBe('about:blank')
+  })
 })

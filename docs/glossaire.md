@@ -54,4 +54,4 @@
 | Ancien suivi | `LegacyProgress` | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) |
 | Ancien quiz | `LegacyQuiz` | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5`. Sa date est fixée par `legacyQuizDate()` |
 | Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions. Les données de référence n'en font pas partie (D20) |
-| Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'accueil (`regles.md` §15, D56) |
+| Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'écran Sauvegarde (`regles.md` §15, D56, D85) |

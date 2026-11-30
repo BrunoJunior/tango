@@ -42,6 +42,11 @@ function legacyFileInput(page: Page) {
   return page.getByLabel('Importer l’ancien suivi')
 }
 
+async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+}
+
 /**
  * Answers the first question of a fresh session, then reloads the home screen: the database is not
  * empty. Returns the key of the card created, a kanji or a word one.
@@ -70,7 +75,7 @@ async function skipUntil(page: Page, shown: string, total: number): Promise<void
   throw new Error(`${shown} was never asked`)
 }
 
-/** Imports the fixture on December 1, then starts a session. */
+/** Imports the fixture on December 1, then starts a session from home. */
 async function startAfterImport(page: Page): Promise<void> {
   // Replayed on 2026-11-28 at the latest: 人 (failed), 日 (one success), する (one success) and
   // 言う (Hard) are due by December 1, 言 (two successes) is not.
@@ -80,8 +85,10 @@ async function startAfterImport(page: Page): Promise<void> {
     Math.random = () => 0.999
   })
   await page.goto('/')
+  await openBackupScreen(page)
   await legacyFileInput(page).setInputFiles(FIXTURE)
   await expect(page.getByRole('status')).toHaveText(IMPORTED)
+  await page.goBack()
   await page.getByRole('button', { name: 'Commencer' }).click()
 }
 
@@ -125,6 +132,7 @@ test('an import over existing data asks first, and changes nothing when declined
   page,
 }) => {
   const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
 
   const questions: string[] = []
   page.once('dialog', (dialog) => {
@@ -156,6 +164,7 @@ test('an invalid file is rejected with its reason, before any question, and writ
   page,
 }) => {
   const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
   const questions: string[] = []
   page.on('dialog', (dialog) => {
     questions.push(dialog.message())

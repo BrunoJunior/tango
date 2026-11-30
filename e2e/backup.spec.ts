@@ -50,6 +50,11 @@ function backupFileInput(page: Page) {
   return page.getByLabel('Restaurer une sauvegarde')
 }
 
+async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+}
+
 /**
  * Answers the first question of a fresh session, then reloads the home screen: the database is not
  * empty. Returns the key of the card created, a kanji or a word one.
@@ -98,6 +103,9 @@ test('a backup restores the answered card and its review, every date a Date', as
     },
   ])
 
+  // Home keeps only what starts a review: export and imports live on the backup screen.
+  await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeHidden()
+  await openBackupScreen(page)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
@@ -117,6 +125,7 @@ test('a backup restores the answered card and its review, every date a Date', as
     void dialog.accept()
   })
   await freshPage.goto('/')
+  await openBackupScreen(freshPage)
   await backupFileInput(freshPage).setInputFiles(backupPath)
 
   await expect(freshPage.getByRole('status')).toHaveText(
@@ -135,6 +144,7 @@ test('a restore over existing data asks first, and changes nothing when declined
   page,
 }) => {
   const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
 
   const questions: string[] = []
   page.once('dialog', (dialog) => {
@@ -173,6 +183,7 @@ test('an invalid backup is rejected with its reason, before any question, and wr
   page,
 }) => {
   const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
   const questions: string[] = []
   page.on('dialog', (dialog) => {
     questions.push(dialog.message())
