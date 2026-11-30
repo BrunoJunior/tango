@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../card.ts'
 import { kanjiMeaningCardKey, wordJpFrCardKey } from '../card-key.ts'
-import { completionPercent, jlptCompletion } from '../completion.ts'
+import { completionPercentText, jlptCompletion } from '../completion.ts'
 import type { Rating } from '../review.ts'
 
 function card(cardKey: string, stability: number, lastRating: Rating = 'Good'): Card {
@@ -71,15 +71,23 @@ describe('jlptCompletion', () => {
   })
 })
 
-describe('completionPercent', () => {
+// Non-breaking spaces: « < 1 % » never wraps.
+describe('completionPercentText', () => {
   it('rounds down, so that 100 % means every kanji is completed', () => {
-    expect(completionPercent(2, 79)).toBe(2)
-    expect(completionPercent(78, 79)).toBe(98)
-    expect(completionPercent(985, 985)).toBe(100)
-    expect(completionPercent(984, 985)).toBe(99)
+    expect(completionPercentText(2, 79)).toBe('2\u00a0%')
+    expect(completionPercentText(78, 79)).toBe('98\u00a0%')
+    expect(completionPercentText(985, 985)).toBe('100\u00a0%')
+    expect(completionPercentText(984, 985)).toBe('99\u00a0%')
   })
 
-  it('gives 0 for an empty level', () => {
-    expect(completionPercent(0, 0)).toBe(0)
+  it('shows « < 1 % » when some kanji are completed but less than 1 %', () => {
+    expect(completionPercentText(3, 367)).toBe('<\u00a01\u00a0%')
+    expect(completionPercentText(9, 985)).toBe('<\u00a01\u00a0%')
+    expect(completionPercentText(10, 985)).toBe('1\u00a0%')
+  })
+
+  it('shows 0 % when no kanji is completed, or the level is empty', () => {
+    expect(completionPercentText(0, 79)).toBe('0\u00a0%')
+    expect(completionPercentText(0, 0)).toBe('0\u00a0%')
   })
 })

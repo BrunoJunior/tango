@@ -28,7 +28,11 @@ export function jlptCompletion(
   })
 }
 
-/** Rounded down: 100 % only once every kanji is completed (D95). */
-export function completionPercent(completed: number, total: number): number {
-  return total === 0 ? 0 : Math.floor((completed * 100) / total)
+/**
+ * Share of completed kanji, rounded down: 100 % only once every kanji is completed, and « < 1 % »
+ * rather than 0 % once one is (D95).
+ */
+export function completionPercentText(completed: number, total: number): string {
+  const percent = total === 0 ? 0 : Math.floor((completed * 100) / total)
+  return percent === 0 && completed > 0 ? '<\u00a01\u00a0%' : `${percent}\u00a0%`
 }

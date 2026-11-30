@@ -1,4 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+
+/** Kanji per JLPT level (`null`: without a level), from the reference data the app loads. */
+const kanji = JSON.parse(readFileSync('public/data/kanji.json', 'utf8')) as {
+  jlpt: string | null
+}[]
+function total(level: string | null): number {
+  return kanji.filter((entry) => entry.jlpt === level).length
+}
 
 /** A meaning card of a kanji, or a word card; a one-day interval means its last rating was Again. */
 function card(cardKey: string, stability: number, scheduledDays = 6) {
@@ -16,7 +25,6 @@ function card(cardKey: string, stability: number, scheduledDays = 6) {
   }
 }
 
-// N5 has 79 kanji, N4 166, kanji without a level 172 in the reference data.
 const BACKUP = {
   version: 1,
   exportedAt: '2026-11-29T20:00:00.000Z',
@@ -49,16 +57,17 @@ test('the stats screen shows the JLPT completion of the kanji, back leads home',
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 3 })).toBeVisible()
   const rows = page.getByRole('listitem')
   await expect(rows).toHaveText([
-    /^N5\s*2 \/ 79 \(2\s%\)$/,
-    /^N4\s*0 \/ 166 \(0\s%\)$/,
-    /^N3\s*0 \/ 367 \(0\s%\)$/,
-    /^N2\s*0 \/ 367 \(0\s%\)$/,
-    /^N1\s*0 \/ 985 \(0\s%\)$/,
-    /^Hors JLPT\s*1 \/ 172 \(0\s%\)$/,
+    new RegExp(`^N5\\s*2 / ${total('N5')} \\(`),
+    new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
+    new RegExp(`^N3\\s*0 / ${total('N3')} \\(`),
+    new RegExp(`^N2\\s*0 / ${total('N2')} \\(`),
+    new RegExp(`^N1\\s*0 / ${total('N1')} \\(`),
+    // Over 100 kanji without a level: one completed is under 1 %.
+    new RegExp(`^Hors JLPT\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
   ])
   const n5 = page.getByRole('progressbar', { name: 'N5' })
   await expect(n5).toHaveAttribute('value', '2')
-  await expect(n5).toHaveAttribute('max', '79')
+  await expect(n5).toHaveAttribute('max', String(total('N5')))
 
   // Opened from another header screen, it replaced it: back leads home (D82).
   await page.goBack()

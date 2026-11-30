@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
-  completionPercent,
+  completionPercentText,
   loadJlptCompletion,
   type LevelCompletion,
 } from '../application/stats.ts'
@@ -17,7 +17,7 @@ const rows = computed(() =>
     name: level ?? 'Hors JLPT',
     completed,
     total,
-    share: `${completed} / ${total} (${completionPercent(completed, total)} %)`,
+    share: `${completed} / ${total} (${completionPercentText(completed, total)})`,
   })),
 )
 
