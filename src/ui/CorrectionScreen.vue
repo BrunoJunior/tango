@@ -16,8 +16,8 @@ const emit = defineEmits<{ checked: [wasRight: boolean]; next: [] }>()
 const typed = computed(() => props.typedAnswer.trim())
 const choseRight = computed(() => props.chosen === props.item.multipleChoice.answer)
 
-function readings(list: readonly string[]): string {
-  return list.length === 0 ? '—' : list.map(formatReading).join('、')
+function readings(list: readonly string[]): readonly string[] {
+  return list.length === 0 ? ['—'] : list.map(formatReading)
 }
 </script>
 
@@ -31,14 +31,24 @@ function readings(list: readonly string[]): string {
       <dt>Sens</dt>
       <dd>{{ item.kanji.meanings.join(', ') }}</dd>
       <dt>On</dt>
-      <dd lang="ja">{{ readings(item.kanji.onReadings) }}</dd>
+      <dd lang="ja">
+        <template v-for="(reading, position) in readings(item.kanji.onReadings)" :key="position">
+          <template v-if="position > 0">、</template>
+          <span class="kanji-reading">{{ reading }}</span>
+        </template>
+      </dd>
       <dt>Kun</dt>
-      <dd lang="ja">{{ readings(item.kanji.kunReadings) }}</dd>
+      <dd lang="ja">
+        <template v-for="(reading, position) in readings(item.kanji.kunReadings)" :key="position">
+          <template v-if="position > 0">、</template>
+          <span class="kanji-reading">{{ reading }}</span>
+        </template>
+      </dd>
       <dt>Traits</dt>
       <dd>{{ item.kanji.strokeCount }}</dd>
       <template v-if="item.seenWords.length > 0">
         <dt>Mots vus</dt>
-        <dd class="seen-words">
+        <dd class="seen-words" lang="ja">
           <template v-for="(word, position) in item.seenWords" :key="word.rank">
             <template v-if="position > 0">、</template>
             <FuriganaText v-if="word.furigana" :segments="word.furigana" />
