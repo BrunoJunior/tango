@@ -4,16 +4,16 @@
 
 ## 1. Pile technique (validé)
 
-| Élément                               | Choix                                                                             |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| Langage                               | TypeScript                                                                        |
-| Interface                             | Vue 3                                                                             |
-| Build                                 | Vite                                                                              |
-| PWA (service worker, manifeste)       | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
-| Base locale                           | IndexedDB via Dexie                                                               |
-| Répétition espacée                    | `ts-fsrs` 5 (modèle FSRS-6, D47)                                                  |
-| Hébergement                           | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique                     |
-| Langue du code et de sa documentation | Anglais                                                                           |
+| Élément | Choix |
+| --- | --- |
+| Langage | TypeScript |
+| Interface | Vue 3 |
+| Build | Vite |
+| PWA (service worker, manifeste) | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
+| Base locale | IndexedDB via Dexie |
+| Répétition espacée | `ts-fsrs` 5 (modèle FSRS-6, D47) |
+| Hébergement | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique |
+| Langue du code et de sa documentation | Anglais |
 
 ## 2. Données de référence (validé)
 
@@ -30,13 +30,13 @@ Fichiers JSON statiques, générés à partir des fichiers sources par un script
 
 Base IndexedDB (Dexie). Tables :
 
-| Table      | Contenu                                                                                                                                                                                                           |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cards`    | Une carte FSRS par élément et par facette, clé `cardKey` (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp` ; 25 = rang figé du mot dans le CSV, D30) : état FSRS, date de prochaine révision, nombre d'oublis |
-| `reviews`  | Chaque réponse : `cardKey`, `sessionId`, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie                                                                                                    |
-| `sessions` | Date de début et de fin, type (normale ou plus ratés), note sur 20                                                                                                                                                |
-| `notes`    | Notes d'erreurs par carte (importées de l'existant)                                                                                                                                                               |
-| `settings` | Quotas du jour, taille maximale de session (50 par défaut), rétention cible                                                                                                                                       |
+| Table | Contenu |
+| --- | --- |
+| `cards` | Une carte FSRS par élément et par facette, clé `cardKey` (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp` ; 25 = rang figé du mot dans le CSV, D30) : état FSRS, date de prochaine révision, nombre d'oublis |
+| `reviews` | Chaque réponse : `cardKey`, `sessionId`, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie |
+| `sessions` | Date de début et de fin, type (normale ou plus ratés), note sur 20 |
+| `notes` | Notes d'erreurs par carte (importées de l'existant) |
+| `settings` | Quotas du jour, taille maximale de session (50 par défaut), rétention cible |
 
 Export / import : un fichier JSON contenant les tables utilisateur existantes (`cards`, `reviews`, `notes`), voir « Sauvegarde » plus bas.
 
@@ -46,40 +46,40 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 4, tabl
 
 `cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/learning/card.ts` (D48).
 
-| Champ           | Contenu                                                                                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cardKey`       | Clé de la carte                                                                                                                                                                         |
-| `state`         | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning`                                                                                                                   |
-| `due`           | Date et heure de la prochaine révision, indexée : date de la réponse plus `scheduledDays` jours calendaires, à la même heure locale (pas de décalage d'une heure au changement d'heure) |
-| `stability`     | Stabilité FSRS (en jours)                                                                                                                                                               |
-| `difficulty`    | Difficulté FSRS                                                                                                                                                                         |
-| `scheduledDays` | Intervalle programmé à la dernière révision (en jours)                                                                                                                                  |
-| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27)                                                                                                                       |
-| `reps`          | Nombre de révisions                                                                                                                                                                     |
-| `lapses`        | Nombre d'oublis                                                                                                                                                                         |
-| `lastReview`    | Date et heure de la dernière révision                                                                                                                                                   |
-| `lastRating`    | Note FSRS de la dernière révision (`Again`, `Hard` ou `Good`), posée par `reviewCard` ; donne le statut `seen` (D58)                                                                    |
+| Champ | Contenu |
+| --- | --- |
+| `cardKey` | Clé de la carte |
+| `state` | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning` |
+| `due` | Date et heure de la prochaine révision, indexée : date de la réponse plus `scheduledDays` jours calendaires, à la même heure locale (pas de décalage d'une heure au changement d'heure) |
+| `stability` | Stabilité FSRS (en jours) |
+| `difficulty` | Difficulté FSRS |
+| `scheduledDays` | Intervalle programmé à la dernière révision (en jours) |
+| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27) |
+| `reps` | Nombre de révisions |
+| `lapses` | Nombre d'oublis |
+| `lastReview` | Date et heure de la dernière révision |
+| `lastRating` | Note FSRS de la dernière révision (`Again`, `Hard` ou `Good`), posée par `reviewCard` ; donne le statut `seen` (D58) |
 
 `reviews` :
 
-| Champ         | Contenu                                                                             |
-| ------------- | ----------------------------------------------------------------------------------- |
-| `id`          | Clé auto-incrémentée                                                                |
-| `cardKey`     | Clé de la carte                                                                     |
-| `sessionId`   | Identifiant de la session                                                           |
-| `answeredAt`  | Date et heure de la réponse                                                         |
-| `studyDay`    | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) |
-| `path`        | Chemin de réponse : `L+`, `L-`, `Q+`, `Q-` ou `?`                                   |
-| `rating`      | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good`            |
-| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                        |
+| Champ | Contenu |
+| --- | --- |
+| `id` | Clé auto-incrémentée |
+| `cardKey` | Clé de la carte |
+| `sessionId` | Identifiant de la session |
+| `answeredAt` | Date et heure de la réponse |
+| `studyDay` | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) |
+| `path` | Chemin de réponse : `L+`, `L-`, `Q+`, `Q-` ou `?` |
+| `rating` | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good` |
+| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé |
 
 `notes` (version 3) :
 
-| Champ     | Contenu                                                          |
-| --------- | ---------------------------------------------------------------- |
-| `id`      | Clé auto-incrémentée (ordre d'affichage)                         |
-| `cardKey` | Clé de la carte, indexée (lecture des notes d'une session)       |
-| `text`    | Texte de la note (note du fichier ou historique, `regles.md` §8) |
+| Champ | Contenu |
+| --- | --- |
+| `id` | Clé auto-incrémentée (ordre d'affichage) |
+| `cardKey` | Clé de la carte, indexée (lecture des notes d'une session) |
+| `text` | Texte de la note (note du fichier ou historique, `regles.md` §8) |
 
 Écriture : `saveReview(review)` lit la carte, la crée à la première réponse ou la reprogramme (`reviewCard`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention 90 %, pas de fuzz. Une réponse datée avant la dernière révision de la carte (horloge reculée, sauvegarde venue d'un appareil en avance) est programmée à partir de `lastReview` ; la révision enregistrée garde sa vraie date (D57).
 

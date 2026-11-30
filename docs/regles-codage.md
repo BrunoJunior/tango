@@ -28,7 +28,7 @@
 ## 4. Outillage
 
 - TypeScript en mode `strict`.
-- ESLint + Prettier.
+- ESLint + Prettier. Prettier ne formate pas le Markdown (`.prettierignore`) : les docs sont lues brutes par les personnes et les agents IA, et des tableaux alignés coûtent des tokens et gonflent les diffs. Tableaux compacts : `| a | b |`, séparateur `| --- | --- |`.
 - Hook de pre-commit rapide : `lint-staged` (ESLint + Prettier sur les fichiers modifiés), puis `vue-tsc --build` et `vitest run` sur tout le projet. Le typage ne peut pas se limiter aux fichiers modifiés.
 
 ## 5. Tests

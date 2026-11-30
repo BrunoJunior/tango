@@ -5,9 +5,9 @@
 
 ## 1. Éléments révisés (existant)
 
-| Type        | Clé              | Facettes testées                                                                         |
-| ----------- | ---------------- | ---------------------------------------------------------------------------------------- |
-| Kanji       | le caractère     | `sens` uniquement (pas encore les lectures)                                              |
+| Type | Clé | Facettes testées |
+| --- | --- | --- |
+| Kanji | le caractère | `sens` uniquement (pas encore les lectures) |
 | Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais) pas encore introduit |
 
 - Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. `fr_jp` remplace `jp_fr` lors d'une révision.
@@ -30,13 +30,13 @@ Règle clé : **le QCM n'est jamais proposé après l'affichage de la réponse**
    - **Pas sûr** : un QCM à 4 choix est proposé directement, sans afficher la réponse. La bonne réponse est l'un des 4 choix.
    - **Je ne sais pas** : la réponse s'affiche, pour apprendre. Pas de QCM.
 
-| Parcours                    | Code |
-| --------------------------- | ---- |
+| Parcours | Code |
+| --- | --- |
 | Je sais, puis J'avais juste | `L+` |
-| Je sais, puis J'avais faux  | `L-` |
-| Pas sûr, puis QCM réussi    | `Q+` |
-| Pas sûr, puis QCM raté      | `Q-` |
-| Je ne sais pas              | `?`  |
+| Je sais, puis J'avais faux | `L-` |
+| Pas sûr, puis QCM réussi | `Q+` |
+| Pas sûr, puis QCM raté | `Q-` |
+| Je ne sais pas | `?` |
 
 Les codes `L~` (partiel) et `Q?` disparaissent en V1. Le QCM n'a pas de choix « je ne sais pas ».
 
@@ -53,14 +53,14 @@ Mauvaises réponses du QCM (validé) :
 
 Codes existants (pour l'import de l'historique) :
 
-| Code | Signification          |
-| ---- | ---------------------- |
-| `L+` | Rappel libre réussi    |
-| `L-` | Rappel libre faux      |
-| `L~` | Rappel libre partiel   |
-| `?`  | Non su (rappel libre)  |
-| `Q+` | QCM réussi             |
-| `Q-` | QCM raté               |
+| Code | Signification |
+| --- | --- |
+| `L+` | Rappel libre réussi |
+| `L-` | Rappel libre faux |
+| `L~` | Rappel libre partiel |
+| `?` | Non su (rappel libre) |
+| `Q+` | QCM réussi |
+| `Q-` | QCM raté |
 | `Q?` | QCM « je ne sais pas » |
 
 ## 4. Statuts et intervalles de révision
@@ -69,24 +69,24 @@ Statuts : `nouveau` → `vu` → `en_cours` → `connu` → `assimile`.
 
 **Existant** : intervalles comptés en numéros de quiz.
 
-| Statut     | Condition observée                       | Prochaine révision |
-| ---------- | ---------------------------------------- | ------------------ |
-| `vu`       | Rappel libre et QCM ratés                | quiz + 1           |
-| `en_cours` | Rappel libre raté ou partiel, QCM réussi | quiz + 2           |
-| `connu`    | Rappel libre réussi (1re fois)           | quiz + 4           |
-| `assimile` | Rappel libre réussi une 2e fois          | quiz + 8           |
+| Statut | Condition observée | Prochaine révision |
+| --- | --- | --- |
+| `vu` | Rappel libre et QCM ratés | quiz + 1 |
+| `en_cours` | Rappel libre raté ou partiel, QCM réussi | quiz + 2 |
+| `connu` | Rappel libre réussi (1re fois) | quiz + 4 |
+| `assimile` | Rappel libre réussi une 2e fois | quiz + 8 |
 
 **V1** : intervalles en jours (décision D6), calculés par FSRS (D12). Les statuts deviennent des libellés calculés à partir de l'état FSRS.
 
 Correspondance entre parcours et notes FSRS (validé) :
 
-| Parcours                   | Note FSRS |
-| -------------------------- | --------- |
-| `L+` (Je sais, juste)      | Good      |
-| `Q+` (Pas sûr, QCM réussi) | Hard      |
-| `L-` (Je sais, faux)       | Again     |
-| `Q-` (Pas sûr, QCM raté)   | Again     |
-| `?` (Je ne sais pas)       | Again     |
+| Parcours | Note FSRS |
+| --- | --- |
+| `L+` (Je sais, juste) | Good |
+| `Q+` (Pas sûr, QCM réussi) | Hard |
+| `L-` (Je sais, faux) | Again |
+| `Q-` (Pas sûr, QCM raté) | Again |
+| `?` (Je ne sais pas) | Again |
 
 La note Easy n'est pas utilisée.
 
@@ -128,24 +128,24 @@ Configuration FSRS (validé) :
 
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
-| Quiz    | Date              |
-| ------- | ----------------- |
-| 1       | 2026-11-25        |
-| 2       | 2026-11-26        |
-| 3 et 3b | 2026-11-27        |
-| 4       | 2026-11-28, 09:00 |
-| 5       | 2026-11-28, 19:00 |
+| Quiz | Date |
+| --- | --- |
+| 1 | 2026-11-25 |
+| 2 | 2026-11-26 |
+| 3 et 3b | 2026-11-27 |
+| 4 | 2026-11-28, 09:00 |
+| 5 | 2026-11-28, 19:00 |
 
 3b est rejoué juste après 3, le même jour.
 
 L'historique est rejoué dans FSRS, une révision par élément et par quiz. Correspondance des anciens codes :
 
-| Codes d'un même quiz               | Note FSRS |
-| ---------------------------------- | --------- |
-| `L+`                               | Good      |
-| `L~` puis `Q+`                     | Hard      |
-| `L-` ou `?` (quel que soit le QCM) | Again     |
-| `Q-` ou `Q?`                       | Again     |
+| Codes d'un même quiz | Note FSRS |
+| --- | --- |
+| `L+` | Good |
+| `L~` puis `Q+` | Hard |
+| `L-` ou `?` (quel que soit le QCM) | Again |
+| `Q-` ou `Q?` | Again |
 
 Format du fichier (`suivi_japonais.json`, vérifié) :
 
@@ -210,13 +210,13 @@ Validé :
 - Un kanji compte comme « complété » à partir du statut `connu`.
 - Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
 
-| Statut     | Condition                     |
-| ---------- | ----------------------------- |
-| `nouveau`  | Jamais révisé                 |
-| `vu`       | Dernière révision notée Again |
-| `en_cours` | Stabilité < 7 jours           |
-| `connu`    | Stabilité de 7 à 21 jours     |
-| `assimile` | Stabilité ≥ 21 jours          |
+| Statut | Condition |
+| --- | --- |
+| `nouveau` | Jamais révisé |
+| `vu` | Dernière révision notée Again |
+| `en_cours` | Stabilité < 7 jours |
+| `connu` | Stabilité de 7 à 21 jours |
+| `assimile` | Stabilité ≥ 21 jours |
 
 - La dernière note est enregistrée sur la carte. Pour une carte importée de l'existant sans révision enregistrée, elle est déduite de l'intervalle : un intervalle d'un jour signifie Again (D58).
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
