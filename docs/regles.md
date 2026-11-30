@@ -209,6 +209,7 @@ Validé :
 | `connu`    | Stabilité de 7 à 21 jours     |
 | `assimile` | Stabilité ≥ 21 jours          |
 
+- La dernière note est enregistrée sur la carte. Pour une carte importée de l'existant sans révision enregistrée, elle est déduite de l'intervalle : un intervalle d'un jour signifie Again (D58).
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
 - L'écran des plus ratés affiche la liste et un bouton qui lance une session sur ces éléments. Les révisions de cette session mettent FSRS à jour normalement.
 
@@ -245,5 +246,6 @@ Validé :
 
 - L'accueil propose « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
+- Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).

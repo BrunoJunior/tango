@@ -13,6 +13,8 @@ Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) �
 
 Ordre du sprint 2 : #13 cartes FSRS → #14 session (révisions + quota) → #15 import de l'existant → #16 sauvegarde.
 
+Ordre du sprint 3 : #21 statuts et déblocage → #22 furigana → #23 quiz des mots → #24 Pas sûr + QCM → #25 notes des particules → #26 correction des kanji → #27 sessions et note sur 20.
+
 Pourquoi cet ordre :
 
 - Le déploiement arrive dès que la PWA existe : les risques (GitHub Pages, domaine, installation Android) sont levés tôt.
