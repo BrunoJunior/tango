@@ -3,7 +3,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { orderIntroduction } from '../src/domain/reference/kanji.ts'
 import { buildWords } from '../src/domain/reference/word.ts'
-import { parseKanjiJsonl, parseWordsCsv } from './reference-sources.ts'
+import {
+  addFrenchMeanings,
+  parseFrenchMeanings,
+  parseKanjiJsonl,
+  parseWordsCsv,
+} from './reference-sources.ts'
 
 const root = new URL('..', import.meta.url)
 const outputDirectory = new URL('public/data/', root)
@@ -18,7 +23,10 @@ function readSource<T>(file: string, parse: (text: string) => T): T {
   }
 }
 
-const entries = readSource('joyo-kanji.jsonl', parseKanjiJsonl)
+const kanjidicEntries = readSource('joyo-kanji.jsonl', parseKanjiJsonl)
+const entries = readSource('kanji-meanings-fr.json', (text) =>
+  addFrenchMeanings(kanjidicEntries, parseFrenchMeanings(text)),
+)
 const rows = readSource('japonais_2000_mots_frequents.csv', parseWordsCsv)
 const words = buildWords(rows, new Set(entries.map((entry) => entry.character)))
 const kanji = orderIntroduction(entries, words)

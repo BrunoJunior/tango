@@ -45,6 +45,52 @@ export function parseKanjiJsonl(text: string): readonly KanjiEntry[] {
   return entries
 }
 
+/** Reads our French translations of the kanji that KANJIDIC2 only gives in English. */
+export function parseFrenchMeanings(text: string): ReadonlyMap<string, readonly string[]> {
+  const record = asObject(JSON.parse(text), 'the translations')
+  return new Map(
+    Object.entries(record).map(([key, value]) => {
+      const character = singleCharacter(key)
+      const meanings = optionalStrings(value, character)
+      if (meanings.length === 0) throw new Error(`${character} has no meaning`)
+      if (meanings.some((meaning) => meaning === '' || meaning !== meaning.trim())) {
+        throw new Error(`${character}: empty meaning or surrounding spaces`)
+      }
+      return [character, meanings]
+    }),
+  )
+}
+
+/**
+ * Replaces English meanings with our French translations. Every kanji must end up with
+ * French meanings, and every translation must replace English meanings of a known kanji.
+ */
+export function addFrenchMeanings(
+  entries: readonly KanjiEntry[],
+  frenchMeanings: ReadonlyMap<string, readonly string[]>,
+): readonly KanjiEntry[] {
+  const characters = new Set(entries.map((entry) => entry.character))
+  const unknown = [...frenchMeanings.keys()].filter((character) => !characters.has(character))
+  if (unknown.length > 0) throw new Error(`unknown kanji ${unknown.join(' ')}`)
+  const missing: string[] = []
+  const merged = entries.map((entry): KanjiEntry => {
+    const meanings = frenchMeanings.get(entry.character)
+    if (entry.meaningLanguage === 'fr') {
+      if (meanings) throw new Error(`${entry.character} already has French meanings`)
+      return entry
+    }
+    if (!meanings) {
+      missing.push(entry.character)
+      return entry
+    }
+    return { ...entry, meanings, meaningLanguage: 'fr' }
+  })
+  if (missing.length > 0) {
+    throw new Error(`no French meaning for ${missing.length} kanji: ${missing.join(' ')}`)
+  }
+  return merged
+}
+
 export function parseWordsCsv(text: string): readonly WordRow[] {
   const [header, ...lines] = splitLines(text)
   if (header !== CSV_HEADER.join(',')) {

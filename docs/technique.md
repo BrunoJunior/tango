@@ -19,12 +19,12 @@
 
 Fichiers JSON statiques, générés à partir des fichiers sources par un script de build, livrés avec l'appli, en lecture seule.
 
-- **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR, sinon EN (`meanings`, langue dans `meaningLanguage` : `fr` ou `en`), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts`), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
+- **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR (`meanings` ; `meaningLanguage` vaut toujours `fr`, D69), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts`), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
 - **Mots** (`Word`, depuis le CSV) : rang (`rank`, identifiant figé, D30), forme kanji (`kanjiForm`, ou `null`), lecture (`reading`), catégorie (`category`), traduction (`translation`), exemple JP + FR (`example`, `exampleTranslation`), remarque (`remark`, ou `null`), indicateur « écrit en kana » (`kanaUsual`), indicateur homographe (`homograph`), kanji prérequis (`prerequisiteKanji`), furigana (`furigana` : segments `{ text, reading }`, `reading` absent sur les kana ; `null` sans forme kanji), indicateur « mot hors jōyō » (`nonJoyo`).
-- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`, furigana avec `splitFurigana()`, `nonJoyo`) sont dans `src/domain/reference/` (D36 à D38, D60, D61). Un mot impossible à découper en furigana, ou mêlant kanji jōyō et hors jōyō, arrête le build ; un test construit les mots depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`) et vérifie que chaque kanji et chaque mot obtient 4 choix de QCM distincts (D66).
+- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les sens français des 149 kanji que KANJIDIC2 ne donne qu'en anglais viennent de nos traductions, `kanji-meanings-fr.json` (`{ "<kanji>": ["<sens>", ...] }`), fusionnées par `addFrenchMeanings` ; un kanji sans sens français arrête le build (D69). Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`, furigana avec `splitFurigana()`, `nonJoyo`) sont dans `src/domain/reference/` (D36 à D38, D60, D61). Un mot impossible à découper en furigana, ou mêlant kanji jōyō et hors jōyō, arrête le build ; un test construit les mots depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`) et vérifie que chaque kanji et chaque mot obtient 4 choix de QCM distincts (D66).
 - Affichage des furigana : composant `src/ui/FuriganaText.vue` (prop `segments`), en `<ruby>` / `<rt>` (D60).
 - Chargement dans l'appli (`src/infrastructure/reference-data.ts`) : `loadKanji()` lit `data/kanji.json` par `fetch` (servi hors ligne par le service worker) et valide strictement les champs utilisés par le quiz (D44), dont `jlpt` et `parts` pour les mauvaises réponses du QCM (D66). `loadWords()` lit et valide de même tous les champs de `data/words.json` (quiz des mots et import de l'existant).
-- L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli.
+- L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli, avec la mention de nos traductions françaises (D70).
 
 ## 3. Données utilisateur (validé)
 
@@ -117,7 +117,7 @@ Playwright, pour quelques tests de bout en bout (fumée) sur le build de product
 
 ## 5. Dépôt et déploiement (validé)
 
-- Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0 (attribution KANJIDIC2 / EDRDG).
+- Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0 (attribution KANJIDIC2 / EDRDG), nos traductions des sens (`kanji-meanings-fr.json`) comprises : œuvre dérivée, même licence (D70).
 - Hébergement : GitHub Pages, servi depuis la branche `gh-pages`.
 - Domaine : `tango.bdesprez.com`, via un enregistrement CNAME chez Ionos vers `brunojunior.github.io`, plus un fichier `CNAME` dans le build. HTTPS forcé dans les réglages Pages.
 - Déploiement manuel, sans CI, depuis `main` à jour : `npm run deploy` (`scripts/deploy.sh`) refuse une copie de travail modifiée ou une autre branche que `main`, lance les tests e2e (qui buildent `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` (D35).
