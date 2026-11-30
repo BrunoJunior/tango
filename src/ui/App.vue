@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import {
   answerQuestion,
+  finishSession,
   startSession,
   type Claim,
   type SelfAssessment,
@@ -21,6 +22,8 @@ const claim = ref<Claim | null>(null)
 /** The choice picked after "Pas sûr", once saved; null otherwise. */
 const chosen = ref<string | null>(null)
 const typedAnswer = ref('')
+/** Score out of 20, set once the last answer of the session is saved. */
+const score = ref<number | null>(null)
 const busy = ref(false)
 const error = ref<string | null>(null)
 /** Set when Commencer finds nothing due and no new item left today: no empty session starts. */
@@ -58,6 +61,7 @@ async function start(): Promise<void> {
     if (nothingToReview.value) return
     session.value = started
     index.value = 0
+    score.value = null
     showQuestion()
   })
 }
@@ -83,7 +87,8 @@ function onBackupFile(event: Event): Promise<void> {
       return (
         restored &&
         `Sauvegarde restaurée : ${count(restored.cards.length, 'carte')}, ` +
-          `${count(restored.reviews.length, 'révision')} et ${count(restored.notes.length, 'note')}.`
+          `${count(restored.reviews.length, 'révision')}, ${count(restored.notes.length, 'note')} ` +
+          `et ${count(restored.sessions.length, 'session')}.`
       )
     },
   )
@@ -180,6 +185,7 @@ function showQuestion(): void {
 function save(assessment: SelfAssessment): Promise<boolean> {
   return run("Impossible d'enregistrer la réponse.", async () => {
     if (!session.value || !current.value) throw new Error('No question to answer')
+    const now = new Date()
     await answerQuestion(
       {
         sessionId: session.value.id,
@@ -187,8 +193,12 @@ function save(assessment: SelfAssessment): Promise<boolean> {
         assessment,
         typedAnswer: typedAnswer.value,
       },
-      new Date(),
+      now,
     )
+    // The session ends with its last answer, even if the app is closed on that correction (D75).
+    if (index.value === session.value.items.length - 1) {
+      score.value = await finishSession(session.value.id, now)
+    }
   })
 }
 
@@ -273,6 +283,9 @@ function goHome(): void {
     </template>
     <template v-else-if="screen === 'end'">
       <p class="message">Session terminée.</p>
+      <p v-if="score !== null" class="score">
+        Note : {{ score.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) }} / 20
+      </p>
       <button type="button" class="primary" @click="goHome">Retour à l’accueil</button>
     </template>
     <template v-else-if="screen === 'error'">
@@ -483,6 +496,14 @@ input {
 
 .message {
   font-size: 1.25rem;
+  text-align: center;
+}
+
+.score {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--accent);
   text-align: center;
 }
 

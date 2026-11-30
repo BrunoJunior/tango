@@ -29,6 +29,17 @@ const USER_DATA: UserData = {
     },
   ],
   notes: [{ cardKey: 'kanji:言:meaning', text: 'confondu avec 語' }],
+  sessions: [
+    {
+      id: 'session-1',
+      type: 'normal',
+      startedAt: new Date(2026, 10, 28, 18, 55),
+      endedAt: firstAnswer,
+      score: 20 / 3,
+    },
+    // Interrupted: no end, no score (D75).
+    { id: 'session-2', type: 'normal', startedAt: new Date(2026, 10, 29, 8, 15) },
+  ],
 }
 
 const exportedAt = new Date(2026, 10, 30, 21, 45)
@@ -40,21 +51,25 @@ function backupFile(
     readonly card?: Record<string, unknown>
     readonly review?: Record<string, unknown>
     readonly note?: Record<string, unknown>
+    readonly session?: Record<string, unknown>
   } = {},
 ): Record<string, unknown> {
   const file = JSON.parse(serializeBackup(USER_DATA, exportedAt)) as {
     cards: Record<string, unknown>[]
     reviews: Record<string, unknown>[]
     notes: Record<string, unknown>[]
+    sessions: Record<string, unknown>[]
   }
   const [firstCard, ...otherCards] = file.cards
   const [firstReview, ...otherReviews] = file.reviews
   const [firstNote, ...otherNotes] = file.notes
+  const [firstSession, ...otherSessions] = file.sessions
   return {
     ...file,
     cards: [{ ...firstCard, ...overrides.card }, ...otherCards],
     reviews: [{ ...firstReview, ...overrides.review }, ...otherReviews],
     notes: [{ ...firstNote, ...overrides.note }, ...otherNotes],
+    sessions: [{ ...firstSession, ...overrides.session }, ...otherSessions],
     ...overrides.root,
   }
 }
@@ -62,7 +77,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 2,
+      version: 3,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -76,6 +91,14 @@ describe('serializeBackup', () => {
         { ...USER_DATA.reviews[1], answeredAt: '2026-11-29T07:15:30.250Z' },
       ],
       notes: USER_DATA.notes,
+      sessions: [
+        {
+          ...USER_DATA.sessions[0],
+          startedAt: '2026-11-28T17:55:00.000Z',
+          endedAt: firstAnswer.toISOString(),
+        },
+        { ...USER_DATA.sessions[1], startedAt: '2026-11-29T07:15:00.000Z' },
+      ],
     })
   })
 })
@@ -114,11 +137,25 @@ describe('parseBackup', () => {
     }
     const file = JSON.parse(
       serializeBackup({ ...USER_DATA, cards: [card, failedCard] }, exportedAt),
-    ) as { cards: Record<string, unknown>[] }
+    ) as { cards: Record<string, unknown>[]; sessions?: unknown }
+    delete file.sessions
 
     const userData = parseBackup({ ...file, version: 1, cards: file.cards.map(versionOne) })
 
-    expect(userData.cards).toEqual([card, failedCard])
+    expect(userData).toEqual({ ...USER_DATA, cards: [card, failedCard], sessions: [] })
+  })
+
+  it('reads a version 2 file, which has no sessions, as having none', () => {
+    const file = backupFile({ root: { version: 2 } })
+    delete file.sessions
+
+    expect(parseBackup(file)).toEqual({ ...USER_DATA, sessions: [] })
+  })
+
+  it.each([1, 2])('rejects sessions in a version %i file', (version) => {
+    expect(() => parseBackup(backupFile({ root: { version } }))).toThrow(
+      new Error('clé inattendue « sessions »'),
+    )
   })
 
   it('takes the last rating of a version 1 card from its latest review, not from its interval', () => {
@@ -132,16 +169,18 @@ describe('parseBackup', () => {
       root: { version: 1 },
       card: JSON.parse(JSON.stringify(hardCard)) as Record<string, unknown>,
       review: { rating: 'Hard', path: 'Q+' },
-    }) as { cards: Record<string, unknown>[] }
+    }) as { cards: Record<string, unknown>[]; sessions?: unknown }
     delete file.cards[0]?.lastRating
+    delete file.sessions
 
     expect(parseBackup(file).cards).toEqual([hardCard])
   })
 
   it('rejects a last rating in a version 1 card', () => {
-    expect(() => parseBackup(backupFile({ root: { version: 1 } }))).toThrow(
-      new Error('carte n° 1 : clé inattendue « lastRating »'),
-    )
+    const file = backupFile({ root: { version: 1 } })
+    delete file.sessions
+
+    expect(() => parseBackup(file)).toThrow(new Error('carte n° 1 : clé inattendue « lastRating »'))
   })
 
   it('leaves out the typed answer of a review that has none', () => {
@@ -151,23 +190,22 @@ describe('parseBackup', () => {
   })
 
   it('accepts empty tables', () => {
-    expect(parseBackup(backupFile({ root: { cards: [], reviews: [], notes: [] } }))).toEqual({
-      cards: [],
-      reviews: [],
-      notes: [],
-    })
+    const empty = { cards: [], reviews: [], notes: [], sessions: [] }
+
+    expect(parseBackup(backupFile({ root: empty }))).toEqual(empty)
   })
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 3 }, 'version 1 ou 2 attendue, trouvée « 3 »'],
-    [{ ...backupFile(), version: undefined }, 'version 1 ou 2 attendue, trouvée « undefined »'],
+    [{ ...backupFile(), version: 4 }, 'version 1, 2 ou 3 attendue, trouvée « 4 »'],
+    [{ ...backupFile(), version: undefined }, 'version 1, 2 ou 3 attendue, trouvée « undefined »'],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
       '« exportedAt » : date ISO attendue, trouvée « yesterday »',
     ],
     [{ ...backupFile(), settings: {} }, 'clé inattendue « settings »'],
     [{ ...backupFile(), reviews: {} }, '« reviews » : tableau attendu'],
+    [{ ...backupFile(), sessions: undefined }, '« sessions » : tableau attendu'],
   ])('rejects a malformed file root', (file, message) => {
     expect(() => parseBackup(file)).toThrow(new Error(message))
   })
@@ -234,6 +272,31 @@ describe('parseBackup', () => {
   ])('rejects a review with %o', (review, message) => {
     expect(() => parseBackup(backupFile({ review }))).toThrow(
       new Error(`révision n° 1 : ${message}`),
+    )
+  })
+
+  it.each([
+    [{ id: '' }, '« id » : texte attendu'],
+    [{ type: 'mostFailed' }, '« type » : normal attendu, trouvé « mostFailed »'],
+    [{ startedAt: '2026-11-28' }, '« startedAt » : date ISO attendue, trouvée « 2026-11-28 »'],
+    [{ endedAt: undefined }, '« endedAt » : date ISO attendue, trouvée « undefined »'],
+    [{ score: undefined }, '« score » : note sur 20 attendue, trouvée « undefined »'],
+    [{ score: 20.5 }, '« score » : note sur 20 attendue, trouvée « 20.5 »'],
+    [{ score: -1 }, '« score » : note sur 20 attendue, trouvée « -1 »'],
+    [{ score: '15' }, '« score » : note sur 20 attendue, trouvée « 15 »'],
+    [{ elapsed: 3 }, 'clé inattendue « elapsed »'],
+  ])('rejects a session with %o', (session, message) => {
+    expect(() => parseBackup(backupFile({ session }))).toThrow(
+      new Error(`session n° 1 : ${message}`),
+    )
+  })
+
+  it('rejects a session stored twice', () => {
+    const file = backupFile()
+    const [session] = file.sessions as unknown[]
+
+    expect(() => parseBackup({ ...file, sessions: [session, session] })).toThrow(
+      new Error('session « session-1 » en double'),
     )
   })
 

@@ -5,6 +5,7 @@ import { restoreLastRating, type Card, type CardState, type CardWithoutLastRatin
 import { isCardKey } from './card-key.ts'
 import type { CardNote } from './card-note.ts'
 import type { AnswerPath, Rating, Review } from './review.ts'
+import type { SessionRecord, SessionType } from './session-record.ts'
 import { studyDay } from './study-day.ts'
 import { isRecord, withEntryName } from './validation.ts'
 
@@ -13,12 +14,16 @@ export interface UserData {
   readonly cards: readonly Card[]
   readonly reviews: readonly Review[]
   readonly notes: readonly CardNote[]
+  readonly sessions: readonly SessionRecord[]
 }
 
-const BACKUP_VERSION = 2
+const BACKUP_VERSION = 3
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
 const VERSION_WITHOUT_LAST_RATING = 1
+// Versions 1 and 2 predate stored sessions: they restore none (D77).
+const VERSION_WITHOUT_SESSIONS = 2
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
+const SESSION_TYPES: readonly SessionType[] = ['normal']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
 const ANSWER_PATHS: readonly AnswerPath[] = ['L+', 'L-', 'Q+', 'Q-', '?']
 const RATINGS: readonly Rating[] = ['Again', 'Hard', 'Good']
@@ -35,20 +40,32 @@ export function backupFileName(exportedAt: Date): string {
 /** Checks the whole backup file read by JSON.parse and turns it back into user data. */
 export function parseBackup(data: unknown): UserData {
   if (!isRecord(data)) throw new Error('le fichier doit contenir un objet JSON')
-  if (data.version !== VERSION_WITHOUT_LAST_RATING && data.version !== BACKUP_VERSION) {
-    throw new Error(
-      `version ${VERSION_WITHOUT_LAST_RATING} ou ${BACKUP_VERSION} attendue, trouvée « ${String(data.version)} »`,
-    )
+  const { version } = data
+  if (
+    version !== VERSION_WITHOUT_LAST_RATING &&
+    version !== VERSION_WITHOUT_SESSIONS &&
+    version !== BACKUP_VERSION
+  ) {
+    throw new Error(`version 1, 2 ou 3 attendue, trouvée « ${String(version)} »`)
   }
   field(data, 'exportedAt', isoDate)
-  rejectUnexpectedKey(data, ROOT_KEYS)
+  const withSessions = version === BACKUP_VERSION
+  rejectUnexpectedKey(data, withSessions ? [...ROOT_KEYS, 'sessions'] : ROOT_KEYS)
   const reviews = entries(data, 'reviews', 'révision', parseReview)
   const cards =
-    data.version === VERSION_WITHOUT_LAST_RATING
+    version === VERSION_WITHOUT_LAST_RATING
       ? restoreLastRating(entries(data, 'cards', 'carte', parseCardWithoutLastRating), reviews)
       : entries(data, 'cards', 'carte', parseCard)
-  rejectDuplicateCard(cards)
-  return { cards, reviews, notes: entries(data, 'notes', 'note', parseNote) }
+  rejectDuplicate(
+    'carte',
+    cards.map((card) => card.cardKey),
+  )
+  const sessions = withSessions ? entries(data, 'sessions', 'session', parseSession) : []
+  rejectDuplicate(
+    'session',
+    sessions.map((session) => session.id),
+  )
+  return { cards, reviews, notes: entries(data, 'notes', 'note', parseNote), sessions }
 }
 
 function parseCard(entry: Record<string, unknown>): Card {
@@ -90,6 +107,21 @@ function parseNote(entry: Record<string, unknown>): CardNote {
   return { cardKey: field(entry, 'cardKey', cardKey), text: field(entry, 'text', text) }
 }
 
+// An end without a score, or the reverse, is refused: a session is either finished or interrupted.
+function parseSession(entry: Record<string, unknown>): SessionRecord {
+  const session: SessionRecord = {
+    id: field(entry, 'id', text),
+    type: field(entry, 'type', (value) => oneOf(value, SESSION_TYPES)),
+    startedAt: field(entry, 'startedAt', isoDate),
+  }
+  if (!('endedAt' in entry) && !('score' in entry)) return session
+  return {
+    ...session,
+    endedAt: field(entry, 'endedAt', isoDate),
+    score: field(entry, 'score', score),
+  }
+}
+
 /** Parses each entry of the table; the parsed entry holds every key the file may contain. */
 function entries<T extends object>(
   data: Record<string, unknown>,
@@ -119,11 +151,11 @@ function rejectUnexpectedKey(entry: Record<string, unknown>, expected: readonly 
 }
 
 // The database would refuse the second one, with a storage error instead of a file error.
-function rejectDuplicateCard(cards: readonly Card[]): void {
+function rejectDuplicate(entryName: string, keys: readonly string[]): void {
   const seen = new Set<string>()
-  for (const { cardKey } of cards) {
-    if (seen.has(cardKey)) throw new Error(`carte « ${cardKey} » en double`)
-    seen.add(cardKey)
+  for (const key of keys) {
+    if (seen.has(key)) throw new Error(`${entryName} « ${key} » en double`)
+    seen.add(key)
   }
 }
 
@@ -156,6 +188,13 @@ function nonNegativeNumber(value: unknown): number {
   return value
 }
 
+function score(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 20) {
+    throw new Error(`note sur 20 attendue, trouvée « ${String(value)} »`)
+  }
+  return value
+}
+
 function nonNegativeInteger(value: unknown): number {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
     throw new Error(`entier positif ou nul attendu, trouvé « ${String(value)} »`)
@@ -166,7 +205,10 @@ function nonNegativeInteger(value: unknown): number {
 function oneOf<T extends string>(value: unknown, values: readonly T[]): T {
   const found = values.find((candidate) => candidate === value)
   if (found === undefined) {
-    const expected = `${values.slice(0, -1).join(', ')} ou ${values.at(-1) ?? ''}`
+    const expected =
+      values.length === 1
+        ? values.join('')
+        : `${values.slice(0, -1).join(', ')} ou ${values.at(-1) ?? ''}`
     throw new Error(`${expected} attendu, trouvé « ${String(value)} »`)
   }
   return found

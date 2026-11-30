@@ -7,7 +7,7 @@ import { seenWordsWithKanji } from '../domain/learning/seen-words.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
 import { composeSession, shuffle, type SessionItem } from '../domain/learning/session.ts'
 import type { Word } from '../domain/reference/word.ts'
-import { loadCards, loadNotes, saveReview } from '../infrastructure/database.ts'
+import { addSession, loadCards, loadNotes, saveReview } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
 export type { MultipleChoice, QuizKanji, Word }
@@ -15,6 +15,7 @@ export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
 export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
+export { finishSession } from '../infrastructure/database.ts'
 
 /**
  * A question of the session, kanji or word, with the notes of its card and, for a kanji, the seen
@@ -36,7 +37,8 @@ export interface Session {
  * Due reviews and new kanji and words, shuffled together; empty when nothing is due and the
  * quotas are used up. The cards are read once here: the statuses that unlock words are those at
  * session start (D63), and so are the seen words shown with a kanji (D73). The choices
- * of each question are drawn here too, from the whole reference (D66).
+ * of each question are drawn here too, from the whole reference (D66). A session with questions
+ * is stored at once, without end or score until its last answer (D75).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
@@ -45,7 +47,7 @@ export async function startSession(now: Date): Promise<Session> {
   const cardNotes = (cardKey: string) =>
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  return {
+  const session = {
     id: crypto.randomUUID(),
     items: selected.map((item) => ({
       ...item,
@@ -58,6 +60,8 @@ export async function startSession(now: Date): Promise<Session> {
         item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
     })),
   }
+  if (session.items.length > 0) await addSession({ id: session.id, type: 'normal', startedAt: now })
+  return session
 }
 
 export interface AnsweredQuestion {

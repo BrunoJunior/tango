@@ -6,7 +6,9 @@ import { reviewCard, type Card } from '../../domain/learning/card.ts'
 import type { Rating, Review } from '../../domain/learning/review.ts'
 import { studyDay } from '../../domain/learning/study-day.ts'
 import {
+  addSession,
   db,
+  finishSession,
   hasUserData,
   loadCards,
   loadNotes,
@@ -27,7 +29,7 @@ async function storedCard(cardKey: string): Promise<Card> {
 
 describe('database', () => {
   beforeEach(async () => {
-    await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
+    await Promise.all(db.tables.map((table) => table.clear()))
   })
 
   it('files a review by study day around the 4 a.m. rollover', async () => {
@@ -105,6 +107,43 @@ describe('database', () => {
     )
   })
 
+  it('stores a started session without end or score, then finishes it with its score', async () => {
+    const startedAt = new Date(2026, 10, 29, 14, 0)
+    await addSession({ id: 'session-1', type: 'normal', startedAt })
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 1)))
+    await saveReview({ ...review('kanji:二:meaning', new Date(2026, 10, 29, 14, 2)), path: 'Q+' })
+    await saveReview({ ...review('kanji:三:meaning', new Date(2026, 10, 29, 14, 3)), path: '?' })
+    // Another session's answer does not count.
+    await saveReview({
+      ...review('kanji:四:meaning', new Date(2026, 10, 29, 14, 3)),
+      sessionId: 'x',
+    })
+
+    expect(await db.sessions.get('session-1')).toEqual({
+      id: 'session-1',
+      type: 'normal',
+      startedAt,
+    })
+
+    const endedAt = new Date(2026, 10, 29, 14, 3)
+    expect(await finishSession('session-1', endedAt)).toBe(10)
+    expect(await db.sessions.get('session-1')).toEqual({
+      id: 'session-1',
+      type: 'normal',
+      startedAt,
+      endedAt,
+      score: 10,
+    })
+  })
+
+  it('refuses to finish a session that was never stored', async () => {
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 1)))
+
+    await expect(finishSession('session-1', new Date(2026, 10, 29, 14, 1))).rejects.toThrow(
+      'No session session-1 to finish',
+    )
+  })
+
   it('leaves the card untouched when the review cannot be saved', async () => {
     // A function cannot be stored in IndexedDB: adding the review fails after the card was put.
     const unstorable = { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)) }
@@ -126,7 +165,7 @@ describe('user data replacement', () => {
   })
 
   beforeEach(async () => {
-    await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
+    await Promise.all(db.tables.map((table) => table.clear()))
   })
 
   it('tells whether any user data is stored', async () => {
@@ -137,9 +176,17 @@ describe('user data replacement', () => {
     expect(await hasUserData()).toBe(true)
   })
 
-  it('replaces every card, review and note', async () => {
+  it('counts a session started without any answer as user data', async () => {
+    await addSession({ id: 'session-1', type: 'normal', startedAt: answeredAt })
+
+    expect(await hasUserData()).toBe(true)
+  })
+
+  it('replaces every card, review, note and session', async () => {
     await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
     await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'old note' })
+    await addSession({ id: 'old', type: 'normal', startedAt: answeredAt })
+    const importedSession = { id: 'session-1', type: 'normal', startedAt: answeredAt } as const
 
     const importedReview = review('kanji:持:meaning', new Date(2026, 10, 29, 3, 30))
 
@@ -147,9 +194,11 @@ describe('user data replacement', () => {
       cards: [importedCard],
       reviews: [importedReview],
       notes: [{ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }],
+      sessions: [importedSession],
     })
 
     expect(await loadCards()).toEqual([importedCard])
+    expect(await db.sessions.toArray()).toEqual([importedSession])
     // The study day is derived as when the review was first saved (D39).
     expect(await db.reviews.toArray()).toEqual([
       expect.objectContaining({ ...importedReview, studyDay: '2026-11-28' }),
@@ -170,6 +219,16 @@ describe('user data replacement', () => {
       { cardKey: 'kanji:二:meaning', text: 'first' },
       { cardKey: 'kanji:一:meaning', text: 'second' },
     ])
+    const later = { id: 'a', type: 'normal', startedAt: new Date(2026, 10, 29, 20, 0) } as const
+    const earlier = {
+      id: 'b',
+      type: 'normal',
+      startedAt: new Date(2026, 10, 29, 14, 0),
+      endedAt: new Date(2026, 10, 29, 14, 32),
+      score: 12.5,
+    } as const
+    await addSession(later)
+    await addSession(earlier)
 
     const userData = await loadUserData()
 
@@ -180,6 +239,7 @@ describe('user data replacement', () => {
         { cardKey: 'kanji:二:meaning', text: 'first' },
         { cardKey: 'kanji:一:meaning', text: 'second' },
       ],
+      sessions: [earlier, later],
     })
     expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
   })
@@ -187,10 +247,12 @@ describe('user data replacement', () => {
   it('restores loaded user data as it was, every date a Date', async () => {
     await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
     await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'note' })
+    await addSession({ id: 'session-1', type: 'normal', startedAt: answeredAt })
+    await finishSession('session-1', new Date(2026, 10, 29, 14, 30))
     const saved = await loadUserData()
     const savedReviews = await db.reviews.toArray()
 
-    await replaceUserData({ cards: [], reviews: [], notes: [] })
+    await replaceUserData({ cards: [], reviews: [], notes: [], sessions: [] })
     await replaceUserData(saved)
 
     expect(await loadUserData()).toEqual(saved)
@@ -201,6 +263,7 @@ describe('user data replacement', () => {
     expect(card?.due).toBeInstanceOf(Date)
     expect(card?.lastReview).toBeInstanceOf(Date)
     expect((await db.reviews.toArray())[0]?.answeredAt).toBeInstanceOf(Date)
+    expect((await db.sessions.toArray())[0]?.endedAt).toBeInstanceOf(Date)
   })
 
   it('keeps the previous data when the replacement fails', async () => {
@@ -210,7 +273,7 @@ describe('user data replacement', () => {
     Object.assign(unstorable, { text: () => 'note' })
 
     await expect(
-      replaceUserData({ cards: [importedCard], reviews: [], notes: [unstorable] }),
+      replaceUserData({ cards: [importedCard], reviews: [], notes: [unstorable], sessions: [] }),
     ).rejects.toThrow()
 
     expect((await loadCards()).map((card) => card.cardKey)).toEqual(['kanji:一:meaning'])
@@ -222,6 +285,7 @@ describe('user data replacement', () => {
     await replaceUserData({
       cards: [],
       reviews: [],
+      sessions: [],
       notes: [
         { cardKey: 'kanji:持:meaning', text: 'first' },
         { cardKey: 'kanji:言:meaning', text: 'other card' },
@@ -235,6 +299,40 @@ describe('user data replacement', () => {
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'second' }),
       expect.objectContaining({ cardKey: 'kanji:人:meaning', text: 'third card' }),
     ])
+  })
+})
+
+describe('database upgrade to version 5', () => {
+  it('keeps every card, review and note, and adds an empty sessions table', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const sprint3 = new Dexie('tango')
+    sprint3.version(1).stores({ reviews: '++id, studyDay' })
+    sprint3.version(2).stores({ cards: 'cardKey, due' })
+    sprint3.version(3).stores({ notes: '++id, cardKey' })
+    sprint3.version(4).stores({})
+    const card = reviewCard(undefined, {
+      cardKey: 'kanji:一:meaning',
+      answeredAt: new Date(2026, 10, 29, 14, 0),
+      rating: 'Hard',
+    })
+    const stored = { ...review('kanji:一:meaning', card.lastReview), path: 'Q+', rating: 'Hard' }
+    await sprint3.table('cards').add(card)
+    await sprint3.table('reviews').add({ ...stored, studyDay: studyDay(stored.answeredAt) })
+    await sprint3.table('notes').add({ cardKey: 'kanji:一:meaning', text: 'confondu avec 二' })
+    const before = await Promise.all(
+      ['cards', 'reviews', 'notes'].map((name) => sprint3.table(name).toArray()),
+    )
+    sprint3.close()
+
+    await db.open()
+
+    expect(
+      await Promise.all([db.cards, db.reviews, db.notes].map((table) => table.toArray())),
+    ).toEqual(before)
+    expect(await db.sessions.count()).toBe(0)
+    // Reviews saved before the upgrade are found by session.
+    expect(await db.reviews.where('sessionId').equals('session-1').count()).toBe(1)
   })
 })
 

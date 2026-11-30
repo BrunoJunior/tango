@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 const FIXTURE = 'e2e/fixtures/backup.json'
-const RESTORED = 'Sauvegarde restaurée : 1 carte, 2 révisions et 1 note.'
+const RESTORED = 'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.'
 
 type StoredRecord = Record<string, unknown>
 
-/** Stored cards and reviews; a Date shows as "Date <ISO>", so a date stored as text stands out. */
-function storedUserData(page: Page): Promise<{ cards: StoredRecord[]; reviews: StoredRecord[] }> {
+type StoredUserData = Record<'cards' | 'reviews' | 'sessions', StoredRecord[]>
+
+/** Stored cards, reviews and sessions; a Date shows as "Date <ISO>", so a date stored as text stands out. */
+function storedUserData(page: Page): Promise<StoredUserData> {
   return page.evaluate(
     () =>
       new Promise((resolve, reject) => {
@@ -15,9 +17,10 @@ function storedUserData(page: Page): Promise<{ cards: StoredRecord[]; reviews: S
         open.onerror = () => reject(open.error)
         open.onsuccess = () => {
           const database = open.result
-          const transaction = database.transaction(['cards', 'reviews'])
+          const transaction = database.transaction(['cards', 'reviews', 'sessions'])
           const cards = transaction.objectStore('cards').getAll()
           const reviews = transaction.objectStore('reviews').getAll()
+          const sessions = transaction.objectStore('sessions').getAll()
           const describe = (record: StoredRecord): StoredRecord =>
             Object.fromEntries(
               Object.entries(record).map(([key, value]) => [
@@ -31,6 +34,7 @@ function storedUserData(page: Page): Promise<{ cards: StoredRecord[]; reviews: S
             resolve({
               cards: (cards.result as StoredRecord[]).map(describe),
               reviews: (reviews.result as StoredRecord[]).map(describe),
+              sessions: (sessions.result as StoredRecord[]).map(describe),
             })
           }
         }
@@ -84,6 +88,14 @@ test('a backup restores the answered card and its review, every date a Date', as
       path: '?',
     }),
   ])
+  // Left on the second question: the session has no end and no score (D75).
+  expect(saved.sessions).toEqual([
+    {
+      id: saved.reviews[0]?.sessionId,
+      type: 'normal',
+      startedAt: expect.stringMatching(/^Date /u),
+    },
+  ])
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -107,7 +119,7 @@ test('a backup restores the answered card and its review, every date a Date', as
   await backupFileInput(freshPage).setInputFiles(backupPath)
 
   await expect(freshPage.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 1 révision et 0 note.',
+    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note et 1 session.',
   )
   expect(questions).toEqual([])
   expect(await storedUserData(freshPage)).toEqual(saved)
@@ -148,6 +160,8 @@ test('a restore over existing data asks first, and changes nothing when declined
     'Date 2026-11-27T18:00:00.000Z',
     'Date 2026-11-28T18:30:00.000Z',
   ])
+  // A version 1 file has no sessions: the one just started is replaced like everything else.
+  expect(restored.sessions).toEqual([])
 })
 
 test('an invalid backup is rejected with its reason, before any question, and writes nothing', async ({

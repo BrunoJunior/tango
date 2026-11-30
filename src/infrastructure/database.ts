@@ -8,6 +8,7 @@ import {
 } from '../domain/learning/card.ts'
 import type { CardNote } from '../domain/learning/card-note.ts'
 import type { Review } from '../domain/learning/review.ts'
+import { sessionScore, type SessionRecord } from '../domain/learning/session-record.ts'
 import { studyDay } from '../domain/learning/study-day.ts'
 
 // The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed but
@@ -25,6 +26,7 @@ export const db = new Dexie('tango') as Dexie & {
   cards: EntityTable<Card, 'cardKey'>
   reviews: EntityTable<StoredReview, 'id'>
   notes: EntityTable<StoredNote, 'id'>
+  sessions: EntityTable<SessionRecord, 'id'>
 }
 
 db.version(1).stores({ reviews: '++id, studyDay' })
@@ -43,6 +45,9 @@ db.version(4)
     const reviews: StoredReview[] = await transaction.table('reviews').orderBy('id').toArray()
     await transaction.table('cards').bulkPut(restoreLastRating(cards, reviews))
   })
+// Sessions are stored from now on; earlier ones are not rebuilt from their reviews (D75). Reviews
+// are indexed by session to score one.
+db.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
 
 /** Saves the review and reschedules its card in one transaction: neither is saved alone. */
 export async function saveReview(review: Review): Promise<void> {
@@ -50,6 +55,28 @@ export async function saveReview(review: Review): Promise<void> {
     const card = await db.cards.get(review.cardKey)
     await db.cards.put(reviewCard(card, review))
     await db.reviews.add({ ...review, studyDay: studyDay(review.answeredAt) })
+  })
+}
+
+/** Stores a session as it starts: no end and no score until its last answer (D75). */
+export async function addSession(session: SessionRecord): Promise<void> {
+  await db.sessions.add(session)
+}
+
+/**
+ * Ends the session at its last answer and scores it from the reviews stored for it, in one
+ * transaction. Returns the score.
+ */
+export function finishSession(sessionId: string, endedAt: Date): Promise<number> {
+  return db.transaction('rw', db.sessions, db.reviews, async () => {
+    const reviews = await db.reviews.where('sessionId').equals(sessionId).toArray()
+    const score = sessionScore(reviews.map((review) => review.path))
+    const session = await db.sessions.get(sessionId)
+    if (!session) throw new Error(`No session ${sessionId} to finish`)
+    // Not update(): Dexie clones the stored record there, and turned its start date into a plain
+    // object under Playwright's fake clock.
+    await db.sessions.put({ ...session, endedAt, score })
+    return score
   })
 }
 
@@ -65,22 +92,29 @@ export function loadNotes(cardKeys: readonly string[]): Promise<CardNote[]> {
 
 /** Whether any user data is stored: an import must then ask before replacing it (D45). */
 export async function hasUserData(): Promise<boolean> {
-  const counts = await Promise.all([db.cards.count(), db.reviews.count(), db.notes.count()])
+  const counts = await Promise.all(
+    [db.cards, db.reviews, db.notes, db.sessions].map((table) => table.count()),
+  )
   return counts.some((count) => count > 0)
 }
 
-/** Every user table without its ids and study days; reviews and notes in insertion order. */
+/**
+ * Every user table without its ids and study days; reviews and notes in insertion order, sessions
+ * by start.
+ */
 export function loadUserData(): Promise<UserData> {
-  return db.transaction('r', db.cards, db.reviews, db.notes, async () => {
-    const [cards, reviews, notes] = await Promise.all([
+  return db.transaction('r', db.cards, db.reviews, db.notes, db.sessions, async () => {
+    const [cards, reviews, notes, sessions] = await Promise.all([
       db.cards.toArray(),
       db.reviews.orderBy('id').toArray(),
       db.notes.orderBy('id').toArray(),
+      db.sessions.toArray(),
     ])
     return {
       cards,
       reviews: reviews.map(toReview),
       notes: notes.map(({ cardKey, text }) => ({ cardKey, text })),
+      sessions: sessions.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()),
     }
   })
 }
@@ -89,14 +123,21 @@ export function loadUserData(): Promise<UserData> {
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
  * study day of each review is derived as when it was first saved (D39).
  */
-export async function replaceUserData({ cards, reviews, notes }: UserData): Promise<void> {
-  await db.transaction('rw', db.cards, db.reviews, db.notes, async () => {
-    await Promise.all([db.cards.clear(), db.reviews.clear(), db.notes.clear()])
+export async function replaceUserData({
+  cards,
+  reviews,
+  notes,
+  sessions,
+}: UserData): Promise<void> {
+  const tables = [db.cards, db.reviews, db.notes, db.sessions]
+  await db.transaction('rw', tables, async () => {
+    await Promise.all(tables.map((table) => table.clear()))
     await db.cards.bulkAdd(cards)
     await db.reviews.bulkAdd(
       reviews.map((review) => ({ ...review, studyDay: studyDay(review.answeredAt) })),
     )
     await db.notes.bulkAdd(notes)
+    await db.sessions.bulkAdd(sessions)
   })
 }
 
