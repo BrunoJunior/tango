@@ -235,9 +235,9 @@ Validé :
 **Kanji** :
 
 - Sens en français (pour les 149 kanji que KANJIDIC2 ne donne qu'en anglais, nos traductions, D69).
-- Lectures on et kun, pour information (pas de quiz dessus).
+- Lectures on et kun, pour information (pas de quiz dessus). Proposé (D74) : les okurigana d'une lecture kun sont entre parenthèses (い.う s'affiche い（う）) ; le tiret d'un préfixe ou d'un suffixe devient 〜 (-り : 〜り, なに- : なに〜), en on comme en kun.
 - Nombre de traits.
-- 2 ou 3 mots déjà connus qui utilisent ce kanji, avec furigana.
+- 2 ou 3 mots déjà connus qui utilisent ce kanji, avec furigana. Proposé (D73) : au plus 3 mots qui ont ce kanji parmi leurs kanji prérequis (donc pas les mots en kana) et dont la carte `jp_fr` est `connu` ou mieux au début de la session, les plus fréquents d'abord (rang du CSV). Aucun mot connu : la ligne n'apparaît pas.
 
 **Mot** :
 
