@@ -2,7 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 
 // page.goBack() stands in for the Android back button: both pop the browser history.
 
-test('back from a header screen returns to the previous screen, then home', async ({ page }) => {
+test('back from a header screen returns home, even after the other one, then leaves', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
@@ -10,16 +12,16 @@ test('back from a header screen returns to the previous screen, then home', asyn
   await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible()
 
   await page.goBack()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  expect(page.url()).toBe('about:blank')
 })
 
 test('the title leads home without stacking an entry: back from home still leaves (D84)', async ({
   page,
 }) => {
   await page.goto('/')
-  const title = page.getByRole('link', { name: 'Accueil' })
+  const title = page.getByRole('link', { name: 'Tango, accueil' })
   await expect(title).toHaveAttribute('aria-current', 'page')
   await expect(page.getByRole('heading', { name: 'Tango' })).toBeVisible()
   expect((await title.boundingBox())?.height).toBeGreaterThanOrEqual(48)
@@ -40,11 +42,11 @@ test('the title leads home after a reload or a direct open, back from home still
   page,
 }) => {
   await page.goto('/#/settings')
-  await page.getByRole('link', { name: 'Accueil' }).click()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.reload()
-  await page.getByRole('link', { name: 'Accueil' }).click()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
   await page.goBack()
   expect(page.url()).toBe('about:blank')
@@ -55,7 +57,7 @@ test('back during a session returns home, which offers to resume it', async ({ p
   await page.getByRole('button', { name: 'Réviser' }).click()
   await expect(page.getByText('1 / 30', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Sauvegarde' })).toBeHidden()
-  await expect(page.getByRole('link', { name: 'Accueil' })).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Tango, accueil' })).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Tango' })).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
@@ -118,7 +120,7 @@ test.describe('while reference data loads', () => {
     await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
 
     await page.getByRole('link', { name: 'Paramètres' }).click()
-    await page.getByRole('link', { name: 'Accueil' }).click()
+    await page.getByRole('link', { name: 'Tango, accueil' }).click()
     await page.goBack()
     release()
 
