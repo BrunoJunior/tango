@@ -92,10 +92,22 @@ export function loadLatestSession(): Promise<SessionRecord | undefined> {
   return db.sessions.orderBy('startedAt').last()
 }
 
-/** Keys of the cards answered in the session. */
-export async function loadAnsweredCardKeys(sessionId: string): Promise<string[]> {
-  const reviews = await db.reviews.where('sessionId').equals(sessionId).toArray()
-  return reviews.map((review) => review.cardKey)
+/** The reviews saved in the session. */
+export function loadSessionReviews(sessionId: string): Promise<Review[]> {
+  return db.reviews.where('sessionId').equals(sessionId).toArray()
+}
+
+/**
+ * Drops the questions of an interrupted session that cannot be rebuilt: it stays interrupted and
+ * is never offered again (D79).
+ */
+export async function abandonSession(sessionId: string): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const session = await db.sessions.get(sessionId)
+    if (!session) throw new Error(`No session ${sessionId} to abandon`)
+    const { id, type, startedAt } = session
+    await db.sessions.put({ id, type, startedAt })
+  })
 }
 
 /** Every stored card: session composition filters them in the domain (D49). */

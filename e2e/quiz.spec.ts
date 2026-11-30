@@ -146,7 +146,9 @@ test('an answered question gets a card due on a later study day', async ({ page 
   expect(cards.map((card) => studyDay(card.due) > today)).toEqual([true])
 })
 
-test('new items answered today are deducted from the daily quotas', async ({ page }) => {
+test('an abandoned session leaves its new items deducted from the daily quotas', async ({
+  page,
+}) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()
 
@@ -157,10 +159,38 @@ test('new items answered today are deducted from the daily quotas', async ({ pag
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
 
-  // Reloading must not hand out fresh quotas: 2 of the 30 new items of the day are used.
+  // The next question left the reference data, as after a correction of the data: the session
+  // cannot be rebuilt, so it is abandoned (D79).
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const store = open.result.transaction('sessions', 'readwrite').objectStore('sessions')
+          const cursor = store.openCursor()
+          cursor.onerror = () => reject(cursor.error)
+          cursor.onsuccess = () => {
+            const session = cursor.result?.value as { questions: { cardKey: string }[] }
+            const next = session.questions[2]
+            if (next) next.cardKey = 'word:99999:jp_fr'
+            store.put(session).onsuccess = () => resolve()
+          }
+        }
+      }),
+  )
   await page.reload()
+  await page.getByRole('button', { name: 'Reprendre la session (3 / 30)' }).click()
+
+  // Starting again must not hand out fresh quotas: 2 of the 30 new items of the day are used.
   await page.getByRole('button', { name: 'Commencer' }).click()
   await expectQuestion(page, 1, 28)
+  const [firstReview] = await storedRecords<StoredReview>(page, 'reviews')
+  const sessions = await storedRecords<StoredSession & { questions?: unknown }>(page, 'sessions')
+  const abandoned = sessions.find((session) => session.id === firstReview?.sessionId)
+  expect(abandoned).toBeDefined()
+  expect(abandoned).not.toHaveProperty('questions')
+  expect(abandoned).not.toHaveProperty('endedAt')
 })
 
 test('a failed question comes back as a due review on the next study day', async ({ page }) => {
@@ -426,8 +456,11 @@ test('a session interrupted on a previous study day is not offered', async ({ pa
 
   await page.clock.setSystemTime(new Date(2026, 11, 2, 4, 0))
   await page.reload()
+  // Commencer shows only once the latest session is read: no resume is offered.
   await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
-  // The offer is read after the home screen shows: give it time to appear, if it wrongly would.
-  await page.waitForTimeout(500)
   await expect(resume).toBeHidden()
+  // It stays interrupted.
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
+    expect.not.objectContaining({ endedAt: expect.anything() }),
+  ])
 })

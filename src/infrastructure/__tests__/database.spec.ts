@@ -10,7 +10,7 @@ import {
   db,
   finishSession,
   hasUserData,
-  loadAnsweredCardKeys,
+  loadSessionReviews,
   loadCards,
   loadLatestSession,
   loadNotes,
@@ -177,7 +177,10 @@ describe('database', () => {
     })
 
     expect(await loadLatestSession()).toEqual(latest)
-    expect(await loadAnsweredCardKeys('b')).toEqual(['kanji:一:meaning', 'kanji:三:meaning'])
+    expect((await loadSessionReviews('b')).map((stored) => stored.cardKey)).toEqual([
+      'kanji:一:meaning',
+      'kanji:三:meaning',
+    ])
   })
 
   it('refuses to finish a session that was never stored', async () => {

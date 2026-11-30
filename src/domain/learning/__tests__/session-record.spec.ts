@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnswerPath } from '../review.ts'
-import { resumableSession, sessionScore, type SessionRecord } from '../session-record.ts'
+import { interruptedSession, sessionScore, type SessionRecord } from '../session-record.ts'
 
 describe('sessionScore', () => {
   it.each<[readonly AnswerPath[], number]>([
@@ -33,7 +33,7 @@ describe('sessionScore', () => {
   })
 })
 
-describe('resumableSession', () => {
+describe('interruptedSession', () => {
   // Evening of study day 2026-11-29.
   const now = new Date(2026, 10, 29, 20, 0)
   const multipleChoice = { choices: ['a', 'b', 'c', 'd'], answer: 'a' }
@@ -48,46 +48,62 @@ describe('resumableSession', () => {
     questions,
   }
 
+  function answers(count: number) {
+    return questions
+      .slice(0, count)
+      .map(({ cardKey }, index) => ({ cardKey, answeredAt: new Date(2026, 10, 29, 19, index + 1) }))
+  }
+
   it('resumes an interrupted session of the day at its first unanswered question', () => {
-    expect(resumableSession(interrupted, ['kanji:一:meaning'], now)).toEqual({
-      id: 'session-1',
-      questions,
-      position: 1,
+    expect(interruptedSession(interrupted, answers(1), now)).toEqual({
+      kind: 'resumable',
+      session: { id: 'session-1', questions, position: 1 },
     })
   })
 
   it('resumes a session interrupted before its first answer at its first question', () => {
-    expect(resumableSession(interrupted, [], now)?.position).toBe(0)
+    expect(interruptedSession(interrupted, [], now)).toEqual({
+      kind: 'resumable',
+      session: expect.objectContaining({ position: 0 }),
+    })
   })
 
-  it('does not resume a finished session', () => {
+  it('finishes at its last answer a session of the day whose questions are all answered', () => {
+    // Answers in any stored order: the latest one ends the session.
+    const [first, second, last] = answers(3)
+    if (!first || !second || !last) throw new Error('three answers expected')
+
+    expect(interruptedSession(interrupted, [last, first, second], now)).toEqual({
+      kind: 'answered',
+      lastAnsweredAt: last.answeredAt,
+    })
+  })
+
+  it('leaves a finished session alone', () => {
     const finished = { ...interrupted, endedAt: now, score: 20 }
 
-    expect(resumableSession(finished, ['kanji:一:meaning'], now)).toBeNull()
+    expect(interruptedSession(finished, answers(1), now)).toBeNull()
   })
 
-  it('does not resume a session whose questions are all answered', () => {
-    const answered = questions.map((question) => question.cardKey)
-
-    expect(resumableSession(interrupted, answered, now)).toBeNull()
-  })
-
-  it('does not resume a session stored without its questions', () => {
+  it('leaves alone a session stored without its questions', () => {
     const { id, type, startedAt } = interrupted
 
-    expect(resumableSession({ id, type, startedAt }, [], now)).toBeNull()
+    expect(interruptedSession({ id, type, startedAt }, answers(3), now)).toBeNull()
   })
 
-  it('does not resume a session started on a previous study day', () => {
+  it.each([
+    ['partly', 1],
+    ['fully', 3],
+  ])('leaves alone a %s answered session started on a previous study day', (_, count) => {
     // 3:59 a.m. on November 29 still belongs to study day 2026-11-28.
     const lastNight = { ...interrupted, startedAt: new Date(2026, 10, 29, 3, 59) }
 
-    expect(resumableSession(lastNight, [], now)).toBeNull()
+    expect(interruptedSession(lastNight, answers(count), now)).toBeNull()
   })
 
   it('resumes after midnight a session started the evening before, on the same study day', () => {
     const afterMidnight = new Date(2026, 10, 30, 1, 0)
 
-    expect(resumableSession(interrupted, [], afterMidnight)?.position).toBe(0)
+    expect(interruptedSession(interrupted, [], afterMidnight)?.kind).toBe('resumable')
   })
 })

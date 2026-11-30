@@ -11,15 +11,17 @@ import {
   shuffle,
   type SessionItem,
 } from '../domain/learning/session.ts'
-import { resumableSession, type ResumableSession } from '../domain/learning/session-record.ts'
+import { interruptedSession, type ResumableSession } from '../domain/learning/session-record.ts'
 import type { Card } from '../domain/learning/card.ts'
 import type { Word } from '../domain/reference/word.ts'
 import {
+  abandonSession,
   addSession,
-  loadAnsweredCardKeys,
+  finishSession,
   loadCards,
   loadLatestSession,
   loadNotes,
+  loadSessionReviews,
   saveReview,
 } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
@@ -72,19 +74,35 @@ export async function startSession(now: Date): Promise<Session> {
   return session
 }
 
-/** The latest session, if it was interrupted today and has unanswered questions (D79). */
-export async function findResumableSession(now: Date): Promise<ResumableSession | null> {
+/**
+ * The latest session to resume, if it was interrupted today with unanswered questions. One whose
+ * questions are all answered, the app closed before its score, is finished at its last answer
+ * instead (D79).
+ */
+export async function settleLatestSession(now: Date): Promise<ResumableSession | null> {
   const latest = await loadLatestSession()
-  return latest ? resumableSession(latest, await loadAnsweredCardKeys(latest.id), now) : null
+  if (!latest) return null
+  const interrupted = interruptedSession(latest, await loadSessionReviews(latest.id), now)
+  if (interrupted?.kind === 'answered') await finishSession(latest.id, interrupted.lastAnsweredAt)
+  return interrupted?.kind === 'resumable' ? interrupted.session : null
 }
 
 /**
  * The interrupted session again, every question in its stored order with its stored choices. Notes
- * and seen words are read anew: those of the current cards (D78).
+ * and seen words are read anew: those of the current cards (D78). Null when a question is no
+ * longer in the reference data: the session is abandoned, so that it never blocks (D79).
  */
-export async function resumeSession({ id, questions }: ResumableSession): Promise<Session> {
+export async function resumeSession({ id, questions }: ResumableSession): Promise<Session | null> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  return { id, items: await quizItems(resumedItems(questions, kanji, words), words, cards) }
+  let items
+  try {
+    items = resumedItems(questions, kanji, words)
+  } catch (cause) {
+    console.error(cause)
+    await abandonSession(id)
+    return null
+  }
+  return { id, items: await quizItems(items, words, cards) }
 }
 
 /** Adds to each item the notes of its card and, for a kanji, its seen words (D73). */

@@ -2,9 +2,9 @@
 import { computed, ref, watch } from 'vue'
 import {
   answerQuestion,
-  findResumableSession,
   finishSession,
   resumeSession,
+  settleLatestSession,
   startSession,
   type Claim,
   type ResumableSession,
@@ -34,8 +34,11 @@ const nothingToReview = ref(false)
 /** Outcome of the last export or import, on the home screen. */
 const fileStatus = ref<string | null>(null)
 const fileError = ref<string | null>(null)
-/** The interrupted session the home screen offers to resume, read each time home shows (D79). */
-const resumable = ref<ResumableSession | null>(null)
+/**
+ * The interrupted session the home screen offers to resume instead of starting one, read each time
+ * home shows; undefined until read, so that Commencer is never tapped while one is resumable (D79).
+ */
+const resumable = ref<ResumableSession | null | undefined>(undefined)
 
 const current = computed(() => session.value?.items[index.value])
 const screen = computed(() => {
@@ -59,11 +62,12 @@ watch(screen, () => {
 
 /** Never blocks the home screen: on failure, no resume is offered. */
 async function refreshResumable(): Promise<void> {
-  resumable.value = null
+  resumable.value = undefined
   try {
-    resumable.value = await findResumableSession(new Date())
+    resumable.value = await settleLatestSession(new Date())
   } catch (cause) {
     console.error(cause)
+    resumable.value = null
   }
 }
 void refreshResumable()
@@ -84,7 +88,10 @@ async function resume(interrupted: ResumableSession): Promise<void> {
   fileError.value = null
   nothingToReview.value = false
   await run('Impossible de reprendre la session.', async () => {
-    showSession(await resumeSession(interrupted), interrupted.position)
+    const resumed = await resumeSession(interrupted)
+    // Abandoned, as it could not be rebuilt: Commencer takes its place (D79).
+    if (resumed === null) resumable.value = null
+    else showSession(resumed, interrupted.position)
   })
 }
 
@@ -274,7 +281,13 @@ function goHome(): void {
       >
         Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
       </button>
-      <button type="button" :class="{ primary: !resumable }" :disabled="busy" @click="start">
+      <button
+        v-else-if="resumable === null"
+        type="button"
+        class="primary"
+        :disabled="busy"
+        @click="start"
+      >
         Commencer
       </button>
       <section class="files">

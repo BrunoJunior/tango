@@ -1,5 +1,5 @@
 import type { MultipleChoice } from './multiple-choice.ts'
-import type { AnswerPath } from './review.ts'
+import type { AnswerPath, Review } from './review.ts'
 import { studyDay } from './study-day.ts'
 
 /** Normal for now; "plus ratés" sessions come with the Stats sprint. */
@@ -35,20 +35,30 @@ export interface ResumableSession {
 }
 
 /**
- * The session as resumable: interrupted on the current study day, with its questions stored and
- * some of them still unanswered; null otherwise (D79).
+ * What the home screen does with the latest session (D79): resume it, or finish it at its last
+ * answer when the app was closed between that answer and the score.
  */
-export function resumableSession(
+export type InterruptedSession =
+  | { readonly kind: 'resumable'; readonly session: ResumableSession }
+  | { readonly kind: 'answered'; readonly lastAnsweredAt: Date }
+
+/**
+ * The session, if interrupted on the current study day with its questions stored: resumable at its
+ * first unanswered question, or answered when none is left; null otherwise (D79).
+ */
+export function interruptedSession(
   session: SessionRecord,
-  answeredCardKeys: readonly string[],
+  answers: readonly Pick<Review, 'cardKey' | 'answeredAt'>[],
   now: Date,
-): ResumableSession | null {
+): InterruptedSession | null {
   const { id, questions, endedAt, startedAt } = session
   if (!questions || endedAt !== undefined || studyDay(startedAt) !== studyDay(now)) return null
-  const answered = new Set(answeredCardKeys)
+  const answered = new Set(answers.map((answer) => answer.cardKey))
   // Answers are saved in question order: the answered questions come first.
   const position = questions.findIndex((question) => !answered.has(question.cardKey))
-  return position === -1 ? null : { id, questions, position }
+  if (position !== -1) return { kind: 'resumable', session: { id, questions, position } }
+  const lastAnsweredAt = Math.max(...answers.map((answer) => answer.answeredAt.getTime()))
+  return { kind: 'answered', lastAnsweredAt: new Date(lastAnsweredAt) }
 }
 
 /** (number of L+ + 0.5 × number of Q+) / number of questions × 20, `regles.md` §11. */
