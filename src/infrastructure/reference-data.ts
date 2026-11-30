@@ -7,7 +7,6 @@ export type QuizKanji = Pick<
   Kanji,
   | 'character'
   | 'meanings'
-  | 'meaningLanguage'
   | 'onReadings'
   | 'kunReadings'
   | 'strokeCount'
@@ -88,14 +87,9 @@ function furiganaSegments(value: unknown, field: string): readonly FuriganaSegme
 
 function parseKanji(entry: unknown): QuizKanji {
   const fields = record(entry)
-  const meaningLanguage = fields.meaningLanguage
-  if (meaningLanguage !== 'fr' && meaningLanguage !== 'en') {
-    throw new Error('meaningLanguage: expected "fr" or "en"')
-  }
   return {
     character: nonEmptyString(fields.character, 'character'),
     meanings: stringArray(fields.meanings, 'meanings', { nonEmpty: true }),
-    meaningLanguage,
     onReadings: stringArray(fields.onReadings, 'onReadings', { nonEmpty: false }),
     kunReadings: stringArray(fields.kunReadings, 'kunReadings', { nonEmpty: false }),
     strokeCount: positiveInteger(fields.strokeCount, 'strokeCount'),

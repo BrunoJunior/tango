@@ -24,11 +24,7 @@ const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props
     <p v-if="wordForm.reading" class="reading" lang="ja">{{ wordForm.reading }}</p>
     <p class="category">{{ item.word.category }}</p>
   </template>
-  <div
-    v-if="choices"
-    class="choices"
-    :lang="item.kind === 'kanji' ? item.kanji.meaningLanguage : undefined"
-  >
+  <div v-if="choices" class="choices">
     <button
       v-for="choice in choices"
       :key="choice"

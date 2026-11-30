@@ -62,8 +62,8 @@ export function parseFrenchMeanings(text: string): ReadonlyMap<string, readonly 
 }
 
 /**
- * Replaces English meanings with our French translations. Every kanji must end up with
- * French meanings, and every translation must replace English meanings of a known kanji.
+ * Gives our French translations to the kanji without French meanings. Every kanji must end up
+ * with French meanings, and every translation must go to a known kanji that has none.
  */
 export function addFrenchMeanings(
   entries: readonly KanjiEntry[],
@@ -75,7 +75,7 @@ export function addFrenchMeanings(
   const missing: string[] = []
   const merged = entries.map((entry): KanjiEntry => {
     const meanings = frenchMeanings.get(entry.character)
-    if (entry.meaningLanguage === 'fr') {
+    if (entry.meanings.length > 0) {
       if (meanings) throw new Error(`${entry.character} already has French meanings`)
       return entry
     }
@@ -83,7 +83,7 @@ export function addFrenchMeanings(
       missing.push(entry.character)
       return entry
     }
-    return { ...entry, meanings, meaningLanguage: 'fr' }
+    return { ...entry, meanings }
   })
   if (missing.length > 0) {
     throw new Error(`no French meaning for ${missing.length} kanji: ${missing.join(' ')}`)
@@ -117,14 +117,11 @@ function toKanjiEntries(record: Record<string, unknown>): KanjiEntry[] {
   if (record.t === 'f') return [] // Non-jōyō frequency entry: not part of the reference.
   if (record.t !== 'k') throw new Error(`unknown line type ${JSON.stringify(record.t)}`)
   const meanings = asObject(record.mean, 'mean')
-  const french = optionalStrings(meanings.fr, 'mean.fr')
-  const english = optionalStrings(meanings.en, 'mean.en')
-  if (english.length === 0) throw new Error('mean.en is required')
   return [
     {
       character: singleCharacter(record.c),
-      meanings: french.length > 0 ? french : english,
-      meaningLanguage: french.length > 0 ? 'fr' : 'en',
+      // Empty when KANJIDIC2 only gives English meanings: addFrenchMeanings fills them.
+      meanings: optionalStrings(meanings.fr, 'mean.fr'),
       onReadings: optionalStrings(record.on, 'on'),
       kunReadings: optionalStrings(record.kun, 'kun'),
       strokeCount: positiveInteger(record.strokes, 'strokes'),

@@ -7,8 +7,6 @@ export type JlptLevel = (typeof JLPT_LEVELS)[number]
 export interface KanjiEntry {
   readonly character: string
   readonly meanings: readonly string[]
-  /** French when the source has French meanings, English otherwise. */
-  readonly meaningLanguage: 'fr' | 'en'
   readonly onReadings: readonly string[]
   readonly kunReadings: readonly string[]
   readonly strokeCount: number

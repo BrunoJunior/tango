@@ -9,7 +9,6 @@ function entry(
   return {
     character,
     meanings: ['meaning'],
-    meaningLanguage: 'fr',
     onReadings: [],
     kunReadings: [],
     strokeCount: 1,

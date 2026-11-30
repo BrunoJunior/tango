@@ -46,9 +46,8 @@ Mauvaises réponses du QCM (validé) :
 - Kanji : en priorité, sens de kanji qui partagent un composant avec le kanji testé (champ `parts`). Ce sont les confusions réelles observées (持 / 寺, 聞 / 耳). Repli : kanji de même niveau JLPT, puis n'importe quel kanji.
 - Mot (`jp_fr`) : en priorité, traductions de mots de la même catégorie grammaticale. Repli : n'importe quel mot (certaines catégories ont moins de 4 mots).
 - Mot (`fr_jp`) : mêmes règles, les choix sont des mots japonais.
-- Les 4 choix sont dans la même langue : un kanji sans sens français n'a que des choix en anglais, et inversement.
 - Exclusion : un choix dont un sens recoupe un sens de la bonne réponse est écarté (pas de synonyme piège).
-- Validé (D66) : les kanji qui partagent le plus de composants passent en premier, puis ceux du même niveau JLPT (les kanji sans niveau forment un niveau), puis les autres ; les 3 mauvaises réponses sont tirées au hasard parmi les 10 premiers candidats valides, pour qu'elles varient d'une fois à l'autre. La règle de langue ne vise que les kanji : toutes les traductions de mots sont en français.
+- Validé (D66) : les kanji qui partagent le plus de composants passent en premier, puis ceux du même niveau JLPT (les kanji sans niveau forment un niveau), puis les autres ; les 3 mauvaises réponses sont tirées au hasard parmi les 10 premiers candidats valides, pour qu'elles varient d'une fois à l'autre. Tous les sens et toutes les traductions sont en français (D69) : pas de règle de langue.
 - Validé (D67) : un choix de kanji montre tous ses sens, comme la correction ; un choix de mot montre sa traduction. Deux sens se recoupent s'ils sont égaux, à la casse près, une fois retirées les précisions entre parenthèses ; une traduction se découpe en sens sur « ; », « , » et « : » (« copule : être » donne « copule » et « être »). Deux choix n'ont jamais de sens commun, même deux mauvaises réponses.
 - Validé (D68) : un choix enregistre aussitôt la réponse (`Q+` ou `Q-`), puis la correction complète s'affiche avec « Bonne réponse ! » ou « Mauvaise réponse. » et le choix fait. Les choix sont tirés au lancement de la session.
 

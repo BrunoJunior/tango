@@ -4,7 +4,6 @@ import { parseKanjiList, parseWords } from '../reference-data.ts'
 const VALID = {
   character: '言',
   meanings: ['dire'],
-  meaningLanguage: 'fr',
   onReadings: ['ゲン', 'ゴン'],
   kunReadings: [],
   strokeCount: 7,
@@ -33,7 +32,6 @@ describe('parseKanjiList', () => {
       {
         character: '言',
         meanings: ['dire'],
-        meaningLanguage: 'fr',
         onReadings: ['ゲン', 'ゴン'],
         kunReadings: [],
         strokeCount: 7,
@@ -61,7 +59,6 @@ describe('parseKanjiList', () => {
     ['an empty character', { ...VALID, character: '' }, 'character'],
     ['no meaning', { ...VALID, meanings: [] }, 'meanings'],
     ['a non-string meaning', { ...VALID, meanings: [1] }, 'meanings'],
-    ['an unknown meaning language', { ...VALID, meaningLanguage: 'de' }, 'meaningLanguage'],
     ['missing readings', { ...VALID, onReadings: undefined }, 'onReadings'],
     ['an empty reading', { ...VALID, kunReadings: [''] }, 'kunReadings'],
     ['a fractional stroke count', { ...VALID, strokeCount: 1.5 }, 'strokeCount'],

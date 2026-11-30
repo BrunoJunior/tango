@@ -108,7 +108,6 @@ describe('parseKanjiJsonl', () => {
       {
         character: '人',
         meanings: ['personne'],
-        meaningLanguage: 'fr',
         onReadings: ['ジン'],
         kunReadings: ['ひと'],
         strokeCount: 2,
@@ -119,13 +118,12 @@ describe('parseKanjiJsonl', () => {
     ])
   })
 
-  it('falls back to English meanings and fills absent fields', () => {
+  it('leaves out English meanings and fills absent fields', () => {
     const [kanji] = parseKanjiJsonl(
       jsonl({ t: 'k', c: '人', strokes: 2, mean: { en: ['person'] } }),
     )
     expect(kanji).toMatchObject({
-      meanings: ['person'],
-      meaningLanguage: 'en',
+      meanings: [],
       onReadings: [],
       kunReadings: [],
       jlpt: null,
@@ -153,7 +151,7 @@ describe('parseKanjiJsonl', () => {
       jsonl({ ...KANJI, strokes: undefined }),
       'strokes must be a positive integer',
     ],
-    ['no English meaning', jsonl({ ...KANJI, mean: { fr: ['personne'] } }), 'mean.en is required'],
+    ['a missing mean', jsonl({ ...KANJI, mean: undefined }), 'mean must be an object'],
     ['an unknown JLPT level', jsonl({ ...KANJI, jlpt: 'N6' }), 'jlpt must be one of'],
     [
       'readings that are not strings',
@@ -192,21 +190,21 @@ describe('parseFrenchMeanings', () => {
 })
 
 describe('addFrenchMeanings', () => {
-  const english = parseKanjiJsonl(
+  const untranslated = parseKanjiJsonl(
     jsonl({ t: 'k', c: '大', strokes: 3, mean: { en: ['big'] } }, { ...KANJI, c: '人' }).replace(
       '"count":1',
       '"count":2',
     ),
   )
 
-  it('gives French meanings to the kanji that only have English ones', () => {
-    const [big, person] = addFrenchMeanings(english, new Map([['大', ['grand']]]))
-    expect(big).toMatchObject({ character: '大', meanings: ['grand'], meaningLanguage: 'fr' })
-    expect(person).toMatchObject({ meanings: ['personne'], meaningLanguage: 'fr' })
+  it('gives French meanings to the kanji without any', () => {
+    const [big, person] = addFrenchMeanings(untranslated, new Map([['大', ['grand']]]))
+    expect(big).toMatchObject({ character: '大', meanings: ['grand'] })
+    expect(person).toMatchObject({ meanings: ['personne'] })
   })
 
   it.each([
-    ['a kanji left in English', new Map(), 'no French meaning for 1 kanji: 大'],
+    ['a kanji left without French meaning', new Map(), 'no French meaning for 1 kanji: 大'],
     [
       'an unknown kanji',
       new Map([
@@ -224,7 +222,7 @@ describe('addFrenchMeanings', () => {
       '人 already has French meanings',
     ],
   ])('rejects %s', (_, frenchMeanings, message) => {
-    expect(() => addFrenchMeanings(english, frenchMeanings)).toThrow(message)
+    expect(() => addFrenchMeanings(untranslated, frenchMeanings)).toThrow(message)
   })
 })
 
@@ -242,7 +240,7 @@ describe('the real sources', () => {
   })
 
   it('give French meanings to every kanji', () => {
-    expect(kanji.filter((entry) => entry.meaningLanguage !== 'fr')).toEqual([])
+    expect(kanji.filter((entry) => entry.meanings.length === 0)).toEqual([])
   })
 
   it('build every word, furigana included, and flag the 8 non-jōyō words', () => {
