@@ -8,7 +8,9 @@
 | 2. Remplacer Claude.ai | Abandonner les quiz dans le chat | Purge des données du sprint 1. FSRS (D27), composition de session (révisions + quota du jour, limite de 50 en dur, D46), import de `suivi_japonais.json`, export/import de sauvegarde. |
 | 3. Vocabulaire | Le quiz complet | Mots `jp_fr`, règles de déblocage, catégorie, homographes, furigana, notes des particules, « Pas sûr » + QCM, statuts calculés (déblocage), table `sessions` et note sur 20 en fin de session. |
 | 4. Navigation | Des écrans dédiés, le retour arrière qui ne quitte pas l'appli | Reprise d'une session interrompue (rechargement, appli fermée) : « Reprendre la session (n / total) » sur l'accueil. Routes (vue-router ; Pinia n'est pas un routeur et reste exclu, `regles-codage.md` §6). Retour arrière d'Android : revient à l'écran précédent, pendant une session ramène à l'accueil. Icônes dans l'en-tête plutôt qu'un menu burger, tant qu'il y a peu d'écrans. Écran Sauvegarde (export, import de l'existant, restauration, sortis de l'accueil). Écran de paramètres (icône roue dentée, D46). Bouton de l'accueil avec le nombre de questions de la session, et le total dû quand la limite coupe (« Réviser (50 / 112) »). |
-| 5. Stats | Suivre sa progression | Complétion JLPT (avec « hors JLPT »), éléments les plus ratés, session dédiée, facette `fr_jp`. Écran Stats. À discuter avant le sprint : tuiles de l'accueil (note de la dernière session, graphique des dernières notes). |
+| 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
+| 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre, tuiles de l'accueil (note de la dernière session, graphique des dernières notes). |
+| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
@@ -16,9 +18,17 @@ Ordre du sprint 2 : #13 cartes FSRS → #14 session (révisions + quota) → #15
 
 Ordre du sprint 3 : #21 statuts et déblocage → #22 furigana → #23 quiz des mots → #24 Pas sûr + QCM → #25 notes des particules → #26 correction des kanji → #27 sessions et note sur 20.
 
-Sprints 1 à 3 terminés.
-
 Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 écran Sauvegarde → #43 taille de session sur le bouton → #50 titre vers l'accueil → #44 réglages.
+
+Sprints 1 à 4 terminés.
+
+Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind CSS → #53 écran Stats et complétion JLPT → #54 plus ratés et leur session → #64 graphiques par jour → #59 vérification automatique de la saisie → #56 question `fr_jp` → #57 cartes `fr_jp` et leur quota.
+
+Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité → #67 mode sombre → #55 tuiles de l'accueil.
+
+Ordre du sprint 7 : #60 modification des notes.
+
+Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
 Pourquoi cet ordre :
 

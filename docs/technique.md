@@ -129,6 +129,8 @@ Statuts et déblocage (#21, `regles.md` §5 et §11) :
 - `cardStatus(card)` (`src/domain/learning/status.ts`) : `new` sans carte, `seen` si `lastRating` vaut `Again`, puis selon `stability` : `inProgress` sous 7 jours, `known` de 7 inclus à 21 exclu, `mastered` à partir de 21. `isKnownOrBetter(status)` : `known` ou `mastered`.
 - `isWordAvailable(word, cardsByKey)` (`src/domain/learning/unlock.ts`) : vrai si le mot a déjà une carte `word:<rang>:jp_fr` (il reste actif), sinon si chacun de ses `prerequisiteKanji` est `known` ou mieux d'après sa carte `kanji:<caractère>:meaning`. Un mot en kana n'a aucun kanji prérequis : il est toujours disponible (D59). Utilisé par la composition de session (#23).
 
+Complétion JLPT (#53, `regles.md` §11, D95) : `jlptCompletion(kanji, cards)` (`src/domain/learning/completion.ts`) rend une `LevelCompletion` (`{ level, completed, total }`) par niveau, N5 à N1 puis `null` (« Hors JLPT »), même vide : `total` = kanji du référentiel à ce niveau, `completed` = ceux dont la carte `kanji:<caractère>:meaning` est `known` ou mieux (`cardStatus`, `isKnownOrBetter`). Les cartes de mots et les cartes de kanji absents du référentiel ne comptent pas. `completionPercentText(completed, total)` donne le pourcentage à afficher, arrondi à l'entier inférieur, « < 1 % » si au moins un kanji est complété mais moins de 1 %, « 0 % » sans kanji complété ou si `total` vaut 0. `loadJlptCompletion()` (`src/application/stats.ts`) lit le référentiel des kanji et les cartes, sans rien écrire.
+
 Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Taille de session (#43, D87) : `sessionSize(kanji, words, cards, settings, now)` (`src/domain/learning/session.ts`) rend `{ questions, available }` : `questions` est la longueur de ce que `composeSession` composerait, `available` le nombre de révisions dues (sans limite) plus les nouveaux kanji et mots dans le reste de leur quota. Les deux fonctions partagent `onOffer` (ce qui est offert, avant la limite) et `capped` (la taille maximale, D62). `nextSessionSize(now)` (`application/session.ts`) lit le référentiel, les cartes et les réglages, comme `startSession`, sans rien écrire. `HomeScreen.vue` l'appelle à chaque affichage et à chaque retour au premier plan (`visibilitychange`, écouteur posé au montage, retiré au démontage), après `settleLatestSession` et seulement sans session à reprendre ; les deux résultats s'affichent ensemble, une relecture dépassée par une plus récente est ignorée. Le bouton affiche « Réviser (N) », ou « Réviser (N / total) » si N < total, « Réviser » sans nombre si le compte échoue, ou désactivé si N = 0 (avec « Rien à réviser », relié par `aria-describedby`, D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
 Sessions et note sur 20 (#27, D75, D76) : `startSession` enregistre la session composée, si elle a au moins une question (`addSession({ id, type: 'normal', startedAt })`). Quand la réponse enregistrée est celle de la dernière question, `useSession()` (`src/ui/use-session.ts`) appelle `finishSession(id, now)` (`src/infrastructure/database.ts`, réexporté par `application/session.ts`) : une transaction lit les révisions de la session (index `sessionId`), calcule `sessionScore(paths)` (`src/domain/learning/session-record.ts`) et réécrit la session avec `endedAt` et `score` (`get` puis `put`, pas `update`, D75). L'écran de fin affiche la note rendue, arrondie à une décimale. `hasUserData()` compte aussi les sessions.
@@ -160,7 +162,7 @@ src/
     reference/      # Kanji, Word : référentiel en lecture seule
     learning/       # Card, Review, Session, déblocage, composition de session, note sur 20, statuts
   application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
-                    # importLegacyProgress, exportBackup, importBackup, getStats
+                    # importLegacyProgress, exportBackup, importBackup, loadJlptCompletion
   infrastructure/   # Dexie (stockage), chargement des JSON de référence
   ui/               # Vue 3 : écrans, appelle uniquement les cas d'usage
 ```
@@ -175,30 +177,31 @@ Règles :
 
 ### Écrans et navigation (validé, D81 à D84)
 
-`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43). Styles en utilitaires Tailwind dans les gabarits, jetons et styles de base dans `src/ui/style.css` (D94). Composants partagés : `AppButton.vue` (boutons), `HeaderIconLink.vue` (icônes de l'en-tête), `HeaderScreen.vue` (écrans de l'en-tête, Sauvegarde et Paramètres : titre puis contenu en haut, D93).
+`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43). Styles en utilitaires Tailwind dans les gabarits, jetons et styles de base dans `src/ui/style.css` (D94). Composants partagés : `AppButton.vue` (boutons), `HeaderIconLink.vue` (icônes de l'en-tête), `HeaderScreen.vue` (écrans de l'en-tête, Statistiques, Sauvegarde et Paramètres : titre puis contenu en haut, D93).
 
 | Route | Nom | Composant | Contenu |
 | --- | --- | --- | --- |
 | `/` | `home` | `HomeScreen.vue` | « Reprendre la session (n / total) » ou « Réviser (N) » / « Réviser (N / total) » (D87), « Rien à réviser » |
 | `/session` | `session` | `SessionScreen.vue` | Question, QCM, correction (`QuestionScreen.vue`, `CorrectionScreen.vue`), fin et note ; aucune entrée d'historique par question |
+| `/stats` | `stats` | `StatsScreen.vue` | Lecture seule, une `section` par statistique sous son `h3` (D95) : « Complétion JLPT », une ligne par niveau (N5 à N1, « Hors JLPT ») avec « completed / total (n %) » et une barre `<progress>` nommée par le niveau |
 | `/backup` | `backup` | `BackupScreen.vue` | Export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
 | `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des quatre réglages, « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`) et focalisé (D92) ; pas de garde de sortie |
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
 
-En-tête : « Tango », puis, hors session, deux liens-icônes en SVG (disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien vers l'accueil (maison en SVG, nom accessible « Tango, accueil ») : `goHome()` fait `router.back()` si l'accueil est juste derrière, sinon `replace` (ouverture directe), sans jamais ajouter d'entrée (D84).
+En-tête : « Tango », puis, hors session, trois liens-icônes en SVG, dans cet ordre (graphique en barres « Statistiques », disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`, D84 amendée) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien vers l'accueil (maison en SVG, nom accessible « Tango, accueil ») : `goHome()` fait `router.back()` si l'accueil est juste derrière, sinon `replace` (ouverture directe), sans jamais ajouter d'entrée (D84).
 
 Retour arrière (Android ou navigateur, D82) :
 
 | Écran | Retour |
 | --- | --- |
 | Accueil | Quitte l'appli |
-| Sauvegarde, Paramètres | Accueil : depuis un autre écran que l'accueil, les icônes de l'en-tête remplacent l'entrée courante (D82) |
+| Statistiques, Sauvegarde, Paramètres | Accueil : depuis un autre écran que l'accueil, les icônes de l'en-tête remplacent l'entrée courante (D82) |
 | Session : question, QCM, correction | Accueil ; les réponses déjà enregistrées le restent (D42), « Reprendre la session (n / total) » |
 | Session : fin | Accueil (session terminée : « Réviser (N) », relu) |
 | Erreur | Accueil |
 
 « Retour à l'accueil » (fin, erreur pendant la session) fait `history.back()` une seule fois : l'historique ne garde jamais une session derrière l'accueil.
 
-État partagé (D83) : `useSession()` (`src/ui/use-session.ts`), composable à état de module, porte la session en cours (session, position, premier choix, choix du QCM, saisie, note, `busy`, erreur) et les actions de réponse. Quitter `/session` vide la session en mémoire. L'état propre à l'accueil reste dans `HomeScreen.vue` ; celui de l'écran Sauvegarde (occupé, message de résultat) dans `BackupScreen.vue` (D85) ; celui de l'écran Paramètres (valeurs saisies, message) dans `SettingsScreen.vue`, qui passe par `src/application/settings.ts` (`loadSettings`, `checkSettings`, `saveSettings`).
+État partagé (D83) : `useSession()` (`src/ui/use-session.ts`), composable à état de module, porte la session en cours (session, position, premier choix, choix du QCM, saisie, note, `busy`, erreur) et les actions de réponse. Quitter `/session` vide la session en mémoire. L'état propre à l'accueil reste dans `HomeScreen.vue` ; celui de l'écran Sauvegarde (occupé, message de résultat) dans `BackupScreen.vue` (D85) ; celui de l'écran Paramètres (valeurs saisies, message) dans `SettingsScreen.vue`, qui passe par `src/application/settings.ts` (`loadSettings`, `checkSettings`, `saveSettings`) ; celui de l'écran Statistiques (complétion lue, erreur) dans `StatsScreen.vue`, qui passe par `src/application/stats.ts`.
 - Termes du domaine : voir `glossaire.md`.

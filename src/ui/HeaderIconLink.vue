@@ -2,7 +2,7 @@
 import { RouterLink, useRoute } from 'vue-router'
 
 /** A header icon leading to a header screen; the icon's paths go in the slot (D84). */
-defineProps<{ to: 'backup' | 'settings'; label: string }>()
+defineProps<{ to: 'stats' | 'backup' | 'settings'; label: string }>()
 const route = useRoute()
 </script>
 
