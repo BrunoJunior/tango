@@ -36,10 +36,10 @@ function readings(list: readonly string[]): string {
       <dd lang="ja">{{ readings(item.kanji.kunReadings) }}</dd>
       <dt>Traits</dt>
       <dd>{{ item.kanji.strokeCount }}</dd>
-      <template v-if="item.knownWords.length > 0">
-        <dt>Mots connus</dt>
-        <dd class="known-words">
-          <template v-for="(word, position) in item.knownWords" :key="word.rank">
+      <template v-if="item.seenWords.length > 0">
+        <dt>Mots vus</dt>
+        <dd class="seen-words">
+          <template v-for="(word, position) in item.seenWords" :key="word.rank">
             <template v-if="position > 0">、</template>
             <FuriganaText v-if="word.furigana" :segments="word.furigana" />
           </template>

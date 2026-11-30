@@ -222,28 +222,28 @@ test('the correction of a particle shows its note', async ({ page }) => {
   await expect(note).toContainText('Ce parapluie est à ma mère.')
 })
 
-test('the correction of a kanji shows its known words and readable kun readings', async ({
+test('the correction of a kanji shows its seen words and readable kun readings', async ({
   page,
 }) => {
-  // 言 is due on December 1: asked first, before the new items. 言う (rank 25) and 言葉 (rank 300)
-  // are known (stability of 7 days or more) and not due.
+  // 言 is due on December 1: asked first, before the new items. 言う (rank 25), last failed, and
+  // 言葉 (rank 300) have been seen and are not due.
   await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
   // Each draw keeps its position: the session stays in priority order (D50).
   await page.addInitScript(() => {
     Math.random = () => 0.999
   })
-  const card = (cardKey: string, due: string, stability: number) => ({
+  const card = (cardKey: string, due: string, lastRating = 'Good') => ({
     cardKey,
     state: 'review',
     due,
-    stability,
+    stability: 3,
     difficulty: 5,
     scheduledDays: 10,
     learningSteps: 0,
     reps: 3,
     lapses: 0,
     lastReview: '2026-11-25T09:00:00.000Z',
-    lastRating: 'Good',
+    lastRating,
   })
   await page.goto('/')
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
@@ -254,9 +254,9 @@ test('the correction of a kanji shows its known words and readable kun readings'
         version: 2,
         exportedAt: '2026-11-30T20:00:00.000Z',
         cards: [
-          card('kanji:言:meaning', '2026-12-01T08:00:00.000Z', 3),
-          card('word:25:jp_fr', '2026-12-05T08:00:00.000Z', 10),
-          card('word:300:jp_fr', '2026-12-05T08:00:00.000Z', 10),
+          card('kanji:言:meaning', '2026-12-01T08:00:00.000Z'),
+          card('word:25:jp_fr', '2026-12-05T08:00:00.000Z', 'Again'),
+          card('word:300:jp_fr', '2026-12-05T08:00:00.000Z'),
         ],
         reviews: [],
         notes: [],
@@ -270,6 +270,6 @@ test('the correction of a kanji shows its known words and readable kun readings'
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('言')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByText('い（う）、こと')).toBeVisible()
-  await expect(page.getByText('Mots connus')).toBeVisible()
-  await expect(page.locator('.known-words')).toHaveText('言いう、言葉ことば')
+  await expect(page.getByText('Mots vus')).toBeVisible()
+  await expect(page.locator('.seen-words')).toHaveText('言いう、言葉ことば')
 })
