@@ -48,6 +48,9 @@ Mauvaises réponses du QCM (validé) :
 - Mot (`fr_jp`) : mêmes règles, les choix sont des mots japonais.
 - Les 4 choix sont dans la même langue : un kanji sans sens français n'a que des choix en anglais, et inversement.
 - Exclusion : un choix dont un sens recoupe un sens de la bonne réponse est écarté (pas de synonyme piège).
+- Proposé (D66) : les kanji qui partagent le plus de composants passent en premier, puis ceux du même niveau JLPT (les kanji sans niveau forment un niveau), puis les autres ; tirage au hasard à égalité. La règle de langue ne vise que les kanji : toutes les traductions de mots sont en français.
+- Proposé (D67) : un choix de kanji montre tous ses sens, comme la correction ; un choix de mot montre sa traduction. Deux sens se recoupent s'ils sont égaux, à la casse près, une fois retirées les précisions entre parenthèses ; une traduction se découpe en sens sur « ; » et « , ». Deux choix n'ont jamais de sens commun, même deux mauvaises réponses.
+- Proposé (D68) : un choix enregistre aussitôt la réponse (`Q+` ou `Q-`), puis la correction complète s'affiche avec « Bonne réponse ! » ou « Mauvaise réponse. » et le choix fait. Les choix sont tirés au lancement de la session.
 
 Codes existants (pour l'import de l'historique) :
 
@@ -225,6 +228,7 @@ Validé :
 - Validé : à la 1re étape de la question, l'utilisateur saisit sa réponse, puis choisit Je sais / Pas sûr / Je ne sais pas.
 - Validé : en cas de mauvaise réponse, la réponse saisie est stockée en base.
 - Validé : saisie facultative. La réponse saisie est stockée à chaque fois, juste ou fausse (utile pour une future correction par IA).
+- Proposé (D68) : avec « Pas sûr », la saisie faite avant est stockée avec la réponse du QCM ; elle disparaît quand les choix s'affichent.
 - En `fr_jp`, la saisie se fait avec le clavier japonais du téléphone.
 
 ## 13. Contenu de la correction (V1, validé)
