@@ -110,7 +110,7 @@ function count(value: number, noun: string): string {
 
 <template>
   <h2 class="title">Sauvegarde</h2>
-  <section class="files">
+  <section class="panel">
     <button type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</button>
     <label>
       Restaurer une sauvegarde

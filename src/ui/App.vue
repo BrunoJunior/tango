@@ -351,27 +351,19 @@ input {
   text-align: center;
 }
 
-.files {
+/* Content of a header screen, at the top under its title (D93); a form inside reuses it. */
+.panel {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: auto;
-  padding-bottom: 0.5rem;
-  color: var(--muted);
 }
 
-.files p {
+.panel p {
   margin: 0;
 }
 
-.files input {
+.panel input[type='file'] {
   border-style: dashed;
-}
-
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
 }
 
 .notes h3,
