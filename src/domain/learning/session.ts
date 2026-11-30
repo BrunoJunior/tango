@@ -1,46 +1,101 @@
 import type { Kanji } from '../reference/kanji.ts'
+import type { Word } from '../reference/word.ts'
 import { isDue, type Card } from './card.ts'
-import { kanjiMeaningCardKey } from './card-key.ts'
+import { kanjiMeaningCardKey, wordJpFrCardKey } from './card-key.ts'
 import { studyDay } from './study-day.ts'
+import { isWordAvailable } from './unlock.ts'
 
 // Fixed until the settings screen (D46).
 export const DAILY_NEW_KANJI_QUOTA = 20
+export const DAILY_NEW_WORD_QUOTA = 10
 export const MAX_SESSION_QUESTIONS = 50
 
 type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
+type UnlockableWord = Pick<Word, 'rank' | 'prerequisiteKanji'>
 
-/**
- * Kanji of a new session, in priority order: the due kanji cards, most overdue first, then the
- * new kanji (no card yet) in introduction order, within what is left of the daily quota. Capped
- * at MAX_SESSION_QUESTIONS, the due cards filling it first. Cards of other kinds are ignored.
- */
-export function composeSession<K extends RankedKanji>(
-  kanji: readonly K[],
-  cards: readonly Card[],
-  now: Date,
-): readonly K[] {
-  const kanjiByCardKey = new Map(
-    kanji.map((entry) => [kanjiMeaningCardKey(entry.character), entry]),
-  )
-  const kanjiCards = cards.filter((card) => kanjiByCardKey.has(card.cardKey))
-  // Ties (e.g. cards replayed at the same legacy quiz time) follow the introduction order, not the
-  // storage order.
-  const rank = (card: Card) => kanjiByCardKey.get(card.cardKey)?.introductionRank ?? 0
-  const dueKanji = kanjiCards
-    .filter((card) => isDue(card, now))
-    .sort((a, b) => a.due.getTime() - b.due.getTime() || rank(a) - rank(b))
-    .flatMap((card) => kanjiByCardKey.get(card.cardKey) ?? [])
-    .slice(0, MAX_SESSION_QUESTIONS)
-  const room = Math.min(
-    MAX_SESSION_QUESTIONS - dueKanji.length,
-    remainingNewKanjiQuota(kanjiCards, now),
-  )
-  return [...dueKanji, ...newKanji(kanji, kanjiCards).slice(0, room)]
+interface KanjiItem<K> {
+  readonly kind: 'kanji'
+  readonly cardKey: string
+  readonly kanji: K
 }
 
-function remainingNewKanjiQuota(kanjiCards: readonly Card[], now: Date): number {
-  const answeredToday = kanjiCards.filter((card) => isFirstAnsweredToday(card, now)).length
-  return Math.max(0, DAILY_NEW_KANJI_QUOTA - answeredToday)
+interface WordItem<W> {
+  readonly kind: 'word'
+  readonly cardKey: string
+  readonly word: W
+}
+
+/** A question of a session: a kanji (meaning card) or a word (jp_fr card), with its card key. */
+export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
+
+/**
+ * Items of a new session, in priority order: the due kanji and word cards together, most overdue
+ * first, then the new kanji (introduction order) and the new words (CSV order, unlocked by the
+ * given cards: the statuses at session start), each within what is left of its daily quota.
+ * Capped at MAX_SESSION_QUESTIONS: the due cards fill it first, the new items share what is left
+ * (D62). Cards of other kinds (fr_jp, unknown items) are ignored.
+ */
+export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
+  kanji: readonly K[],
+  words: readonly W[],
+  cards: readonly Card[],
+  now: Date,
+): readonly SessionItem<K, W>[] {
+  const kanjiItems = [...kanji]
+    .sort((a, b) => a.introductionRank - b.introductionRank)
+    .map((entry) => kanjiItem(entry))
+  const wordItems = [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word))
+  const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
+  const newKanji = kanjiItems
+    .filter((item) => !cardsByKey.has(item.cardKey))
+    .slice(0, remainingQuota(DAILY_NEW_KANJI_QUOTA, kanjiItems, cardsByKey, now))
+  const newWords = wordItems
+    .filter((item) => !cardsByKey.has(item.cardKey) && isWordAvailable(item.word, cardsByKey))
+    .slice(0, remainingQuota(DAILY_NEW_WORD_QUOTA, wordItems, cardsByKey, now))
+  const due = dueItems<SessionItem<K, W>>([...kanjiItems, ...wordItems], cards, now)
+  return [
+    ...due,
+    ...shareRoom<SessionItem<K, W>>(MAX_SESSION_QUESTIONS - due.length, newKanji, newWords),
+  ]
+}
+
+function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
+  return { kind: 'kanji', cardKey: kanjiMeaningCardKey(kanji.character), kanji }
+}
+
+function wordItem<W extends UnlockableWord>(word: W): WordItem<W> {
+  return { kind: 'word', cardKey: wordJpFrCardKey(word.rank), word }
+}
+
+/**
+ * The items whose card is due, most overdue first, at most MAX_SESSION_QUESTIONS. Ties (e.g. cards
+ * replayed at the same legacy quiz time) follow the order of `items`, not the storage order.
+ */
+function dueItems<T extends { readonly cardKey: string }>(
+  items: readonly T[],
+  cards: readonly Card[],
+  now: Date,
+): T[] {
+  const position = new Map(items.map((item, index) => [item.cardKey, index]))
+  const order = (card: Card) => position.get(card.cardKey) ?? 0
+  return cards
+    .filter((card) => position.has(card.cardKey) && isDue(card, now))
+    .sort((a, b) => a.due.getTime() - b.due.getTime() || order(a) - order(b))
+    .flatMap((card) => items[order(card)] ?? [])
+    .slice(0, MAX_SESSION_QUESTIONS)
+}
+
+function remainingQuota(
+  quota: number,
+  items: readonly { readonly cardKey: string }[],
+  cardsByKey: ReadonlyMap<string, Card>,
+  now: Date,
+): number {
+  const answeredToday = items.filter((item) => {
+    const card = cardsByKey.get(item.cardKey)
+    return card !== undefined && isFirstAnsweredToday(card, now)
+  }).length
+  return Math.max(0, quota - answeredToday)
 }
 
 // A card exists from its first answer and counts every answer: with a single one, that answer is
@@ -49,12 +104,12 @@ function isFirstAnsweredToday(card: Card, now: Date): boolean {
   return card.reps === 1 && studyDay(card.lastReview) === studyDay(now)
 }
 
-/** Kanji never answered (no card yet), in introduction order. */
-function newKanji<K extends RankedKanji>(kanji: readonly K[], kanjiCards: readonly Card[]): K[] {
-  const answered = new Set(kanjiCards.map((card) => card.cardKey))
-  return kanji
-    .filter((entry) => !answered.has(kanjiMeaningCardKey(entry.character)))
-    .sort((a, b) => a.introductionRank - b.introductionRank)
+// In proportion to what each kind offers, so that neither starves when room is short (D62).
+function shareRoom<T>(room: number, newKanji: readonly T[], newWords: readonly T[]): T[] {
+  const offered = newKanji.length + newWords.length
+  if (offered <= room) return [...newKanji, ...newWords]
+  const kanjiCount = Math.round((room * newKanji.length) / offered)
+  return [...newKanji.slice(0, kanjiCount), ...newWords.slice(0, room - kanjiCount)]
 }
 
 /** Fisher-Yates shuffle into a new array; `random` returns a number in [0, 1), like Math.random. */
