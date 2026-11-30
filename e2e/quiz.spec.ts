@@ -196,6 +196,10 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await page.getByRole('button', { name: 'Commencer' }).click()
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
+  // Only the finished session is stored: the empty one never started (D75).
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
+    expect.objectContaining({ score: 0 }),
+  ])
 })
 
 test('the correction of a particle shows its note', async ({ page }) => {

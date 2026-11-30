@@ -73,8 +73,9 @@ export function finishSession(sessionId: string, endedAt: Date): Promise<number>
     const score = sessionScore(reviews.map((review) => review.path))
     const session = await db.sessions.get(sessionId)
     if (!session) throw new Error(`No session ${sessionId} to finish`)
-    // Not update(): Dexie clones the stored record there, and turned its start date into a plain
-    // object under Playwright's fake clock.
+    // Not update(): its clone keeps a Date only if its constructor is the global Date seen when
+    // Dexie loaded. Playwright's clock replaces that global, so the stored start date became {}.
+    // A real browser keeps the native Date: get then put is only there for the e2e tests.
     await db.sessions.put({ ...session, endedAt, score })
     return score
   })
