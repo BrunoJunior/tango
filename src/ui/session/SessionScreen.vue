@@ -10,6 +10,7 @@ const {
   index,
   claim,
   chosen,
+  matched,
   typedAnswer,
   score,
   busy,
@@ -46,6 +47,7 @@ onUnmounted(closeSession)
       :claim="claim"
       :typed-answer="typedAnswer"
       :chosen="chosen"
+      :matched="matched"
       :busy="busy"
       @checked="onChecked"
       @next="next"

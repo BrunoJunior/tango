@@ -1,6 +1,7 @@
 import type { KanjiEntry } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
 import { shuffle } from './session.ts'
+import { splitMeanings } from './typed-answer.ts'
 
 const WRONG_CHOICE_COUNT = 3
 /** The wrong choices are drawn among this many closest candidates, so that they vary (D66). */
@@ -95,12 +96,6 @@ function multipleChoice<T>(
   return { choices: shuffle([answer, ...wrong], random), answer }
 }
 
-// "bien (adverbe) ; très" gives "bien" and "très": a parenthesis only qualifies a meaning.
-// "copule : être" gives "copule" and "être": a colon introduces the meanings of a label.
 function meaningsOf(text: string): string[] {
-  return text
-    .replace(/\([^)]*\)/gu, ' ')
-    .split(/[;,:]/u)
-    .map((meaning) => meaning.toLowerCase().replace(/\s+/gu, ' ').trim())
-    .filter((meaning) => meaning !== '')
+  return splitMeanings(text).map((meaning) => meaning.toLowerCase())
 }
