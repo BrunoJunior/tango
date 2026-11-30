@@ -47,7 +47,8 @@ async function expectQuestion(page: Page, position: number, total = 30): Promise
 
 test('each answer is saved with its path, rating and typed answer', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  // Nothing answered yet: the size of the session is 20 new kanji and 10 new words (D87).
+  await page.getByRole('button', { name: 'Réviser (30)', exact: true }).click()
 
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -98,7 +99,7 @@ test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ 
     Math.random = () => 0.999
   })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   const choices = page.locator('.choices').getByRole('button')
 
   await expectQuestion(page, 1)
@@ -133,7 +134,7 @@ test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ 
 
 test('an answered question gets a card due on a later study day', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je sais' }).click()
@@ -150,7 +151,7 @@ test('an abandoned session leaves its new items deducted from the daily quotas',
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -183,7 +184,7 @@ test('an abandoned session leaves its new items deducted from the daily quotas',
   await page.getByRole('button', { name: 'Reprendre la session (3 / 30)' }).click()
 
   // Starting again must not hand out fresh quotas: 2 of the 30 new items of the day are used.
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await expectQuestion(page, 1, 28)
   const [firstReview] = await storedRecords<StoredReview>(page, 'reviews')
   const sessions = await storedRecords<StoredSession & { questions?: unknown }>(page, 'sessions')
@@ -196,13 +197,13 @@ test('an abandoned session leaves its new items deducted from the daily quotas',
 test('a failed question comes back as a due review on the next study day', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 10, 29, 10, 0) })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
 
   await page.clock.setSystemTime(new Date(2026, 10, 30, 10, 0))
   await page.reload()
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   // Fresh daily quotas of 20 new kanji and 10 new words, plus the failed item, due again.
   await expectQuestion(page, 1, 31)
 })
@@ -213,7 +214,7 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   // 30 answers, each waiting out the 350 ms tap guard (D43): close to the 30 s default timeout.
   test.slow()
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   for (let position = 1; position <= 30; position++) {
     await expectQuestion(page, position)
     await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -223,8 +224,9 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await expect(page.getByText('Note : 0 / 20')).toBeVisible()
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  await page.getByRole('button', { name: 'Commencer' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
+  const review = page.getByRole('button', { name: 'Réviser', exact: true })
+  await expect(review).toBeDisabled()
+  await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
@@ -255,7 +257,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
   })
   await expect(page.getByRole('status')).toHaveText(/^Import réussi/u)
   await page.goBack()
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1, 31)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('の')
@@ -311,7 +313,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
   await page.goBack()
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1, 31)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('言')
@@ -332,7 +334,24 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
   await page.addInitScript(() => {
     Math.random = () => 0.999
   })
-  const card = (cardKey: string, due: Date, lastReview: Date) => ({
+  const later = new Date(2026, 11, 5, 8, 0)
+  const answeredToday = [
+    ...[...'一二三四五六七八九十日月火水木金土山川田'].map((kanji) => `kanji:${kanji}:meaning`),
+    ...Array.from({ length: 10 }, (_, index) => `word:${index + 1}:jp_fr`),
+  ].map((cardKey) => storedCard(cardKey, later, THIS_MORNING))
+  const yesterday = new Date(2026, 10, 28, 9, 0)
+  const due = [...'言人大'].map((kanji, index) =>
+    storedCard(`kanji:${kanji}:meaning`, new Date(2026, 11, 1, 7, index), yesterday),
+  )
+  await restoreCards(page, [...due, ...answeredToday])
+}
+
+// The study day of the restored cards: 2026-12-01.
+const THIS_MORNING = new Date(2026, 11, 1, 8, 0)
+
+/** A card as a backup file holds it, answered once at `lastReview`. */
+function storedCard(cardKey: string, due: Date, lastReview: Date) {
+  return {
     cardKey,
     state: 'review',
     due: due.toISOString(),
@@ -344,17 +363,11 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
     lapses: 0,
     lastReview: lastReview.toISOString(),
     lastRating: 'Good',
-  })
-  const thisMorning = new Date(2026, 11, 1, 8, 0)
-  const later = new Date(2026, 11, 5, 8, 0)
-  const answeredToday = [
-    ...[...'一二三四五六七八九十日月火水木金土山川田'].map((kanji) => `kanji:${kanji}:meaning`),
-    ...Array.from({ length: 10 }, (_, index) => `word:${index + 1}:jp_fr`),
-  ].map((cardKey) => card(cardKey, later, thisMorning))
-  const yesterday = new Date(2026, 10, 28, 9, 0)
-  const due = [...'言人大'].map((kanji, index) =>
-    card(`kanji:${kanji}:meaning`, new Date(2026, 11, 1, 7, index), yesterday),
-  )
+  }
+}
+
+/** Restores a backup holding only `cards`, from the Sauvegarde screen. Ends on home. */
+async function restoreCards(page: Page, cards: readonly object[]): Promise<void> {
   await page.goto('/')
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
@@ -363,8 +376,8 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
     buffer: Buffer.from(
       JSON.stringify({
         version: 3,
-        exportedAt: thisMorning.toISOString(),
-        cards: [...due, ...answeredToday],
+        exportedAt: THIS_MORNING.toISOString(),
+        cards,
         reviews: [],
         notes: [],
         sessions: [],
@@ -389,7 +402,7 @@ async function answerTwoOfThree(page: Page): Promise<void> {
 test('a finished session shows its score out of 20 and is stored with it', async ({ page }) => {
   const now = new Date(2026, 11, 1, 10, 0)
   await restoreThreeDueKanji(page)
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
 
   await answerTwoOfThree(page)
   await page.getByRole('button', { name: 'Suivant' }).click()
@@ -416,7 +429,7 @@ test('a finished session shows its score out of 20 and is stored with it', async
 
   // One history.back(), even on a double tap: the session entry is gone, back from home leaves (D82).
   await page.getByRole('button', { name: 'Retour à l’accueil' }).dblclick()
-  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
   await page.goBack()
   expect(page.url()).toBe('about:blank')
 })
@@ -425,7 +438,7 @@ test('an interrupted session resumes at its next question and is scored on every
   page,
 }) => {
   await restoreThreeDueKanji(page)
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await answerTwoOfThree(page)
 
   await page.reload()
@@ -448,7 +461,7 @@ test('an interrupted session resumes at its next question and is scored on every
     expect.objectContaining({ id: reviews[0]?.sessionId, score: 50 / 3 }),
   ])
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  await expect(page.getByRole('button', { name: 'Commencer' })).toHaveClass('primary')
+  await expect(page.getByRole('button', { name: 'Réviser' })).toHaveClass('primary')
   await expect(page.getByRole('button', { name: /^Reprendre/u })).toBeHidden()
 })
 
@@ -456,7 +469,7 @@ test('back while the last answer is saved still finishes the session, without an
   page,
 }) => {
   await restoreThreeDueKanji(page)
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await answerTwoOfThree(page)
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expectQuestion(page, 3, 3)
@@ -469,7 +482,7 @@ test('back while the last answer is saved still finishes the session, without an
     history.back()
   })
 
-  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
   await expect(page.getByRole('alert')).toBeHidden()
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 50 / 3 }),
@@ -479,7 +492,7 @@ test('back while the last answer is saved still finishes the session, without an
 test('a session interrupted on a previous study day is not offered', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 1, 22, 0) })
   await page.goto('/')
-  await page.getByRole('button', { name: 'Commencer' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
@@ -493,14 +506,70 @@ test('a session interrupted on a previous study day is not offered', async ({ pa
   // Home left open past 4 a.m.: the session is no longer resumed.
   await page.clock.setSystemTime(new Date(2026, 11, 2, 4, 0))
   await resume.click()
-  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
 
   await page.reload()
-  // Commencer shows only once the latest session is read: no resume is offered.
-  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  // Réviser shows only once the latest session is read: no resume is offered.
+  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
   await expect(resume).toBeHidden()
   // It stays interrupted.
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.not.objectContaining({ endedAt: expect.anything() }),
   ])
+})
+
+test('the home button tells the size of the session, refreshed on each return home', async ({
+  page,
+}) => {
+  await restoreThreeDueKanji(page)
+  // The quotas are used up this morning: only the 3 due kanji.
+  const review = page.getByRole('button', { name: 'Réviser (3)', exact: true })
+  await review.click()
+  await answerTwoOfThree(page)
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+  const cards = await storedRecords<StoredCard>(page, 'cards')
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
+
+  // Nothing left today: told before any tap, on a disabled button without a count (D51, D87).
+  await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
+  await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeDisabled()
+  // Counting stores nothing: the same cards and reviews, and only the finished session.
+  expect(await storedRecords<StoredCard>(page, 'cards')).toEqual(cards)
+  expect(await storedRecords<StoredReview>(page, 'reviews')).toEqual(reviews)
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toHaveLength(1)
+})
+
+test('the home button is counted again when the app comes back to the foreground', async ({
+  page,
+}) => {
+  await restoreThreeDueKanji(page)
+  await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeVisible()
+
+  // The app left in the background past 4 a.m.: fresh daily quotas.
+  await page.clock.setSystemTime(new Date(2026, 11, 2, 10, 0))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+  await expect(page.getByRole('button', { name: /^Réviser \(\d{2}/u })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeHidden()
+})
+
+test('the home button tells what is on offer when the cap cuts the session', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  const yesterday = new Date(2026, 10, 28, 9, 0)
+  const due = Array.from({ length: 60 }, (_, index) =>
+    storedCard(`word:${index + 1}:jp_fr`, new Date(2026, 11, 1, 7, 0), yesterday),
+  )
+  // The word quota is used up this morning; the 20 new kanji of the day are left.
+  const answeredToday = Array.from({ length: 10 }, (_, index) =>
+    storedCard(`word:${index + 61}:jp_fr`, new Date(2026, 11, 5, 8, 0), THIS_MORNING),
+  )
+  await restoreCards(page, [...due, ...answeredToday])
+
+  // 60 due words and 20 new kanji: 80 on offer, 50 questions.
+  await page.getByRole('button', { name: 'Réviser (50 / 80)', exact: true }).click()
+  await expectQuestion(page, 1, 50)
 })

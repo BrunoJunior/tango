@@ -8,8 +8,10 @@ import { answerPath, createReview, type SelfAssessment } from '../domain/learnin
 import {
   composeSession,
   resumedItems,
+  sessionSize,
   shuffle,
   type SessionItem,
+  type SessionSize,
 } from '../domain/learning/session.ts'
 import { interruptedSession, type ResumableSession } from '../domain/learning/session-record.ts'
 import type { Card } from '../domain/learning/card.ts'
@@ -26,7 +28,7 @@ import {
 } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
-export type { MultipleChoice, QuizKanji, ResumableSession, Word }
+export type { MultipleChoice, QuizKanji, ResumableSession, SessionSize, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
@@ -72,6 +74,15 @@ export async function startSession(now: Date): Promise<Session> {
     await addSession({ id: session.id, type: 'normal', startedAt: now, questions })
   }
   return session
+}
+
+/**
+ * Size of the session `startSession` would start now, from the same composition; reads only,
+ * stores nothing (D87).
+ */
+export async function nextSessionSize(now: Date): Promise<SessionSize> {
+  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
+  return sessionSize(kanji, words, cards, now)
 }
 
 /**
