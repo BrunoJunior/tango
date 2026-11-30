@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { goHome } from './router.ts'
 import { useSession } from './use-session.ts'
 
 const route = useRoute()
@@ -36,16 +37,34 @@ watch(shown, () => {
 
 <template>
   <header>
-    <h1>Tango</h1>
+    <h1 v-if="inSession">Tango</h1>
+    <a
+      v-else
+      href="#/"
+      aria-label="Tango, accueil"
+      :aria-current="route.name === 'home' ? 'page' : undefined"
+      @click.prevent="goHome"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 11l9-8 9 8M5 9v12h14V9" />
+        <path d="M10 21v-6h4v6" />
+      </svg>
+      <h1>Tango</h1>
+    </a>
     <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
+    <!-- Replace away from home: at most one screen above home, so back always leads home (D82). -->
     <nav v-if="!inSession">
-      <RouterLink :to="{ name: 'backup' }" aria-label="Sauvegarde">
+      <RouterLink :to="{ name: 'backup' }" :replace="route.name !== 'home'" aria-label="Sauvegarde">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M4 4h12l4 4v12H4z" />
           <path d="M8 4v5h7V4M7 20v-6h10v6" />
         </svg>
       </RouterLink>
-      <RouterLink :to="{ name: 'settings' }" aria-label="Paramètres">
+      <RouterLink
+        :to="{ name: 'settings' }"
+        :replace="route.name !== 'home'"
+        aria-label="Paramètres"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M19.34 10.03L21.85 10.26L21.85 13.74L19.34 13.97A7.6 7.6 0 0 1 18.58 15.8L20.19 17.74L17.74 20.19L15.8 18.58A7.6 7.6 0 0 1 13.97 19.34L13.74 21.85L10.26 21.85L10.03 19.34A7.6 7.6 0 0 1 8.2 18.58L6.26 20.19L3.81 17.74L5.42 15.8A7.6 7.6 0 0 1 4.66 13.97L2.15 13.74L2.15 10.26L4.66 10.03A7.6 7.6 0 0 1 5.42 8.2L3.81 6.26L6.26 3.81L8.2 5.42A7.6 7.6 0 0 1 10.03 4.66L10.26 2.15L13.74 2.15L13.97 4.66A7.6 7.6 0 0 1 15.8 5.42L17.74 3.81L20.19 6.26L18.58 8.2A7.6 7.6 0 0 1 19.34 10.03Z"
@@ -136,9 +155,25 @@ nav a[aria-current='page'] {
   background: #e3e9f1;
 }
 
+header > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+header > a svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 nav svg {
   width: 1.75rem;
   height: 1.75rem;
+}
+
+header svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

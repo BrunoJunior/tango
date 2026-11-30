@@ -18,7 +18,7 @@ Ordre du sprint 3 : #21 statuts et déblocage → #22 furigana → #23 quiz des 
 
 Sprints 1 à 3 terminés.
 
-Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 écran Sauvegarde → #43 taille de session sur le bouton → #44 réglages.
+Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 écran Sauvegarde → #43 taille de session sur le bouton → #50 titre vers l'accueil → #44 réglages.
 
 Pourquoi cet ordre :
 

@@ -22,3 +22,11 @@ export const router = createRouter({
     { path: '/:unknown(.*)', redirect: { name: 'home' } },
   ],
 })
+
+/** Leads home without stacking an entry: back from home must still leave the app (D82, D84). */
+export function goHome(): void {
+  if (router.currentRoute.value.name === 'home') return
+  // Header screens replace each other (D82): home, when there, is the entry just behind.
+  if (history.state.back === '/') router.back()
+  else void router.replace({ name: 'home' })
+}
