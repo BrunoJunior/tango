@@ -10,6 +10,14 @@ describe('answerPath', () => {
     expect(answerPath({ claim: 'know', wasRight: false })).toBe('L-')
   })
 
+  it('maps "Pas sûr" then the right choice to Q+', () => {
+    expect(answerPath({ claim: 'unsure', wasRight: true })).toBe('Q+')
+  })
+
+  it('maps "Pas sûr" then a wrong choice to Q-', () => {
+    expect(answerPath({ claim: 'unsure', wasRight: false })).toBe('Q-')
+  })
+
   it('maps "Je ne sais pas" to ?', () => {
     expect(answerPath({ claim: 'dontKnow' })).toBe('?')
   })

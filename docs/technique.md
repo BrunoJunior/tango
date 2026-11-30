@@ -21,9 +21,9 @@ Fichiers JSON statiques, générés à partir des fichiers sources par un script
 
 - **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR, sinon EN (`meanings`, langue dans `meaningLanguage` : `fr` ou `en`), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts`), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
 - **Mots** (`Word`, depuis le CSV) : rang (`rank`, identifiant figé, D30), forme kanji (`kanjiForm`, ou `null`), lecture (`reading`), catégorie (`category`), traduction (`translation`), exemple JP + FR (`example`, `exampleTranslation`), remarque (`remark`, ou `null`), indicateur « écrit en kana » (`kanaUsual`), indicateur homographe (`homograph`), kanji prérequis (`prerequisiteKanji`), furigana (`furigana` : segments `{ text, reading }`, `reading` absent sur les kana ; `null` sans forme kanji), indicateur « mot hors jōyō » (`nonJoyo`).
-- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`, furigana avec `splitFurigana()`, `nonJoyo`) sont dans `src/domain/reference/` (D36 à D38, D60, D61). Un mot impossible à découper en furigana, ou mêlant kanji jōyō et hors jōyō, arrête le build ; un test construit les mots depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`).
+- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `public/data/kanji.json` (trié par rang d'introduction) et `public/data/words.json` (trié par rang). Les sources sont validées strictement : la moindre anomalie arrête le build. Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`, furigana avec `splitFurigana()`, `nonJoyo`) sont dans `src/domain/reference/` (D36 à D38, D60, D61). Un mot impossible à découper en furigana, ou mêlant kanji jōyō et hors jōyō, arrête le build ; un test construit les mots depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`) et vérifie que chaque kanji et chaque mot obtient 4 choix de QCM distincts (D66).
 - Affichage des furigana : composant `src/ui/FuriganaText.vue` (prop `segments`), en `<ruby>` / `<rt>` (D60).
-- Chargement dans l'appli (`src/infrastructure/reference-data.ts`) : `loadKanji()` lit `data/kanji.json` par `fetch` (servi hors ligne par le service worker) et valide strictement les champs utilisés par le quiz (D44). `loadWords()` lit et valide de même tous les champs de `data/words.json` (quiz des mots et import de l'existant).
+- Chargement dans l'appli (`src/infrastructure/reference-data.ts`) : `loadKanji()` lit `data/kanji.json` par `fetch` (servi hors ligne par le service worker) et valide strictement les champs utilisés par le quiz (D44), dont `jlpt` et `parts` pour les mauvaises réponses du QCM (D66). `loadWords()` lit et valide de même tous les champs de `data/words.json` (quiz des mots et import de l'existant).
 - L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli.
 
 ## 3. Données utilisateur (validé)
@@ -62,16 +62,16 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 4, tabl
 
 `reviews` :
 
-| Champ         | Contenu                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------- |
-| `id`          | Clé auto-incrémentée                                                                     |
-| `cardKey`     | Clé de la carte                                                                          |
-| `sessionId`   | Identifiant de la session                                                                |
-| `answeredAt`  | Date et heure de la réponse                                                              |
-| `studyDay`    | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39)      |
-| `path`        | Chemin de réponse : les 5 codes sont typés, le sprint 2 ne produit que `L+`, `L-` et `?` |
-| `rating`      | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good`                 |
-| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                             |
+| Champ         | Contenu                                                                             |
+| ------------- | ----------------------------------------------------------------------------------- |
+| `id`          | Clé auto-incrémentée                                                                |
+| `cardKey`     | Clé de la carte                                                                     |
+| `sessionId`   | Identifiant de la session                                                           |
+| `answeredAt`  | Date et heure de la réponse                                                         |
+| `studyDay`    | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) |
+| `path`        | Chemin de réponse : `L+`, `L-`, `Q+`, `Q-` ou `?`                                   |
+| `rating`      | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good`            |
+| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé                                        |
 
 `notes` (version 3) :
 
@@ -92,7 +92,7 @@ Composition d'une session (#14, #23, `regles.md` §9) : `composeSession(kanji, w
 3. les nouveaux mots : sans carte, disponibles (`isWordAvailable` sur les cartes reçues, donc les statuts au lancement de la session, D63), dans l'ordre du CSV, dans la limite du reste de `DAILY_NEW_WORD_QUOTA` = 10, compté de la même façon (D64) ;
 4. la place laissée par les révisions dues est partagée entre nouveaux kanji et nouveaux mots au prorata de leur nombre, arrondi au plus proche (D62).
 
-`startSession` lit le référentiel (`loadKanji()`, `loadWords()`) et les cartes en une fois, compose et mélange la session, puis lit les notes des cartes retenues (`loadNotes(cardKeys)`, index `cardKey`) : la session est une liste de `QuizItem` (élément de session et ses notes). `answerQuestion` enregistre la réponse sur la `cardKey` de l'élément. Écrans : `QuestionScreen.vue` et `CorrectionScreen.vue` affichent un kanji ou un mot selon `kind` (règles d'affichage d'un mot : D65). `FuriganaText.vue` reçoit le type `FuriganaSegment` réexporté par `application/session.ts`, comme les autres écrans.
+`startSession` lit le référentiel (`loadKanji()`, `loadWords()`) et les cartes en une fois, compose et mélange la session, puis lit les notes des cartes retenues (`loadNotes(cardKeys)`, index `cardKey`) : la session est une liste de `QuizItem` (élément de session et ses notes). Chaque `QuizItem` porte aussi son QCM (`multipleChoice` : 4 `choices` et la bonne réponse `answer`), tiré au lancement par `kanjiChoices` ou `wordChoices` (`src/domain/learning/multiple-choice.ts`) avec `Math.random`, sur tout le référentiel (D66, D67, D68). `answerQuestion` enregistre la réponse sur la `cardKey` de l'élément ; l'auto-évaluation `{ claim: 'unsure', wasRight }` donne `Q+` ou `Q-`. Écrans : `QuestionScreen.vue` et `CorrectionScreen.vue` affichent un kanji ou un mot selon `kind` (règles d'affichage d'un mot : D65). Après « Pas sûr », `QuestionScreen.vue` remplace la saisie et les boutons par les 4 choix (écran `choices` de `App.vue`) ; la correction affiche le verdict et « Ton choix » (D68). `FuriganaText.vue` reçoit le type `FuriganaSegment` réexporté par `application/session.ts`, comme les autres écrans.
 
 Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWords()`), puis `parseLegacyProgress(data, reference)` (`src/domain/learning/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidFileError` (`src/application/imported-file.ts`, commun à l'import de l'existant et à la sauvegarde), dont le message en français nomme l'entrée fautive ; l'accueil l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData({ cards, reviews, notes })` vide `cards`, `reviews` et `notes` puis écrit les cartes et les notes (aucune révision, D52), dans une seule transaction.
 

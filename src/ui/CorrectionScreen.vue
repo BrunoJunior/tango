@@ -7,11 +7,14 @@ const props = defineProps<{
   item: QuizItem
   claim: Claim
   typedAnswer: string
+  /** The choice picked after "Pas sûr", else null. */
+  chosen: string | null
   busy: boolean
 }>()
 const emit = defineEmits<{ checked: [wasRight: boolean]; next: [] }>()
 
 const typed = computed(() => props.typedAnswer.trim())
+const choseRight = computed(() => props.chosen === props.item.multipleChoice.answer)
 
 function readings(list: readonly string[]): string {
   return list.length === 0 ? '—' : list.join('、')
@@ -19,6 +22,9 @@ function readings(list: readonly string[]): string {
 </script>
 
 <template>
+  <p v-if="chosen !== null" class="verdict" :class="choseRight ? 'right' : 'wrong'" role="status">
+    {{ choseRight ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
+  </p>
   <template v-if="item.kind === 'kanji'">
     <h2 class="kanji" lang="ja">{{ item.kanji.character }}</h2>
     <dl class="correction">
@@ -30,6 +36,10 @@ function readings(list: readonly string[]): string {
       <dd lang="ja">{{ readings(item.kanji.kunReadings) }}</dd>
       <dt>Traits</dt>
       <dd>{{ item.kanji.strokeCount }}</dd>
+      <template v-if="chosen !== null">
+        <dt>Ton choix</dt>
+        <dd :lang="item.kanji.meaningLanguage">{{ chosen }}</dd>
+      </template>
       <template v-if="typed">
         <dt>Ta réponse</dt>
         <dd>{{ typed }}</dd>
@@ -63,6 +73,10 @@ function readings(list: readonly string[]): string {
       <template v-if="item.word.remark">
         <dt>Remarque</dt>
         <dd>{{ item.word.remark }}</dd>
+      </template>
+      <template v-if="chosen !== null">
+        <dt>Ton choix</dt>
+        <dd>{{ chosen }}</dd>
       </template>
       <template v-if="typed">
         <dt>Ta réponse</dt>

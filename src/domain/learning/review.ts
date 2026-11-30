@@ -26,15 +26,19 @@ export interface Review {
   readonly typedAnswer?: string
 }
 
-/** First choice on a question: "Je sais" or "Je ne sais pas". */
-export type Claim = 'know' | 'dontKnow'
+/** First choice on a question: "Je sais", "Pas sûr" or "Je ne sais pas". */
+export type Claim = 'know' | 'unsure' | 'dontKnow'
 
-/** What the learner declares: "Je sais" then right or wrong, or "Je ne sais pas". */
+/**
+ * What the learner declares: "Je sais" then right or wrong, "Pas sûr" then the right choice or a
+ * wrong one, or "Je ne sais pas".
+ */
 export type SelfAssessment =
-  { readonly claim: 'know'; readonly wasRight: boolean } | { readonly claim: 'dontKnow' }
+  { readonly claim: 'know' | 'unsure'; readonly wasRight: boolean } | { readonly claim: 'dontKnow' }
 
 export function answerPath(assessment: SelfAssessment): AnswerPath {
   if (assessment.claim === 'dontKnow') return '?'
+  if (assessment.claim === 'unsure') return assessment.wasRight ? 'Q+' : 'Q-'
   return assessment.wasRight ? 'L+' : 'L-'
 }
 

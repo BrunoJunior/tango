@@ -1,0 +1,239 @@
+import { describe, expect, it } from 'vitest'
+import type { KanjiEntry } from '../../reference/kanji.ts'
+import type { Word } from '../../reference/word.ts'
+import { kanjiChoices, wordChoices } from '../multiple-choice.ts'
+
+type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'meaningLanguage' | 'jlpt' | 'parts'>
+type ChoiceWord = Pick<Word, 'translation' | 'category'>
+
+// Each draw keeps its position: the pool stays in its order, the right answer comes first.
+const KEEP_ORDER = () => 0.999
+
+/** A reproducible random source in (0, 1) (Park-Miller). */
+function seededRandom(): () => number {
+  let seed = 1
+  return () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
+function kanji(meanings: string[], fields: Partial<ChoiceKanji> = {}): ChoiceKanji {
+  return { meanings, meaningLanguage: 'fr', jlpt: 'N3', parts: [], ...fields }
+}
+
+function word(translation: string, category = 'nom'): ChoiceWord {
+  return { translation, category }
+}
+
+describe('kanjiChoices', () => {
+  const answer = kanji(['avoir', 'tenir'], { parts: ['寸', '土', '扎'] })
+
+  it('offers the meanings of the kanji and 3 others, each as one text', () => {
+    const pool = [answer, kanji(['un']), kanji(['deux', 'second']), kanji(['trois'])]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: 'avoir, tenir',
+      choices: ['avoir, tenir', 'un', 'deux, second', 'trois'],
+    })
+  })
+
+  it('prefers the kanji sharing the most parts, then the same JLPT level, then any', () => {
+    const pool = [
+      kanji(['other level'], { jlpt: 'N1' }),
+      kanji(['same level']),
+      kanji(['one part'], { parts: ['木', '寸'] }),
+      answer,
+      kanji(['two parts'], { parts: ['寸', '土'] }),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'two parts',
+      'one part',
+      'same level',
+    ])
+  })
+
+  it('draws the wrong choices among the 10 closest kanji sharing no meaning', () => {
+    // Kanji n shares 13 - n parts with the answer: a strict ranking, closest first.
+    const parts = Array.from({ length: 13 }, (_, index) => `p${index}`)
+    const answer = kanji(['avoir'], { parts })
+    const ranked = Array.from({ length: 12 }, (_, index) =>
+      kanji([`rang ${index + 1}`], { parts: parts.slice(0, 12 - index) }),
+    )
+    const pool = [answer, kanji(['avoir', 'posséder'], { parts }), ...ranked]
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => kanjiChoices(answer, pool, random).choices).flat(),
+    )
+
+    expect([...drawn].sort()).toEqual(
+      ['avoir', ...ranked.slice(0, 10).map(({ meanings }) => meanings.join(', '))].sort(),
+    )
+  })
+
+  it('breaks ties at random, so that every equally close kanji can be drawn', () => {
+    const pool = Array.from({ length: 12 }, (_, index) => kanji([`sens ${index + 1}`]))
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => kanjiChoices(answer, pool, random).choices).flat(),
+    )
+
+    expect(drawn.size).toBe(13)
+  })
+
+  it('completes with the next candidates when the 10 closest share a meaning', () => {
+    const pool = [
+      ...Array.from({ length: 10 }, (_, index) =>
+        kanji(['un', `sens ${index + 1}`], { parts: ['寸'] }),
+      ),
+      kanji(['deux']),
+      kanji(['trois']),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un, sens 1',
+      'deux',
+      'trois',
+    ])
+  })
+
+  it('counts kanji without JLPT level as one level', () => {
+    const unleveled = kanji(['clé'], { jlpt: null, meaningLanguage: 'fr' })
+    const pool = [kanji(['a']), kanji(['b']), kanji(['c'], { jlpt: null }), unleveled]
+
+    expect(kanjiChoices(unleveled, pool, KEEP_ORDER).choices.slice(1)).toEqual(['c', 'a', 'b'])
+  })
+
+  it('only offers meanings in the language of the kanji', () => {
+    const english = kanji(['key'], { meaningLanguage: 'en', parts: ['金'] })
+    const pool = [
+      kanji(['métal'], { parts: ['金'] }),
+      kanji(['riddle'], { meaningLanguage: 'en' }),
+      kanji(['chair'], { meaningLanguage: 'en' }),
+      kanji(['noodles'], { meaningLanguage: 'en' }),
+      english,
+    ]
+
+    expect(kanjiChoices(english, pool, KEEP_ORDER).choices).toEqual([
+      'key',
+      'riddle',
+      'chair',
+      'noodles',
+    ])
+  })
+
+  it('leaves out a kanji sharing a meaning with the answer, ignoring case and parentheses', () => {
+    const pool = [
+      kanji(['Tenir (fermement)', 'serrer']),
+      kanji(['posséder', 'avoir']),
+      kanji(['un']),
+      kanji(['deux']),
+      kanji(['trois']),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un',
+      'deux',
+      'trois',
+    ])
+  })
+
+  it('never offers two choices sharing a meaning', () => {
+    const pool = [kanji(['un']), kanji(['premier', 'un']), kanji(['deux']), kanji(['trois'])]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un',
+      'deux',
+      'trois',
+    ])
+  })
+
+  it('shuffles the choices with the random source', () => {
+    const pool = [kanji(['un']), kanji(['deux']), kanji(['trois'])]
+
+    const { choices } = kanjiChoices(answer, pool, () => 0)
+
+    expect(choices).toHaveLength(4)
+    expect(choices[0]).not.toBe('avoir, tenir')
+    expect(choices).toContain('avoir, tenir')
+  })
+
+  it('fails without 3 wrong choices', () => {
+    const pool = [kanji(['un']), kanji(['deux']), kanji(['avoir'])]
+
+    expect(() => kanjiChoices(answer, pool, KEEP_ORDER)).toThrow(
+      'Only 2 wrong choices for "avoir, tenir"',
+    )
+  })
+})
+
+describe('wordChoices', () => {
+  it('prefers the translations of words of the same category, then any word', () => {
+    const answer = word('faire ; pratiquer', 'verbe irrégulier')
+    const pool = [
+      word('maison'),
+      word('venir', 'verbe irrégulier'),
+      answer,
+      word('chat'),
+      word('aller', 'verbe irrégulier'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: 'faire ; pratiquer',
+      choices: ['faire ; pratiquer', 'venir', 'aller', 'maison'],
+    })
+  })
+
+  it('breaks ties at random, so that every word of the category can be drawn', () => {
+    const pool = Array.from({ length: 12 }, (_, index) => word(`mot ${index + 1}`))
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => wordChoices(word('faire'), pool, random).choices).flat(),
+    )
+
+    expect(drawn.size).toBe(13)
+  })
+
+  it('splits a translation on semicolons and commas to find shared meanings', () => {
+    const answer = word('bon, bien')
+    const pool = [
+      word('bien (adverbe) ; très'),
+      word('pratiquer ; Bon'),
+      word('chat'),
+      word('chien'),
+      word('maison'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'bon, bien',
+      'chat',
+      'chien',
+      'maison',
+    ])
+  })
+
+  it('also splits a translation on colons, so that two copulas are not offered together', () => {
+    const answer = word('copule : être (style neutre)', 'copule')
+    const pool = [
+      word('copule polie : être', 'copule'),
+      word('chat'),
+      word('chien'),
+      word('maison'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'copule : être (style neutre)',
+      'chat',
+      'chien',
+      'maison',
+    ])
+  })
+})

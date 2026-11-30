@@ -81,6 +81,48 @@ test('each answer is saved with its path, rating and typed answer', async ({ pag
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
 })
 
+test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ or Q-', async ({
+  page,
+}) => {
+  // Each draw keeps its position: the session is in priority order (言 then 人) and the right
+  // choice comes first.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  const choices = page.locator('.choices').getByRole('button')
+
+  await expectQuestion(page, 1)
+  await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('parler')
+  await page.getByRole('button', { name: 'Pas sûr' }).click()
+  await expect(choices).toHaveCount(4)
+  await expect(page.getByRole('textbox')).toBeHidden()
+  await expect(page.getByText('Traits')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Je ne sais pas' })).toBeHidden()
+  await choices.getByText('dire', { exact: true }).click()
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
+  await expect(page.getByText('Ton choix')).toBeVisible()
+  await expect(page.getByText('Traits')).toBeVisible()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+
+  await expectQuestion(page, 2)
+  await page.getByRole('button', { name: 'Pas sûr' }).click()
+  await choices.nth(1).click()
+  await expect(page.getByText('Mauvaise réponse.')).toBeVisible()
+
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews).toEqual([
+    expect.objectContaining({
+      cardKey: 'kanji:言:meaning',
+      path: 'Q+',
+      rating: 'Hard',
+      typedAnswer: 'parler',
+    }),
+    expect.objectContaining({ cardKey: 'kanji:人:meaning', path: 'Q-', rating: 'Again' }),
+  ])
+})
+
 test('an answered question gets a card due on a later study day', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Commencer' }).click()

@@ -1,16 +1,27 @@
+import {
+  kanjiChoices,
+  wordChoices,
+  type MultipleChoice,
+} from '../domain/learning/multiple-choice.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
 import { composeSession, shuffle, type SessionItem } from '../domain/learning/session.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { loadCards, loadNotes, saveReview } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
-export type { QuizKanji, Word }
+export type { MultipleChoice, QuizKanji, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
 
-/** A question of the session, kanji or word, with the notes of its card, shown in the correction. */
-export type QuizItem = SessionItem<QuizKanji, Word> & { readonly notes: readonly string[] }
+/**
+ * A question of the session, kanji or word, with the notes of its card, shown in the correction,
+ * and its choices, offered after "Pas sûr".
+ */
+export type QuizItem = SessionItem<QuizKanji, Word> & {
+  readonly notes: readonly string[]
+  readonly multipleChoice: MultipleChoice
+}
 
 export interface Session {
   readonly id: string
@@ -20,7 +31,8 @@ export interface Session {
 /**
  * Due reviews and new kanji and words, shuffled together; empty when nothing is due and the
  * quotas are used up. The cards are read once here: the statuses that unlock words are those at
- * session start (D63).
+ * session start (D63). The choices of each question are drawn here too, from the whole reference
+ * (D66).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
@@ -30,7 +42,14 @@ export async function startSession(now: Date): Promise<Session> {
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   return {
     id: crypto.randomUUID(),
-    items: selected.map((item) => ({ ...item, notes: cardNotes(item.cardKey) })),
+    items: selected.map((item) => ({
+      ...item,
+      notes: cardNotes(item.cardKey),
+      multipleChoice:
+        item.kind === 'kanji'
+          ? kanjiChoices(item.kanji, kanji, Math.random)
+          : wordChoices(item.word, words, Math.random),
+    })),
   }
 }
 
