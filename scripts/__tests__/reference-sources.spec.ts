@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { kanjiChoices, wordChoices } from '../../src/domain/learning/multiple-choice.ts'
 import { buildWords } from '../../src/domain/reference/word.ts'
 import { parseKanjiJsonl, parseWordsCsv } from '../reference-sources.ts'
 
@@ -167,9 +168,11 @@ describe('parseKanjiJsonl', () => {
 describe('the real sources', () => {
   const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
 
+  const kanji = parseKanjiJsonl(read('joyo-kanji.jsonl'))
+  const joyo = new Set(kanji.map((entry) => entry.character))
+  const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
+
   it('build every word, furigana included, and flag the 8 non-jōyō words', () => {
-    const joyo = new Set(parseKanjiJsonl(read('joyo-kanji.jsonl')).map((entry) => entry.character))
-    const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
     expect(words.filter((word) => word.nonJoyo).map((word) => word.kanjiForm)).toEqual([
       '嬉しい',
       '嘘',
@@ -180,5 +183,15 @@ describe('the real sources', () => {
       '揃う',
       '舐める',
     ])
+  })
+
+  // A data change leaving an item without 3 wrong choices fails here, not in a session (D66).
+  it('give every kanji and every word 4 distinct choices', () => {
+    for (const entry of kanji) {
+      expect(new Set(kanjiChoices(entry, kanji, Math.random).choices).size).toBe(4)
+    }
+    for (const word of words) {
+      expect(new Set(wordChoices(word, words, Math.random).choices).size).toBe(4)
+    }
   })
 })
