@@ -176,7 +176,7 @@ Règles :
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
 
-En-tête : « Tango », puis, hors session, deux liens-icônes en SVG (disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`) ; l'écran ouvert porte `aria-current="page"`.
+En-tête : « Tango », puis, hors session, deux liens-icônes en SVG (disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien « Accueil » (maison en SVG) : `goHome()` revient en arrière jusqu'à l'accueil sans ajouter d'entrée, `replace` faute d'accueil derrière (D84).
 
 Retour arrière (Android ou navigateur, D82) :
 

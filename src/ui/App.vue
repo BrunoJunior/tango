@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
+import { goHome } from './router.ts'
 import { useSession } from './use-session.ts'
 
 const route = useRoute()
@@ -36,7 +37,20 @@ watch(shown, () => {
 
 <template>
   <header>
-    <h1>Tango</h1>
+    <h1 v-if="inSession">Tango</h1>
+    <a
+      v-else
+      href="#/"
+      aria-label="Accueil"
+      :aria-current="route.name === 'home' ? 'page' : undefined"
+      @click.prevent="goHome"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 11l9-8 9 8M5 9v12h14V9" />
+        <path d="M10 21v-6h4v6" />
+      </svg>
+      <h1>Tango</h1>
+    </a>
     <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
     <nav v-if="!inSession">
       <RouterLink :to="{ name: 'backup' }" aria-label="Sauvegarde">
@@ -136,9 +150,25 @@ nav a[aria-current='page'] {
   background: #e3e9f1;
 }
 
+header > a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+header > a svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 nav svg {
   width: 1.75rem;
   height: 1.75rem;
+}
+
+header svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;

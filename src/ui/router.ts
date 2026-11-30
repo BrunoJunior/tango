@@ -22,3 +22,20 @@ export const router = createRouter({
     { path: '/:unknown(.*)', redirect: { name: 'home' } },
   ],
 })
+
+// Position (vue-router's history.state.position) of the last home shown: the title goes back to it.
+let homePosition: number | undefined
+router.afterEach((to, _from, failure) => {
+  if (to.name === 'home' && !failure) homePosition = history.state.position
+})
+
+/** Leads home without stacking an entry: back from home must still leave the app (D82, D84). */
+export function goHome(): void {
+  if (router.currentRoute.value.name === 'home') return
+  const { position, back } = history.state
+  if (homePosition !== undefined && homePosition < position) router.go(homePosition - position)
+  // Reloaded on a screen opened from home: home is just behind, but its position was not seen.
+  else if (back === '/') router.back()
+  // Opened directly on this screen: no home behind to go back to.
+  else void router.replace({ name: 'home' })
+}
