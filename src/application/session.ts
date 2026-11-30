@@ -113,10 +113,19 @@ export async function loadMostFailed(): Promise<MostFailedItem[]> {
   return detailedItems(failed, words, cards)
 }
 
+/** Refused start: a session interrupted today can be resumed, one session at a time (D79). */
+export class SessionInProgressError extends Error {
+  constructor() {
+    super('A session can be resumed: one session at a time')
+    this.name = 'SessionInProgressError'
+  }
+}
+
 /**
  * Draws the choices of each item, in its order, from the whole reference (D66), then stores the
  * session if it has questions, with its questions and choices, without end or score until its
- * last answer (D75, D78).
+ * last answer (D75, D78). Refused while another session can be resumed, whatever screen starts
+ * it (D79).
  */
 async function beginSession(
   type: SessionType,
@@ -132,6 +141,7 @@ async function beginSession(
   },
   now: Date,
 ): Promise<Session> {
+  if (await settleLatestSession(now)) throw new SessionInProgressError()
   const selected = items.map((item) => ({
     ...item,
     multipleChoice:

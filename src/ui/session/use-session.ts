@@ -48,7 +48,7 @@ function closeSession(): void {
 /**
  * Goes back to home, the history entry behind the session (D82): a push would leave the session
  * behind home, where Android back would reach it. A session started from Stats opened directly
- * has no home behind it: home replaces it (D96).
+ * has no home behind it: home replaces it (D97).
  */
 function leaveSession(): void {
   if (leaving) return

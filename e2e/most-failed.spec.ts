@@ -141,6 +141,12 @@ test('the most failed items are browsed one card at a time, and their session as
   await strip.focus()
   await page.keyboard.press('ArrowLeft')
   await expect(page.getByText('4 / 5', { exact: true })).toBeVisible()
+  // Two quick taps move two cards, even while the first scroll is still running.
+  const previous = page.getByRole('button', { name: 'Précédent' })
+  await previous.click()
+  await previous.click()
+  await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
+  await expect(card(1)).toBeInViewport({ ratio: 1 })
 
   await page.getByRole('button', { name: 'Réviser les plus ratés (5)' }).click()
   await answerAllRight(page, 1)
@@ -175,6 +181,27 @@ test('back during a most failed session leads home, which resumes it', async ({ 
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
   await page.goBack()
   expect(page.url()).toBe('about:blank')
+})
+
+test('no most failed session starts while a normal one can be resumed (D79)', async ({ page }) => {
+  await restore(page)
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await page.getByRole('button', { name: 'Réviser (30)', exact: true }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 30)' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await tile(page).click()
+  await expect(page.getByRole('status')).toHaveText(
+    'Une session est en cours : reprends-la depuis l’accueil.',
+  )
+  await expect(page.getByRole('button', { name: /^Réviser les plus ratés/ })).toBeHidden()
+  expect((await storedSessions(page)).map((session) => session.type)).toEqual(['normal'])
+
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 30)' })).toBeVisible()
 })
 
 test('the browse screen stacks once above Stats: back, the Stats icon and the title', async ({

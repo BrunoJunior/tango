@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { formatReading, type DetailedItem } from '../../application/session.ts'
 import FuriganaText from './FuriganaText.vue'
 
@@ -7,7 +8,11 @@ import FuriganaText from './FuriganaText.vue'
  * corner ribbon telling a kanji from a word (D98). Rows of the caller's own go in the slot, at the
  * end of the list.
  */
-withDefaults(defineProps<{ item: DetailedItem; heading?: 'h2' | 'h3' }>(), { heading: 'h2' })
+const props = withDefaults(defineProps<{ item: DetailedItem; heading?: 'h2' | 'h3' }>(), {
+  heading: 'h2',
+})
+/** The headings of its sections, one level below the item's. */
+const subheading = computed(() => (props.heading === 'h2' ? 'h3' : 'h4'))
 
 function readings(list: readonly string[]): readonly string[] {
   return list.length === 0 ? ['—'] : list.map(formatReading)
@@ -96,7 +101,9 @@ function readings(list: readonly string[]): readonly string[] {
       <slot />
     </dl>
     <section v-if="item.kind === 'word' && item.word.particleNote" class="particle-note">
-      <h3 class="text-lg font-bold text-muted">Rôle de la particule</h3>
+      <component :is="subheading" class="text-lg font-bold text-muted">
+        Rôle de la particule
+      </component>
       <p class="mt-1">{{ item.word.particleNote.role }}</p>
       <ul class="mt-1 list-disc pl-5">
         <li v-for="(example, position) in item.word.particleNote.examples" :key="position">
@@ -105,7 +112,7 @@ function readings(list: readonly string[]): readonly string[] {
       </ul>
     </section>
     <section v-if="item.notes.length > 0">
-      <h3 class="text-lg font-bold text-muted">Notes</h3>
+      <component :is="subheading" class="text-lg font-bold text-muted">Notes</component>
       <ul class="mt-1 list-disc pl-5">
         <li v-for="(note, position) in item.notes" :key="position">{{ note }}</li>
       </ul>

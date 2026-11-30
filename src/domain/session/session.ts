@@ -207,7 +207,8 @@ function remainingQuota(
 }
 
 // A card exists from its first answer and counts every answer: with a single one, that answer is
-// its last review. A card cannot be answered twice on a study day: D27 schedules it on a later one.
+// its last review. A new card is answered once on its first day: D27 schedules it on a later one,
+// and a most failed session asks only forgotten cards, which have at least two answers (D96).
 function isFirstAnsweredToday(card: Card, now: Date): boolean {
   return card.reps === 1 && studyDay(card.lastReview) === studyDay(now)
 }

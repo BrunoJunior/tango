@@ -3,24 +3,40 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '../../domain/session/session-record.ts'
 import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
+import type { Card } from '../../domain/card/card.ts'
 import { addSession, db, saveReview, saveSettings } from '../../infrastructure/database.ts'
-import { nextSessionSize, resumeSession, settleLatestSession, startSession } from '../session.ts'
+import {
+  loadMostFailed,
+  nextSessionSize,
+  resumeSession,
+  SessionInProgressError,
+  settleLatestSession,
+  startMostFailedSession,
+  startSession,
+} from '../session.ts'
 
-const { ICHI } = vi.hoisted(() => ({
-  ICHI: {
-    character: '一',
-    meanings: ['un'],
-    onReadings: ['イチ'],
-    kunReadings: ['ひと'],
+const { ICHI, SAN, OTHERS } = vi.hoisted(() => {
+  const kanji = (character: string, meaning: string, introductionRank: number) => ({
+    character,
+    meanings: [meaning],
+    onReadings: [],
+    kunReadings: [],
     strokeCount: 1,
-    jlpt: 5,
-    parts: ['一'],
-    introductionRank: 1,
-  },
-}))
+    jlpt: 'N5',
+    parts: [character],
+    introductionRank,
+  })
+  return {
+    ICHI: kanji('一', 'un', 1),
+    SAN: kanji('三', 'trois', 2),
+    // Enough kanji for the three wrong choices of a multiple choice question.
+    OTHERS: [kanji('四', 'quatre', 3), kanji('五', 'cinq', 4)],
+  }
+})
 
+// 二 stays out of the reference data: a question on it cannot be rebuilt.
 vi.mock('../../infrastructure/reference-data.ts', () => ({
-  loadKanji: () => Promise.resolve([ICHI]),
+  loadKanji: () => Promise.resolve([ICHI, SAN, ...OTHERS]),
   loadWords: () => Promise.resolve([]),
 }))
 
@@ -48,13 +64,76 @@ describe('startSession and nextSessionSize', () => {
   })
 
   it('compose from the saved settings, so that the home count matches the session (D87)', async () => {
-    expect(await nextSessionSize(NOW)).toEqual({ questions: 1, available: 1 })
+    expect(await nextSessionSize(NOW)).toEqual({ questions: 4, available: 4 })
 
     await saveSettings({ ...DEFAULT_SETTINGS, dailyNewKanji: 0 })
 
     expect(await nextSessionSize(NOW)).toEqual({ questions: 0, available: 0 })
     expect((await startSession(NOW)).items).toEqual([])
   })
+})
+
+/** A kanji card answered yesterday, due in a week, forgotten `lapses` times. */
+function failedCard(character: string, lapses: number): Card {
+  return {
+    cardKey: `kanji:${character}:meaning`,
+    state: 'review',
+    due: new Date(2026, 11, 6, 20, 0),
+    stability: 5,
+    difficulty: 5,
+    scheduledDays: 7,
+    learningSteps: 0,
+    reps: lapses + 2,
+    lapses,
+    lastReview: new Date(2026, 10, 28, 20, 0),
+    lastRating: 'Good',
+  }
+}
+
+describe('loadMostFailed and startMostFailedSession', () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()))
+    // 三 is introduced after 一 but forgotten more: it comes first.
+    await db.cards.bulkPut([failedCard('一', 1), failedCard('三', 2)])
+  })
+
+  it('lists the forgotten items, most lapses first, with their details', async () => {
+    expect(await loadMostFailed()).toEqual([
+      expect.objectContaining({ cardKey: 'kanji:三:meaning', kanji: SAN, lapses: 2, notes: [] }),
+      expect.objectContaining({ cardKey: 'kanji:一:meaning', kanji: ICHI, lapses: 1, notes: [] }),
+    ])
+  })
+
+  it('stores a mostFailed session asking them in that order, unshuffled', async () => {
+    // A shuffle would swap the two questions with this draw.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+    const listed = await loadMostFailed()
+
+    const session = await startMostFailedSession(NOW)
+
+    const keys = listed.map((item) => item.cardKey)
+    expect(session.items.map((item) => item.cardKey)).toEqual(keys)
+    expect(session.items).toEqual(listed.map((item) => expect.objectContaining(item)))
+    const stored = await db.sessions.get(session.id)
+    expect(stored).toMatchObject({ type: 'mostFailed', startedAt: NOW })
+    expect(stored?.questions?.map((question) => question.cardKey)).toEqual(keys)
+    vi.restoreAllMocks()
+  })
+
+  it.each([
+    ['startMostFailedSession', startMostFailedSession],
+    ['startSession', startSession],
+  ])(
+    '%s refuses to start while a session is resumable, storing nothing (D79)',
+    async (_, start) => {
+      await addSession(interrupted)
+
+      await expect(start(NOW)).rejects.toThrow(SessionInProgressError)
+
+      expect(await db.sessions.count()).toBe(1)
+      expect(await settleLatestSession(NOW)).toEqual({ id: 'session-1', questions, position: 0 })
+    },
+  )
 })
 
 describe('settleLatestSession', () => {

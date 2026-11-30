@@ -3,6 +3,8 @@ import { onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   loadMostFailed,
+  SessionInProgressError,
+  settleLatestSession,
   startMostFailedSession,
   type MostFailedItem,
   type Status,
@@ -18,6 +20,8 @@ const { busy, run, showSession } = useSession()
 /** In the order of the most failed session (D96); null until read. */
 const items = ref<readonly MostFailedItem[] | null>(null)
 const error = ref<string | null>(null)
+/** A session can be resumed from home: no other starts (D79). */
+const inProgress = ref(false)
 /** Index of the card in view. */
 const position = ref(0)
 const cards = useTemplateRef<HTMLElement>('cards')
@@ -32,27 +36,43 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
 
 onMounted(async () => {
   try {
-    items.value = await loadMostFailed()
+    const [resumable, failed] = await Promise.all([
+      settleLatestSession(new Date()),
+      loadMostFailed(),
+    ])
+    inProgress.value = resumable !== null
+    items.value = failed
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de lire les éléments les plus ratés.'
   }
 })
 
-// One card per snap point, each as wide as the strip (D98).
-function onScroll(): void {
+// One card per snap point, each as wide as the strip (D98). Read once the scroll settles: midway,
+// it would undo the position a second quick tap on a button builds on.
+function onScrollEnd(): void {
   const strip = cards.value
   if (strip) position.value = Math.round(strip.scrollLeft / strip.clientWidth)
 }
 
 function show(index: number): void {
+  // Set at once: a second tap during the smooth scroll moves one card further.
+  position.value = index
   const strip = cards.value
   strip?.scrollTo({ left: index * strip.clientWidth, behavior: 'smooth' })
 }
 
 async function start(): Promise<void> {
   await run('Impossible de lancer la session.', async () => {
-    const started = await startMostFailedSession(new Date())
+    let started
+    try {
+      started = await startMostFailedSession(new Date())
+    } catch (cause) {
+      // Started elsewhere meanwhile (another tab): it must be resumed first (D79).
+      if (!(cause instanceof SessionInProgressError)) throw cause
+      inProgress.value = true
+      return
+    }
     // Nothing failed any more (answered in another tab): the screen says so.
     if (started.items.length === 0) {
       items.value = []
@@ -70,7 +90,10 @@ async function start(): Promise<void> {
 <template>
   <HeaderScreen title="Les plus ratés">
     <template v-if="items && items.length > 0">
-      <AppButton type="button" variant="primary" :disabled="busy" @click="start">
+      <p v-if="inProgress" role="status">
+        Une session est en cours : reprends-la depuis l’accueil.
+      </p>
+      <AppButton v-else type="button" variant="primary" :disabled="busy" @click="start">
         Réviser les plus ratés ({{ items.length }})
       </AppButton>
       <div class="flex items-center justify-between gap-3">
@@ -94,7 +117,7 @@ async function start(): Promise<void> {
         aria-label="Éléments, du plus oublié au moins oublié"
         tabindex="0"
         class="flex snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain"
-        @scroll="onScroll"
+        @scrollend="onScrollEnd"
       >
         <ItemDetail
           v-for="item in items"
