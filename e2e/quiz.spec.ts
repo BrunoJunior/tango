@@ -224,8 +224,11 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await expect(page.getByText('Note : 0 / 20')).toBeVisible()
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  await page.getByRole('button', { name: 'Réviser' }).click()
-  await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
+  const review = page.getByRole('button', { name: 'Réviser', exact: true })
+  await expect(review).toBeDisabled()
+  await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
+  // A disabled button ignores even a forced tap (D87).
+  await review.click({ force: true })
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
@@ -530,11 +533,25 @@ test('the home button tells the size of the session, refreshed on each return ho
   await page.getByRole('button', { name: 'Suivant' }).click()
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
 
-  // Nothing left today: told before any tap, and no count on the button (D51, D87).
+  // Nothing left today: told before any tap, on a disabled button without a count (D51, D87).
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
-  await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeDisabled()
   // Counting stores nothing: only the finished session.
   expect(await storedRecords<StoredSession>(page, 'sessions')).toHaveLength(1)
+})
+
+test('the home button is counted again when the app comes back to the foreground', async ({
+  page,
+}) => {
+  await restoreThreeDueKanji(page)
+  await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeVisible()
+
+  // The app left in the background past 4 a.m.: fresh daily quotas.
+  await page.clock.setSystemTime(new Date(2026, 11, 2, 10, 0))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+
+  await expect(page.getByRole('button', { name: /^Réviser \(\d{2}/u })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeHidden()
 })
 
 test('the home button tells what is on offer when the cap cuts the session', async ({ page }) => {

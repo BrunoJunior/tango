@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   nextSessionSize,
@@ -16,7 +16,7 @@ const router = useRouter()
 const { busy, run, showSession } = useSession()
 /**
  * Set when nothing is due and no new item is left today, as counted when home shows or found by
- * Réviser: no empty session starts (D51, D87).
+ * Réviser: Réviser is disabled, no empty session starts (D51, D87).
  */
 const nothingToReview = ref(false)
 /**
@@ -34,33 +34,42 @@ const sizeLabel = computed(() => {
   return questions < available ? ` (${questions} / ${available})` : ` (${questions})`
 })
 
+let refreshes = 0
+
 /**
- * Never blocks the home screen: on failure, no resume is offered, or Réviser shows no size. No
- * button until both are read, so that the label does not change under the thumb (D87).
+ * Reads the session to resume, then, if none, the size of the session to start, and shows both at
+ * once: no button until the first read, and a refresh never hides it (D87). Never blocks the home
+ * screen: on failure, no resume is offered, or Réviser shows no size.
  */
 async function refreshHome(): Promise<void> {
-  resumable.value = undefined
+  // A later refresh read more recent data: this one's result is dropped.
+  const refresh = ++refreshes
   const now = new Date()
-  let latest: ResumableSession | null = null
-  try {
-    latest = await settleLatestSession(now)
-  } catch (cause) {
-    console.error(cause)
-  }
-  if (!latest) await refreshSize(now)
+  const latest = await logged(settleLatestSession(now))
+  const counted = latest ? null : await logged(nextSessionSize(now))
+  if (refresh !== refreshes) return
   resumable.value = latest
+  size.value = counted
+  nothingToReview.value = counted?.questions === 0
 }
 // Home shows again each time it is routed to: after a session or another screen.
 void refreshHome()
 
-async function refreshSize(now: Date): Promise<void> {
+async function logged<T>(read: Promise<T>): Promise<T | null> {
   try {
-    size.value = await nextSessionSize(now)
-    nothingToReview.value = size.value.questions === 0
+    return await read
   } catch (cause) {
     console.error(cause)
+    return null
   }
 }
+
+/** Back to the foreground, maybe after 4 a.m. or another tab's answers: read again (D87). */
+function onVisibilityChange(): void {
+  if (document.visibilityState === 'visible' && !busy.value) void refreshHome()
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+onUnmounted(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
 async function start(): Promise<void> {
   await run('Impossible de charger les kanji et les mots.', async () => {
@@ -79,8 +88,7 @@ async function resume(): Promise<void> {
     const resumed = interrupted && (await resumeSession(interrupted))
     // Gone, or abandoned as it could not be rebuilt: Réviser takes its place (D79).
     if (interrupted && resumed) return openSession(resumed, interrupted.position)
-    await refreshSize(new Date())
-    resumable.value = null
+    await refreshHome()
   })
 }
 
@@ -95,7 +103,7 @@ function openSession(shown: Session, position: number): void {
 </script>
 
 <template>
-  <p v-if="nothingToReview" class="message" role="status">
+  <p v-if="nothingToReview" id="nothing-to-review" class="message" role="status">
     Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
   </p>
   <button v-if="resumable" type="button" class="primary" :disabled="busy" @click="resume">
@@ -105,7 +113,8 @@ function openSession(shown: Session, position: number): void {
     v-else-if="resumable === null"
     type="button"
     class="primary"
-    :disabled="busy"
+    :disabled="busy || nothingToReview"
+    :aria-describedby="nothingToReview ? 'nothing-to-review' : undefined"
     @click="start"
   >
     Réviser{{ sizeLabel }}
