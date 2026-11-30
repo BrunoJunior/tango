@@ -1,7 +1,12 @@
 // Parses and strictly validates the reference sources: any unexpected shape throws,
 // so a damaged source fails the build instead of shipping wrong data.
 import { JLPT_LEVELS, type JlptLevel, type KanjiEntry } from '../src/domain/reference/kanji.ts'
-import { KANA_USUAL_REMARK, type WordRow } from '../src/domain/reference/word.ts'
+import {
+  KANA_USUAL_REMARK,
+  type ExampleSentence,
+  type ParticleNote,
+  type WordRow,
+} from '../src/domain/reference/word.ts'
 
 const WORD_COUNT = 2000
 const CSV_HEADER = [
@@ -89,6 +94,40 @@ export function addFrenchMeanings(
     throw new Error(`no French meaning for ${missing.length} kanji: ${missing.join(' ')}`)
   }
   return merged
+}
+
+/** Reads our particle notes; buildWords checks that they match the particles of the CSV. */
+export function parseParticleNotes(text: string): readonly ParticleNote[] {
+  const notes: unknown = JSON.parse(text)
+  if (!Array.isArray(notes)) throw new Error('the notes must be an array')
+  return notes.map((value: unknown, index) => {
+    try {
+      const note = strictObject(value, ['rank', 'particle', 'role', 'examples'])
+      if (!Array.isArray(note.examples) || note.examples.length < 2 || note.examples.length > 3) {
+        throw new Error('expected 2 or 3 examples')
+      }
+      return {
+        rank: positiveInteger(note.rank, 'rank'),
+        particle: trimmedText(note.particle, 'particle'),
+        role: trimmedText(note.role, 'role'),
+        examples: note.examples.map(toExampleSentence),
+      }
+    } catch (error) {
+      throw new Error(`note ${index + 1}: ${errorMessage(error)}`, { cause: error })
+    }
+  })
+}
+
+function toExampleSentence(value: unknown, index: number): ExampleSentence {
+  try {
+    const example = strictObject(value, ['japanese', 'french'])
+    return {
+      japanese: trimmedText(example.japanese, 'japanese'),
+      french: trimmedText(example.french, 'french'),
+    }
+  } catch (error) {
+    throw new Error(`example ${index + 1}: ${errorMessage(error)}`, { cause: error })
+  }
 }
 
 export function parseWordsCsv(text: string): readonly WordRow[] {
@@ -196,6 +235,23 @@ function asObject(value: unknown, field: string): Record<string, unknown> {
     throw new Error(`${field} must be an object`)
   }
   return value as Record<string, unknown>
+}
+
+// An unknown field is most likely a typo of a known one, whose value would be lost.
+function strictObject(value: unknown, fields: readonly string[]): Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('expected an object')
+  }
+  const unknown = Object.keys(value).find((field) => !fields.includes(field))
+  if (unknown !== undefined) throw new Error(`unknown field "${unknown}"`)
+  return value as Record<string, unknown>
+}
+
+function trimmedText(value: unknown, field: string): string {
+  if (typeof value !== 'string' || value === '' || value !== value.trim()) {
+    throw new Error(`${field} must be a non-empty string without surrounding spaces`)
+  }
+  return value
 }
 
 function optionalStrings(value: unknown, field: string): readonly string[] {

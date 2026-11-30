@@ -1,6 +1,8 @@
 import { splitFurigana, type FuriganaSegment } from './furigana.ts'
 
 export const KANA_USUAL_REMARK = 'Écrit surtout en kana'
+/** The CSV category of the particles: the only one, no variant (D71). */
+export const PARTICLE_CATEGORY = 'particule'
 
 /** A row of the word CSV, identified by its frozen rank (D30). */
 export interface WordRow {
@@ -14,6 +16,20 @@ export interface WordRow {
   readonly remark: string | null
 }
 
+/** Our reference note on a particle: its role and examples of use (regles.md §14). */
+export interface ParticleNote {
+  readonly rank: number
+  /** The reading of the particle, checked against the word of that rank. */
+  readonly particle: string
+  readonly role: string
+  readonly examples: readonly ExampleSentence[]
+}
+
+export interface ExampleSentence {
+  readonly japanese: string
+  readonly french: string
+}
+
 export interface Word extends WordRow {
   readonly kanaUsual: boolean
   readonly homograph: boolean
@@ -23,10 +39,21 @@ export interface Word extends WordRow {
   readonly furigana: readonly FuriganaSegment[] | null
   /** Written in kanji that are all outside the jōyō list: the question shows its furigana. */
   readonly nonJoyo: boolean
+  /** The note of a particle; null for any other word. */
+  readonly particleNote: ParticleNote | null
 }
 
-export function buildWords(rows: readonly WordRow[], joyo: ReadonlySet<string>): readonly Word[] {
+export function isParticle(row: WordRow): boolean {
+  return row.category === PARTICLE_CATEGORY
+}
+
+export function buildWords(
+  rows: readonly WordRow[],
+  joyo: ReadonlySet<string>,
+  particleNotes: readonly ParticleNote[],
+): readonly Word[] {
   const homographs = findHomographForms(rows)
+  const notes = indexParticleNotes(rows, particleNotes)
   return rows.map((row) => {
     try {
       const kanaUsual = row.remark === KANA_USUAL_REMARK
@@ -37,6 +64,7 @@ export function buildWords(rows: readonly WordRow[], joyo: ReadonlySet<string>):
         prerequisiteKanji: kanaUsual ? [] : extractJoyoKanji(row.kanjiForm ?? '', joyo),
         furigana: row.kanjiForm === null ? null : splitFurigana(row.kanjiForm, row.reading),
         nonJoyo: !kanaUsual && isWrittenInNonJoyoKanji(row.kanjiForm ?? '', joyo),
+        particleNote: notes.get(row.rank) ?? null,
       }
     } catch (error) {
       throw new Error(
@@ -45,6 +73,31 @@ export function buildWords(rows: readonly WordRow[], joyo: ReadonlySet<string>):
       )
     }
   })
+}
+
+/** Every particle gets exactly one note, and every note goes to a particle. */
+function indexParticleNotes(
+  rows: readonly WordRow[],
+  particleNotes: readonly ParticleNote[],
+): ReadonlyMap<number, ParticleNote> {
+  const rowsByRank = new Map(rows.map((row) => [row.rank, row]))
+  const notes = new Map<number, ParticleNote>()
+  for (const note of particleNotes) {
+    const row = rowsByRank.get(note.rank)
+    const fail = (message: string) => new Error(`particle note ${note.rank}: ${message}`)
+    if (!row) throw fail('no such word')
+    if (!isParticle(row)) throw fail(`word ${row.rank} is not a particle`)
+    if (note.particle !== row.reading) {
+      throw fail(`expected the particle ${row.reading}, got ${note.particle}`)
+    }
+    if (notes.has(note.rank)) throw fail('duplicate')
+    notes.set(note.rank, note)
+  }
+  const missing = rows.filter((row) => isParticle(row) && !notes.has(row.rank))
+  if (missing.length > 0) {
+    throw new Error(`no particle note for word ${missing.map((row) => row.rank).join(', ')}`)
+  }
+  return notes
 }
 
 function findHomographForms(rows: readonly WordRow[]): ReadonlySet<string> {

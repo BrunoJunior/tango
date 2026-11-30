@@ -1,6 +1,6 @@
 import type { FuriganaSegment } from '../domain/reference/furigana.ts'
 import { JLPT_LEVELS, type JlptLevel, type Kanji } from '../domain/reference/kanji.ts'
-import type { Word } from '../domain/reference/word.ts'
+import type { ExampleSentence, ParticleNote, Word } from '../domain/reference/word.ts'
 
 /** The kanji fields the quiz uses; only these are validated and kept. */
 export type QuizKanji = Pick<
@@ -70,6 +70,26 @@ function parseWord(entry: unknown): Word {
     }),
     furigana: nullOr(fields.furigana, 'furigana', furiganaSegments),
     nonJoyo: boolean(fields.nonJoyo, 'nonJoyo'),
+    particleNote: nullOr(fields.particleNote, 'particleNote', particleNote),
+  }
+}
+
+function particleNote(value: unknown, field: string): ParticleNote {
+  const note = record(value, field)
+  if (!Array.isArray(note.examples) || note.examples.length === 0) {
+    throw new Error(`${field}.examples: expected a non-empty array`)
+  }
+  return {
+    rank: positiveInteger(note.rank, `${field}.rank`),
+    particle: nonEmptyString(note.particle, `${field}.particle`),
+    role: nonEmptyString(note.role, `${field}.role`),
+    examples: note.examples.map((item: unknown): ExampleSentence => {
+      const example = record(item, `${field}.examples`)
+      return {
+        japanese: nonEmptyString(example.japanese, `${field}.examples.japanese`),
+        french: nonEmptyString(example.french, `${field}.examples.french`),
+      }
+    }),
   }
 }
 

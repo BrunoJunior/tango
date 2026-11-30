@@ -188,3 +188,36 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
 })
+
+test('the correction of a particle shows its note', async ({ page }) => {
+  // の (rank 1), failed on November 28, is due on December 1: asked first, before the new items.
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // Each draw keeps its position: the session stays in priority order (D50).
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByLabel('Importer l’ancien suivi').setInputFiles({
+    name: 'suivi_japonais.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 5,
+        kanji: {},
+        vocab: { 1: { m: 'の', jp_fr: ['en_cours', 5, 6, '5:L-'] } },
+        notes: {},
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toHaveText(/^Import réussi/u)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+
+  await expectQuestion(page, 1, 31)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('の')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  const note = page.locator('.particle-note')
+  await expect(note.getByRole('heading', { name: 'Rôle de la particule' })).toBeVisible()
+  await expect(note).toContainText('Relie deux noms')
+  await expect(note).toContainText('この傘は母のです。')
+  await expect(note).toContainText('Ce parapluie est à ma mère.')
+})

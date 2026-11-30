@@ -1,0 +1,746 @@
+[
+  {
+    "rank": 1,
+    "particle": "の",
+    "role": "Relie deux noms : le premier précise le second (possession, origine, matière…), comme « de ». Remplace aussi un nom déjà connu (« celui de ») et transforme une proposition en nom (« le fait de »). En fin de phrase, à l’oral, explique ou interroge.",
+    "examples": [
+      {
+        "japanese": "私の友達は医者です。",
+        "french": "Mon ami est médecin."
+      },
+      {
+        "japanese": "この傘は母のです。",
+        "french": "Ce parapluie est à ma mère."
+      },
+      {
+        "japanese": "本を読むのが好きです。",
+        "french": "J’aime lire."
+      }
+    ]
+  },
+  {
+    "rank": 2,
+    "particle": "に",
+    "role": "Marque un point précis : le lieu où l’on se trouve (avec いる, ある), la destination, le moment précis (heure, date), la personne à qui l’on donne ou dit quelque chose, ou le but d’un déplacement (見に行く).",
+    "examples": [
+      {
+        "japanese": "猫は机の下にいます。",
+        "french": "Le chat est sous le bureau."
+      },
+      {
+        "japanese": "毎朝七時に起きます。",
+        "french": "Je me lève à sept heures tous les matins."
+      },
+      {
+        "japanese": "友達に手紙を書きました。",
+        "french": "J’ai écrit une lettre à un ami."
+      }
+    ]
+  },
+  {
+    "rank": 3,
+    "particle": "て",
+    "role": "Termine la forme en -te des verbes (食べて, ou で après certains verbes : 読んで, 飲んで) et des adjectifs (大きくて). Relie des actions qui se suivent (« et, puis ») ou des qualités (« et »), donne une cause (« comme »), et forme des tournures comme 〜てください (« s’il vous plaît ») ou 〜ている (action en cours).",
+    "examples": [
+      {
+        "japanese": "朝ご飯を食べて、学校に行きました。",
+        "french": "J’ai pris mon petit déjeuner, puis je suis allé à l’école."
+      },
+      {
+        "japanese": "風邪をひいて、学校を休みました。",
+        "french": "J’ai attrapé un rhume, alors j’ai manqué l’école."
+      },
+      {
+        "japanese": "窓を開けてください。",
+        "french": "Ouvrez la fenêtre, s’il vous plaît."
+      }
+    ]
+  },
+  {
+    "rank": 5,
+    "particle": "は",
+    "role": "Marque le thème : ce dont on parle (« quant à… »), souvent rendu par le sujet en français. Sert aussi à opposer deux éléments (contraste). Se prononce « wa ».",
+    "examples": [
+      {
+        "japanese": "私は学生です。",
+        "french": "Je suis étudiant."
+      },
+      {
+        "japanese": "象は鼻が長いです。",
+        "french": "L’éléphant a une longue trompe."
+      },
+      {
+        "japanese": "肉は食べますが、魚は食べません。",
+        "french": "Je mange de la viande, mais pas de poisson."
+      }
+    ]
+  },
+  {
+    "rank": 8,
+    "particle": "が",
+    "role": "Marque le sujet grammatical, surtout quand il est une information nouvelle ou répond à « qui ? », « quoi ? ». S’emploie avec 好き, 分かる, ある, いる… Entre deux propositions : « mais ».",
+    "examples": [
+      {
+        "japanese": "誰が来ましたか。",
+        "french": "Qui est venu ?"
+      },
+      {
+        "japanese": "私は犬が好きです。",
+        "french": "J’aime les chiens."
+      },
+      {
+        "japanese": "日本語は難しいですが、面白いです。",
+        "french": "Le japonais est difficile, mais intéressant."
+      }
+    ]
+  },
+  {
+    "rank": 9,
+    "particle": "を",
+    "role": "Marque le complément d’objet direct. Avec un verbe de déplacement, marque aussi le lieu que l’on parcourt ou que l’on quitte. Se prononce « o ».",
+    "examples": [
+      {
+        "japanese": "毎朝パンを食べます。",
+        "french": "Je mange du pain tous les matins."
+      },
+      {
+        "japanese": "公園を散歩しました。",
+        "french": "Je me suis promené dans le parc."
+      },
+      {
+        "japanese": "七時に家を出ます。",
+        "french": "Je quitte la maison à sept heures."
+      }
+    ]
+  },
+  {
+    "rank": 10,
+    "particle": "で",
+    "role": "Marque le lieu où se déroule une action (« à, dans »), le moyen ou l’outil (« en, avec, par »), la matière, ou une cause.",
+    "examples": [
+      {
+        "japanese": "図書館で勉強します。",
+        "french": "J’étudie à la bibliothèque."
+      },
+      {
+        "japanese": "バスで学校に行きます。",
+        "french": "Je vais à l’école en bus."
+      },
+      {
+        "japanese": "風邪で学校を休みました。",
+        "french": "J’ai manqué l’école à cause d’un rhume."
+      }
+    ]
+  },
+  {
+    "rank": 11,
+    "particle": "と",
+    "role": "Relie des noms dans une liste complète (« et »), indique avec qui l’on agit (« avec ») et introduit une citation ou une pensée (« que »). Après un verbe, exprime une conséquence automatique (« quand, si »).",
+    "examples": [
+      {
+        "japanese": "パンと牛乳を買いました。",
+        "french": "J’ai acheté du pain et du lait."
+      },
+      {
+        "japanese": "友達と映画を見ました。",
+        "french": "J’ai vu un film avec un ami."
+      },
+      {
+        "japanese": "田中さんは明日来ると言いました。",
+        "french": "M. Tanaka a dit qu’il viendrait demain."
+      }
+    ]
+  },
+  {
+    "rank": 13,
+    "particle": "も",
+    "role": "Remplace は, が ou を pour dire « aussi ». Avec une négation : « ni… ni… », « pas même ». Après une quantité, insiste sur son importance (« pas moins de »).",
+    "examples": [
+      {
+        "japanese": "私も行きます。",
+        "french": "Moi aussi, j’y vais."
+      },
+      {
+        "japanese": "肉も魚も食べません。",
+        "french": "Je ne mange ni viande ni poisson."
+      },
+      {
+        "japanese": "昨日は十時間も寝ました。",
+        "french": "Hier, j’ai dormi pas moins de dix heures."
+      }
+    ]
+  },
+  {
+    "rank": 14,
+    "particle": "か",
+    "role": "En fin de phrase, fait d’une phrase une question. Entre deux noms : « ou ». Dans une phrase, introduit une question indirecte (« si, où, quand… »).",
+    "examples": [
+      {
+        "japanese": "これはいくらですか。",
+        "french": "Combien ça coûte ?"
+      },
+      {
+        "japanese": "紅茶かコーヒーを飲みます。",
+        "french": "Je bois du thé ou du café."
+      },
+      {
+        "japanese": "駅がどこにあるか分かりません。",
+        "french": "Je ne sais pas où est la gare."
+      }
+    ]
+  },
+  {
+    "rank": 21,
+    "particle": "から",
+    "role": "Après un nom : point de départ dans l’espace ou le temps (« de, depuis, à partir de »), ou la personne de qui l’on reçoit. Après une proposition : la cause (« parce que, comme »).",
+    "examples": [
+      {
+        "japanese": "授業は九時から始まります。",
+        "french": "Le cours commence à neuf heures."
+      },
+      {
+        "japanese": "駅から家まで歩きました。",
+        "french": "J’ai marché de la gare jusqu’à la maison."
+      },
+      {
+        "japanese": "雨が降っているから、出かけません。",
+        "french": "Comme il pleut, je ne sors pas."
+      }
+    ]
+  },
+  {
+    "rank": 23,
+    "particle": "よ",
+    "role": "Fin de phrase : apporte une information que l’autre ne connaît pas, ou insiste (« tu sais, je t’assure »). Après une invitation ou un ordre, le renforce.",
+    "examples": [
+      {
+        "japanese": "この映画は面白いですよ。",
+        "french": "Ce film est intéressant, tu sais."
+      },
+      {
+        "japanese": "もう九時ですよ。",
+        "french": "Attention, il est déjà neuf heures !"
+      },
+      {
+        "japanese": "早く行こうよ。",
+        "french": "Allez, partons vite !"
+      }
+    ]
+  },
+  {
+    "rank": 26,
+    "particle": "ね",
+    "role": "Fin de phrase : cherche l’accord ou la confirmation de l’autre sur une chose partagée (« n’est-ce pas ? », « hein ? »). Adoucit aussi la phrase.",
+    "examples": [
+      {
+        "japanese": "今日は暑いですね。",
+        "french": "Il fait chaud aujourd’hui, n’est-ce pas ?"
+      },
+      {
+        "japanese": "このケーキ、おいしいね。",
+        "french": "Il est bon, ce gâteau, hein ?"
+      },
+      {
+        "japanese": "明日は三時ですね。",
+        "french": "Demain, c’est à trois heures, c’est bien ça ?"
+      }
+    ]
+  },
+  {
+    "rank": 32,
+    "particle": "や",
+    "role": "Relie des noms en ne citant que quelques exemples d’une liste plus longue (« … et …, entre autres »), souvent avec など à la fin. Dans le Kansai, や remplace aussi la copule だ.",
+    "examples": [
+      {
+        "japanese": "かばんの中に本やノートがあります。",
+        "french": "Dans le sac, il y a des livres, des cahiers, etc."
+      },
+      {
+        "japanese": "京都や奈良に行きました。",
+        "french": "Je suis allé entre autres à Kyoto et à Nara."
+      },
+      {
+        "japanese": "りんごやバナナなどを買いました。",
+        "french": "J’ai acheté des pommes, des bananes, etc."
+      }
+    ]
+  },
+  {
+    "rank": 43,
+    "particle": "けれど",
+    "role": "Relie deux propositions qui s’opposent (« mais, pourtant »). Variantes : けれども (plus soutenu), けど (familier). En fin de phrase, adoucit une demande ou laisse la phrase en suspens.",
+    "examples": [
+      {
+        "japanese": "このかばんは高いけれど、とても丈夫です。",
+        "french": "Ce sac est cher, mais il est très solide."
+      },
+      {
+        "japanese": "何度も電話したけれど、出なかった。",
+        "french": "J’ai appelé plusieurs fois, mais personne n’a répondu."
+      },
+      {
+        "japanese": "すみません、道を聞きたいんですけど…",
+        "french": "Excusez-moi, je voudrais demander mon chemin…"
+      }
+    ]
+  },
+  {
+    "rank": 45,
+    "particle": "ば",
+    "role": "Termine la forme conditionnelle des verbes et des adjectifs (行けば, 安ければ) : « si », la condition qui entraîne le résultat. Pour demander conseil : どうすればいいですか (« que faire ? »).",
+    "examples": [
+      {
+        "japanese": "安ければ、買います。",
+        "french": "Si c’est bon marché, je l’achète."
+      },
+      {
+        "japanese": "毎日練習すれば、上手になります。",
+        "french": "Si tu t’entraînes tous les jours, tu progresseras."
+      },
+      {
+        "japanese": "どうすればいいですか。",
+        "french": "Que dois-je faire ?"
+      }
+    ]
+  },
+  {
+    "rank": 52,
+    "particle": "だけ",
+    "role": "Limite à ce qui précède : « seulement, uniquement ». Contrairement à しか, n’impose pas de verbe à la forme négative.",
+    "examples": [
+      {
+        "japanese": "水だけ飲みました。",
+        "french": "Je n’ai bu que de l’eau."
+      },
+      {
+        "japanese": "日曜日だけ休みです。",
+        "french": "Je ne suis en congé que le dimanche."
+      },
+      {
+        "japanese": "少しだけ待ってください。",
+        "french": "Attendez juste un peu, s’il vous plaît."
+      }
+    ]
+  },
+  {
+    "rank": 54,
+    "particle": "まで",
+    "role": "Marque la limite dans l’espace ou dans le temps (« jusqu’à »), souvent avec から. Suivie de に (までに) : une échéance (« avant, d’ici »). Peut aussi signifier « même », pour un cas inattendu.",
+    "examples": [
+      {
+        "japanese": "店は夜十時まで開いています。",
+        "french": "Le magasin est ouvert jusqu’à 22 heures."
+      },
+      {
+        "japanese": "金曜日までに宿題を出してください。",
+        "french": "Rendez vos devoirs d’ici vendredi, s’il vous plaît."
+      },
+      {
+        "japanese": "子どもまでそれを知っています。",
+        "french": "Même les enfants savent ça."
+      }
+    ]
+  },
+  {
+    "rank": 66,
+    "particle": "わ",
+    "role": "Fin de phrase : affirme avec douceur ou exprime une émotion. Prononcée en montant, perçue comme féminine ; en descendant (帰るわ), employée par tous, surtout dans le Kansai. Souvent combinée : わよ, わね.",
+    "examples": [
+      {
+        "japanese": "きれいだわ。",
+        "french": "Que c’est joli !"
+      },
+      {
+        "japanese": "私も行くわ。",
+        "french": "J’y vais aussi."
+      },
+      {
+        "japanese": "あら、もうこんな時間だわ。",
+        "french": "Oh, il est déjà si tard !"
+      }
+    ]
+  },
+  {
+    "rank": 68,
+    "particle": "へ",
+    "role": "Indique la direction d’un déplacement (« vers, à »). Proche de に, mais insiste sur la direction plutôt que sur le point d’arrivée. Suivie de の (への), marque aussi le destinataire (« pour »). Se prononce « e ».",
+    "examples": [
+      {
+        "japanese": "来週、日本へ行きます。",
+        "french": "La semaine prochaine, je vais au Japon."
+      },
+      {
+        "japanese": "鳥が南へ飛んでいきます。",
+        "french": "Les oiseaux s’envolent vers le sud."
+      },
+      {
+        "japanese": "母への手紙を書きました。",
+        "french": "J’ai écrit une lettre pour ma mère."
+      }
+    ]
+  },
+  {
+    "rank": 74,
+    "particle": "など",
+    "role": "Après un ou plusieurs exemples : « etc., entre autres, des choses comme ». Peut aussi minimiser, par modestie ou par mépris.",
+    "examples": [
+      {
+        "japanese": "机の上にペンや本などがあります。",
+        "french": "Sur le bureau, il y a des stylos, des livres, etc."
+      },
+      {
+        "japanese": "週末は掃除や洗濯などをします。",
+        "french": "Le week-end, je fais le ménage, la lessive, etc."
+      },
+      {
+        "japanese": "私などにはとてもできません。",
+        "french": "Quelqu’un comme moi en serait bien incapable."
+      }
+    ]
+  },
+  {
+    "rank": 79,
+    "particle": "より",
+    "role": "Marque l’élément de comparaison (« que ») : A は B より… (« A est plus … que B »), souvent avec 方 : B より A の方が… À l’écrit, marque aussi le point de départ (« à partir de, de »).",
+    "examples": [
+      {
+        "japanese": "東京は大阪より大きいです。",
+        "french": "Tokyo est plus grand qu’Osaka."
+      },
+      {
+        "japanese": "肉より魚の方が好きです。",
+        "french": "Je préfère le poisson à la viande."
+      },
+      {
+        "japanese": "会議は午後二時より始まります。",
+        "french": "La réunion commence à 14 heures."
+      }
+    ]
+  },
+  {
+    "rank": 113,
+    "particle": "な",
+    "role": "Fin de phrase, familière. Après un verbe à la forme du dictionnaire : interdiction brusque (« ne… pas ! »). Après une phrase : exclamation ou réflexion pour soi (« hein »). Après la base en -masu : ordre familier, abrégé de なさい.",
+    "examples": [
+      {
+        "japanese": "ここで走るな。",
+        "french": "Ne cours pas ici !"
+      },
+      {
+        "japanese": "いい天気だな。",
+        "french": "Quel beau temps !"
+      },
+      {
+        "japanese": "早く食べな。",
+        "french": "Mange vite."
+      }
+    ]
+  },
+  {
+    "rank": 122,
+    "particle": "ぞ",
+    "role": "Fin de phrase, familière et plutôt masculine : affirme avec force ou avertit (« je te le dis ! », « attention ! »). Sert aussi à se motiver soi-même.",
+    "examples": [
+      {
+        "japanese": "危ないぞ！",
+        "french": "Attention, c’est dangereux !"
+      },
+      {
+        "japanese": "急がないと遅れるぞ。",
+        "french": "Si on ne se dépêche pas, on va être en retard !"
+      },
+      {
+        "japanese": "よし、頑張るぞ。",
+        "french": "Bon, je vais m’y mettre à fond !"
+      }
+    ]
+  },
+  {
+    "rank": 141,
+    "particle": "なんて",
+    "role": "Familier. Après un nom : « des choses comme… », avec mépris ou surprise. Après une proposition : étonnement ou indignation (« dire que… ! »). En tête d’exclamation : « quel… ! ».",
+    "examples": [
+      {
+        "japanese": "宿題なんて大嫌いだ。",
+        "french": "Les devoirs, je déteste ça !"
+      },
+      {
+        "japanese": "彼が来ないなんて、おかしいね。",
+        "french": "Qu’il ne vienne pas, c’est bizarre, hein ?"
+      },
+      {
+        "japanese": "なんてきれいな花だろう。",
+        "french": "Quelle jolie fleur !"
+      }
+    ]
+  },
+  {
+    "rank": 146,
+    "particle": "くらい",
+    "role": "Après une quantité : approximation (« environ, à peu près »). Après un nom ou une proposition : degré (« au point de ») ou minimum (« au moins »). Variante : ぐらい.",
+    "examples": [
+      {
+        "japanese": "毎日一時間くらい歩きます。",
+        "french": "Je marche environ une heure par jour."
+      },
+      {
+        "japanese": "泣きたいくらい疲れました。",
+        "french": "Je suis fatigué au point d’avoir envie de pleurer."
+      },
+      {
+        "japanese": "電話くらいしてください。",
+        "french": "Passe-moi au moins un coup de fil."
+      }
+    ]
+  },
+  {
+    "rank": 158,
+    "particle": "しか",
+    "role": "« Ne… que » : limite à ce qui précède, toujours avec un verbe à la forme négative. Insiste sur le peu, contrairement à だけ, plus neutre.",
+    "examples": [
+      {
+        "japanese": "百円しかありません。",
+        "french": "Je n’ai que cent yens."
+      },
+      {
+        "japanese": "日本語は少ししか話せません。",
+        "french": "Je ne parle qu’un peu japonais."
+      },
+      {
+        "japanese": "学生は三人しか来なかった。",
+        "french": "Seuls trois étudiants sont venus."
+      }
+    ]
+  },
+  {
+    "rank": 177,
+    "particle": "ながら",
+    "role": "Après la base en -masu d’un verbe (聞き, 見) : deux actions simultanées du même sujet, l’action principale venant en second (« tout en… »). Peut aussi marquer une opposition (« bien que »).",
+    "examples": [
+      {
+        "japanese": "音楽を聞きながら勉強します。",
+        "french": "J’étudie en écoutant de la musique."
+      },
+      {
+        "japanese": "テレビを見ながらご飯を食べました。",
+        "french": "J’ai mangé en regardant la télé."
+      },
+      {
+        "japanese": "知っていながら、教えてくれなかった。",
+        "french": "Il le savait, et pourtant il ne me l’a pas dit."
+      }
+    ]
+  },
+  {
+    "rank": 213,
+    "particle": "なんか",
+    "role": "Familier, proche de など : donne un exemple (« des choses comme ») ou minimise, surtout avec une négation. En tête de phrase : « un peu, comme » (なんか変だ).",
+    "examples": [
+      {
+        "japanese": "飲み物はお茶なんかどうですか。",
+        "french": "Comme boisson, que dirais-tu d’un thé, par exemple ?"
+      },
+      {
+        "japanese": "試験なんか怖くない。",
+        "french": "Les examens, ça ne me fait pas peur."
+      },
+      {
+        "japanese": "なんか変な音がする。",
+        "french": "Il y a comme un bruit bizarre."
+      }
+    ]
+  },
+  {
+    "rank": 266,
+    "particle": "ぜ",
+    "role": "Fin de phrase, familière et masculine : affirmation énergique ou invitation entre amis (« allez ! »). Plus amicale que ぞ.",
+    "examples": [
+      {
+        "japanese": "行こうぜ！",
+        "french": "Allez, on y va !"
+      },
+      {
+        "japanese": "これ、うまいぜ。",
+        "french": "C’est super bon, ça !"
+      },
+      {
+        "japanese": "明日は休みだぜ。",
+        "french": "Demain, on est en congé !"
+      }
+    ]
+  },
+  {
+    "rank": 316,
+    "particle": "ばかり",
+    "role": "« Seulement, rien que » : on ne fait que ça, souvent avec reproche. Après une quantité : « environ ». Après un verbe au passé (〜たばかり) : l’action vient d’avoir lieu.",
+    "examples": [
+      {
+        "japanese": "弟はゲームばかりしています。",
+        "french": "Mon petit frère ne fait que jouer aux jeux vidéo."
+      },
+      {
+        "japanese": "日本に来たばかりです。",
+        "french": "Je viens d’arriver au Japon."
+      },
+      {
+        "japanese": "一週間ばかり休みました。",
+        "french": "J’ai pris environ une semaine de repos."
+      }
+    ]
+  },
+  {
+    "rank": 348,
+    "particle": "とも",
+    "role": "Après la forme volitive : concession (« quoi que, même si »). En réponse : « bien sûr ! » (いいとも). Après un nombre de personnes ou de choses : « tous les… » (二人とも). Après certains adjectifs : une limite (少なくとも, « au moins » ; 遅くとも, « au plus tard »).",
+    "examples": [
+      {
+        "japanese": "何があろうとも、諦めません。",
+        "french": "Quoi qu’il arrive, je n’abandonnerai pas."
+      },
+      {
+        "japanese": "「手伝ってくれる？」「いいとも！」",
+        "french": "« Tu m’aides ? » « Bien sûr ! »"
+      },
+      {
+        "japanese": "二人とも学生です。",
+        "french": "Ils sont étudiants tous les deux."
+      }
+    ]
+  },
+  {
+    "rank": 362,
+    "particle": "やら",
+    "role": "A やら B やら : énumère des exemples, souvent pour dire qu’il y a beaucoup de choses à la fois (« entre… et… »). Après un mot interrogatif : incertitude (何やら, « je ne sais quoi »).",
+    "examples": [
+      {
+        "japanese": "掃除やら洗濯やらで忙しいです。",
+        "french": "Entre le ménage et la lessive, je suis occupé."
+      },
+      {
+        "japanese": "何やら外が騒がしい。",
+        "french": "Il y a je ne sais quel tapage dehors."
+      }
+    ]
+  },
+  {
+    "rank": 397,
+    "particle": "こそ",
+    "role": "Met en relief ce qui précède : « c’est justement… », « cette fois, vraiment ». Dans la formule こちらこそ : « c’est moi qui… ». 〜からこそ : « c’est justement parce que ».",
+    "examples": [
+      {
+        "japanese": "「よろしくお願いします。」「こちらこそ。」",
+        "french": "« Enchanté. » « Moi de même. »"
+      },
+      {
+        "japanese": "今年こそ日本に行きたい。",
+        "french": "Cette année, je veux vraiment aller au Japon."
+      },
+      {
+        "japanese": "好きだからこそ、毎日練習します。",
+        "french": "C’est justement parce que j’aime ça que je m’entraîne chaque jour."
+      }
+    ]
+  },
+  {
+    "rank": 425,
+    "particle": "にて",
+    "role": "Équivalent écrit et formel de で : lieu (« à, en »), moyen (« par »). Courant dans les annonces, les avis et les lettres officielles.",
+    "examples": [
+      {
+        "japanese": "会議は本社にて行います。",
+        "french": "La réunion aura lieu au siège."
+      },
+      {
+        "japanese": "結果はメールにてお知らせします。",
+        "french": "Nous vous communiquerons le résultat par e-mail."
+      }
+    ]
+  },
+  {
+    "rank": 426,
+    "particle": "のみ",
+    "role": "Équivalent écrit de だけ : « seulement, uniquement ». Fréquent sur les panneaux, dans les règlements et les textes formels.",
+    "examples": [
+      {
+        "japanese": "関係者のみ入場できます。",
+        "french": "Entrée réservée au personnel."
+      },
+      {
+        "japanese": "お支払いは現金のみです。",
+        "french": "Paiement en espèces uniquement."
+      }
+    ]
+  },
+  {
+    "rank": 805,
+    "particle": "つつ",
+    "role": "Équivalent écrit de ながら, après la base en -masu : deux actions simultanées (« tout en… ») ou une opposition (« bien que », souvent つつも). 〜つつある : une évolution en cours.",
+    "examples": [
+      {
+        "japanese": "景色を楽しみつつ、山を登った。",
+        "french": "J’ai gravi la montagne tout en profitant du paysage."
+      },
+      {
+        "japanese": "体に悪いと知りつつ、タバコをやめられない。",
+        "french": "Il sait que c’est mauvais pour la santé, et pourtant il n’arrive pas à arrêter de fumer."
+      },
+      {
+        "japanese": "気温が上がりつつある。",
+        "french": "Les températures sont en train de monter."
+      }
+    ]
+  },
+  {
+    "rank": 895,
+    "particle": "さえ",
+    "role": "« Même » : met en avant un cas extrême, souvent avec une négation. Avec ば (〜さえ〜ば) : condition suffisante, « il suffit de… ».",
+    "examples": [
+      {
+        "japanese": "彼は自分の名前さえ書けない。",
+        "french": "Il ne sait même pas écrire son nom."
+      },
+      {
+        "japanese": "子どもでさえ分かります。",
+        "french": "Même un enfant comprend ça."
+      },
+      {
+        "japanese": "この薬さえ飲めば、治りますよ。",
+        "french": "Il suffit de prendre ce médicament pour guérir."
+      }
+    ]
+  },
+  {
+    "rank": 1349,
+    "particle": "すら",
+    "role": "Équivalent plus écrit de さえ au sens de « même » : met en avant un cas extrême, presque toujours avec une négation (« pas même »).",
+    "examples": [
+      {
+        "japanese": "忙しくて、ご飯を食べる時間すらない。",
+        "french": "Je suis si occupé que je n’ai même pas le temps de manger."
+      },
+      {
+        "japanese": "彼はひらがなすら読めない。",
+        "french": "Il ne sait même pas lire les hiragana."
+      }
+    ]
+  },
+  {
+    "rank": 1354,
+    "particle": "かしら",
+    "role": "Fin de phrase : « je me demande si… », question posée à soi-même ou question adoucie. Perçue comme féminine ; l’équivalent neutre est かな.",
+    "examples": [
+      {
+        "japanese": "明日は雨かしら。",
+        "french": "Je me demande s’il pleuvra demain."
+      },
+      {
+        "japanese": "田中さん、もう来たかしら。",
+        "french": "Je me demande si M. Tanaka est déjà arrivé."
+      },
+      {
+        "japanese": "窓を開けてもいいかしら。",
+        "french": "Est-ce que je peux ouvrir la fenêtre ?"
+      }
+    ]
+  }
+]

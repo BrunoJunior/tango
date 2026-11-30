@@ -7,6 +7,7 @@ import {
   addFrenchMeanings,
   parseFrenchMeanings,
   parseKanjiJsonl,
+  parseParticleNotes,
   parseWordsCsv,
 } from './reference-sources.ts'
 
@@ -28,7 +29,8 @@ const entries = readSource('kanji-meanings-fr.json', (text) =>
   addFrenchMeanings(kanjidicEntries, parseFrenchMeanings(text)),
 )
 const rows = readSource('japonais_2000_mots_frequents.csv', parseWordsCsv)
-const words = buildWords(rows, new Set(entries.map((entry) => entry.character)))
+const particleNotes = readSource('particle-notes.json', parseParticleNotes)
+const words = buildWords(rows, new Set(entries.map((entry) => entry.character)), particleNotes)
 const kanji = orderIntroduction(entries, words)
 
 mkdirSync(outputDirectory, { recursive: true })

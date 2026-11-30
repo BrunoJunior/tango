@@ -23,7 +23,7 @@ function row(
 }
 
 function formOf(rank: number, rows: readonly WordRow[]) {
-  const word = buildWords(rows, JOYO).find((candidate) => candidate.rank === rank)
+  const word = buildWords(rows, JOYO, []).find((candidate) => candidate.rank === rank)
   if (!word) throw new Error(`no word ${rank}`)
   return questionForm(word)
 }
