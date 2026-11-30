@@ -34,7 +34,7 @@ Base IndexedDB (Dexie). Tables :
 | --- | --- |
 | `cards` | Une carte FSRS par élément et par facette, clé `cardKey` (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp` ; 25 = rang figé du mot dans le CSV, D30) : état FSRS, date de prochaine révision, nombre d'oublis |
 | `reviews` | Chaque réponse : `cardKey`, `sessionId`, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie |
-| `sessions` | Date de début et de fin, type (normale ; plus ratés au sprint 5), note sur 20 |
+| `sessions` | Date de début et de fin, type (normale ; plus ratés au sprint 5), note sur 20 ; questions tant qu'elle n'est pas terminée (reprise) |
 | `notes` | Notes d'erreurs par carte (importées de l'existant) |
 | `settings` | Quotas du jour, taille maximale de session (50 par défaut), rétention cible |
 
@@ -42,7 +42,7 @@ Export / import : un fichier JSON contenant les tables utilisateur existantes (`
 
 Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, D46).
 
-Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 5, tables `cards`, `reviews`, `notes` et `sessions`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29). La version 3 ajoute `notes` sans toucher aux autres tables. La version 4 ne change pas le schéma : elle ajoute `lastRating` à chaque carte existante (`restoreLastRating(cards, reviews)`, D58) : note de la dernière révision de la carte dans `reviews` (ordre des `id`), sinon déduite de l'intervalle (`scheduledDays` = 1 donne `Again`, sinon `Good`), cas des cartes importées de l'existant, qui n'ont pas de révision (D52). La version 5 ajoute `sessions` et un index `sessionId` sur `reviews`, sans toucher aux données ; les sessions passées ne sont pas reconstruites depuis `reviews` (D75).
+Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 6, tables `cards`, `reviews`, `notes` et `sessions`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29). La version 3 ajoute `notes` sans toucher aux autres tables. La version 4 ne change pas le schéma : elle ajoute `lastRating` à chaque carte existante (`restoreLastRating(cards, reviews)`, D58) : note de la dernière révision de la carte dans `reviews` (ordre des `id`), sinon déduite de l'intervalle (`scheduledDays` = 1 donne `Again`, sinon `Good`), cas des cartes importées de l'existant, qui n'ont pas de révision (D52). La version 5 ajoute `sessions` et un index `sessionId` sur `reviews`, sans toucher aux données ; les sessions passées ne sont pas reconstruites depuis `reviews` (D75). La version 6 ajoute un index `startedAt` sur `sessions` (dernière session, pour la reprise), sans toucher aux données ; les sessions enregistrées avant elle n'ont pas de questions et ne sont jamais reprises (D80).
 
 `cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/learning/card.ts` (D48).
 
@@ -73,13 +73,14 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 5, tabl
 | `rating` | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good` |
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé |
 
-`sessions` (version 5, D75) :
+`sessions` (version 5, index `startedAt` en version 6, D75, D80) :
 
 | Champ | Contenu |
 | --- | --- |
 | `id` | Identifiant de la session (`crypto.randomUUID()`), clé ; le `sessionId` de ses révisions |
 | `type` | `normal` (la session « plus ratés » arrive au sprint 5) |
-| `startedAt` | Date et heure du lancement |
+| `startedAt` | Date et heure du lancement, indexée (dernière session, D79) |
+| `questions` | Questions dans l'ordre posé, chacune `{ cardKey, multipleChoice: { choices, answer } }` (D78) ; retirées quand la session se termine, absentes des sessions d'avant la version 6 et des sessions restaurées |
 | `endedAt` | Date et heure de la dernière réponse ; absent pour une session interrompue |
 | `score` | Note sur 20 exacte (`sessionScore`, D76) ; absente pour une session interrompue |
 
@@ -109,7 +110,7 @@ Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, con
 Sauvegarde (#16, `regles.md` §15, D56) :
 
 - Export : `exportBackup(now)` (`src/application/backup.ts`) lit toutes les tables utilisateur dans une transaction en lecture (`loadUserData()`, révisions et notes dans l'ordre d'insertion, sans `id` ni `studyDay`), puis `serializeBackup(userData, now)` (`src/domain/learning/backup.ts`) écrit le JSON. L'accueil le télécharge (`Blob` et lien `<a download>`) sous le nom `tango-backup-<jour d'étude>.json`. Les données de référence n'y sont jamais (D20).
-- Format (version 3, D77) : `{ "version": 3, "exportedAt", "cards": [...], "reviews": [...], "notes": [...], "sessions": [...] }`. Champs d'une carte, d'une révision, d'une note et d'une session : ceux des tables ci-dessus, sans `id` ni `studyDay` pour les révisions et les notes (régénérés à l'import) ; les sessions gardent leur `id`, triées par début. Dates au format ISO de `JSON.stringify` (UTC, à la milliseconde). La version 2 (avant D77) est la même sans `sessions` ; la version 1 (avant D58) est la version 2 sans `lastRating` dans les cartes. Les deux restent restaurables, sans session ; pour la version 1, `lastRating` est restauré comme à la montée en version 4 de la base, depuis les révisions du fichier (dans l'ordre du fichier, celui d'insertion).
+- Format (version 3, D77) : `{ "version": 3, "exportedAt", "cards": [...], "reviews": [...], "notes": [...], "sessions": [...] }`. Champs d'une carte, d'une révision, d'une note et d'une session : ceux des tables ci-dessus, sans `id` ni `studyDay` pour les révisions et les notes (régénérés à l'import) ; les sessions gardent leur `id`, triées par début. Dates au format ISO de `JSON.stringify` (UTC, à la milliseconde). Les `questions` d'une session ne sont pas exportées (D80). La version 2 (avant D77) est la même sans `sessions` ; la version 1 (avant D58) est la version 2 sans `lastRating` dans les cartes. Les deux restent restaurables, sans session ; pour la version 1, `lastRating` est restauré comme à la montée en version 4 de la base, depuis les révisions du fichier (dans l'ordre du fichier, celui d'insertion).
 - Import : `importBackup(contenu, confirmOverwrite)` ; `parseBackup(data)` valide tout le fichier avant toute question : version 1, 2 ou 3, aucune clé inconnue (racine et entrées ; `lastRating` exigé en versions 2 et 3, refusé en version 1 ; `sessions` exigé en version 3, refusé avant), session complète ou interrompue (`endedAt` et `score` ensemble ou absents, `score` de 0 à 20, `type` `normal`), session en double refusée, clé de carte bien formée (`isCardKey`), `state`, `path`, `rating` et `lastRating` parmi leurs valeurs, nombres positifs ou nuls (entiers pour `scheduledDays`, `learningSteps`, `reps`, `lapses`), textes non vides, `typedAnswer` facultatif, carte en double refusée. Une date doit être exactement au format ISO écrit par l'export ; elle redevient un `Date` avant toute écriture (une chaîne fausserait le tri par `due` et rendrait `isDue` faux sans erreur). Puis D45, et `replaceUserData` écrit les quatre tables dans une seule transaction, `studyDay` recalculé par `studyDay(answeredAt)` comme à l'enregistrement (D39). Toute erreur n'écrit rien.
 
 Statuts et déblocage (#21, `regles.md` §5 et §11) :
@@ -120,6 +121,8 @@ Statuts et déblocage (#21, `regles.md` §5 et §11) :
 Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour. `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
 
 Sessions et note sur 20 (#27, D75, D76) : `startSession` enregistre la session composée, si elle a au moins une question (`addSession({ id, type: 'normal', startedAt })`). Quand la réponse enregistrée est celle de la dernière question, `App.vue` appelle `finishSession(id, now)` (`src/infrastructure/database.ts`, réexporté par `application/session.ts`) : une transaction lit les révisions de la session (index `sessionId`), calcule `sessionScore(paths)` (`src/domain/learning/session-record.ts`) et réécrit la session avec `endedAt` et `score` (`get` puis `put`, pas `update`, D75). L'écran de fin affiche la note rendue, arrondie à une décimale. `hasUserData()` compte aussi les sessions.
+
+Reprise d'une session interrompue (#45, D78 à D80) : `startSession` enregistre aussi les questions de la session (`questions` : clé de carte et QCM tiré, dans l'ordre posé). À chaque affichage de l'accueil, `App.vue` appelle `findResumableSession(now)` (`application/session.ts`) : `loadLatestSession()` (index `startedAt`) puis `loadAnsweredCardKeys(id)` (index `sessionId`), et `resumableSession(session, answeredCardKeys, now)` (`src/domain/learning/session-record.ts`) rend `{ id, questions, position }` (première question sans réponse) ou `null` : session terminée, sans questions, d'un jour d'étude précédent, ou toutes les questions répondues. Un échec de lecture est journalisé et ne propose rien. « Reprendre la session (position + 1 / total) » appelle `resumeSession(resumable)` : référentiel et cartes relus, `resumedItems(questions, kanji, words)` (`src/domain/learning/session.ts`) rend les éléments avec leurs choix stockés, notes et mots vus relus (même calcul que `startSession`) ; `App.vue` affiche la session à `position`. `finishSession` note toutes les révisions de la session et réécrit la ligne sans `questions`.
 
 ## 4. Tests (validé)
 

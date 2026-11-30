@@ -28,7 +28,9 @@
 | Okurigana | — | Kana qui suivent le kanji dans l'écriture d'un mot (言**う**). KANJIDIC les sépare de la lecture par un point (い.う) ; la correction les met entre parenthèses (`formatReading()`, D74) |
 | Taille maximale de session | `MAX_SESSION_QUESTIONS` | Nombre maximal de questions d'une session (50), les révisions dues passant en premier |
 | Déblocage | `isWordAvailable()` | Un mot devient disponible quand tous ses kanji sont `known` ou mieux ; un mot en kana l'est toujours, un mot déjà introduit (il a une carte) le reste (D59) |
-| Session enregistrée | `SessionRecord`, `SessionType` | Ligne de la table `sessions` : `id`, `type` (`normal`), `startedAt`, puis `endedAt` et `score` quand la dernière réponse est enregistrée. Une session interrompue n'a ni fin ni note (D75) |
+| Session enregistrée | `SessionRecord`, `SessionType` | Ligne de la table `sessions` : `id`, `type` (`normal`), `startedAt`, `questions` tant qu'elle n'est pas terminée, puis `endedAt` et `score` quand la dernière réponse est enregistrée. Une session interrompue n'a ni fin ni note (D75) |
+| Question stockée | `SessionQuestion` | Une question d'une session, telle qu'enregistrée à son lancement : clé de carte et QCM tiré (D78) |
+| Reprise de session | `ResumableSession`, `resumableSession()`, `findResumableSession()`, `resumeSession()` | Une session interrompue reprise à sa première question sans réponse (`position`) : seulement la dernière lancée, le jour d'étude courant (D79) |
 | Note sur 20 | `score`, `sessionScore()` | Résultat d'une session terminée : (`L+` + 0,5 × `Q+`) × 20 / nombre de réponses, stocké exact, affiché à une décimale (D76) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
