@@ -151,4 +151,45 @@ test.describe('while reference data loads', () => {
     await page.goBack()
     expect(page.url()).toBe('about:blank')
   })
+
+  test('a most failed session started then left for another screen does not open there', async ({
+    page,
+  }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    const failed = {
+      cardKey: 'kanji:人:meaning',
+      state: 'review',
+      due: '2099-01-01T09:00:00.000Z',
+      stability: 3,
+      difficulty: 5,
+      scheduledDays: 6,
+      learningSteps: 0,
+      reps: 4,
+      lapses: 1,
+      lastReview: '2026-11-29T09:00:00.000Z',
+    }
+    const backup = { version: 1, exportedAt: '2026-11-29T20:00:00.000Z', cards: [failed] }
+    await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+      name: 'tango-backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...backup, reviews: [], notes: [] })),
+    })
+    await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
+    await page.getByRole('link', { name: 'Statistiques' }).click()
+    const review = page.getByRole('button', { name: 'Réviser les plus ratés (1)' })
+    await expect(review).toBeVisible()
+    const release = await holdWords(page)
+    await review.click()
+    await expect(review).toBeDisabled()
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    release()
+
+    await expect.poll(() => storedSessionCount(page)).toBe(1)
+    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    await expect(page.getByText('1 / 1', { exact: true })).toBeHidden()
+    // Stored at its start (D75): home offers to resume it, like a normal session (D79).
+    await page.goBack()
+    await expect(page.getByRole('button', { name: 'Reprendre la session (1 / 1)' })).toBeVisible()
+  })
 })

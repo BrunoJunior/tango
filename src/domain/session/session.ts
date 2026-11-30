@@ -2,6 +2,7 @@ import type { Kanji } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
 import { isDue, type Card } from '../card/card.ts'
 import { kanjiMeaningCardKey, wordJpFrCardKey } from '../card/card-key.ts'
+import { cardStatus, type Status } from '../card/status.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
 import type { SessionQuestion } from './session-record.ts'
 import { studyDay } from '../card/study-day.ts'
@@ -83,10 +84,8 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   { dailyNewKanji, dailyNewWords }: SessionSettings,
   now: Date,
 ): OnOffer<SessionItem<K, W>> {
-  const kanjiItems = [...kanji]
-    .sort((a, b) => a.introductionRank - b.introductionRank)
-    .map((entry) => kanjiItem(entry))
-  const wordItems = [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word))
+  const kanjiItems = kanjiInLearningOrder(kanji)
+  const wordItems = wordsInCsvOrder(words)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   return {
     due: dueItems<SessionItem<K, W>>([...kanjiItems, ...wordItems], cards, now),
@@ -97,6 +96,38 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
       .filter((item) => !cardsByKey.has(item.cardKey) && isWordAvailable(item.word, cardsByKey))
       .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
   }
+}
+
+/** A session item with what the most failed list shows of its card. */
+export type FailedItem<K, W> = SessionItem<K, W> & {
+  readonly lapses: number
+  readonly status: Status
+}
+
+/**
+ * The items forgotten at least once, most lapses first, at most `max` (the maximum session size):
+ * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
+ * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
+ * early. No new item: an item without a card has no lapse. Cards of other kinds (fr_jp, unknown
+ * items) are ignored, as in `composeSession`.
+ */
+export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
+  kanji: readonly K[],
+  words: readonly W[],
+  cards: readonly Card[],
+  max: number,
+): FailedItem<K, W>[] {
+  const items: SessionItem<K, W>[] = [...kanjiInLearningOrder(kanji), ...wordsInCsvOrder(words)]
+  const position = new Map(items.map((item, index) => [item.cardKey, index]))
+  const order = (card: Card) => position.get(card.cardKey) ?? 0
+  return cards
+    .filter((card) => card.lapses > 0 && position.has(card.cardKey))
+    .sort((a, b) => b.lapses - a.lapses || a.due.getTime() - b.due.getTime() || order(a) - order(b))
+    .slice(0, max)
+    .flatMap((card) => {
+      const item = items[order(card)]
+      return item ? [{ ...item, lapses: card.lapses, status: cardStatus(card) }] : []
+    })
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */
@@ -124,6 +155,16 @@ export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
     if (!item) throw new Error(`No kanji or word for card ${cardKey}`)
     return { ...item, multipleChoice }
   })
+}
+
+function kanjiInLearningOrder<K extends RankedKanji>(kanji: readonly K[]): KanjiItem<K>[] {
+  return [...kanji]
+    .sort((a, b) => a.introductionRank - b.introductionRank)
+    .map((entry) => kanjiItem(entry))
+}
+
+function wordsInCsvOrder<W extends UnlockableWord>(words: readonly W[]): WordItem<W>[] {
+  return [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word))
 }
 
 function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {

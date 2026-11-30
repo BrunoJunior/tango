@@ -35,7 +35,7 @@ const VERSION_WITHOUT_SESSIONS = 2
 // Versions 1 to 3 predate the settings: they leave the stored ones as they are (D91).
 const VERSION_WITHOUT_SETTINGS = 3
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
-const SESSION_TYPES: readonly SessionType[] = ['normal']
+const SESSION_TYPES: readonly SessionType[] = ['normal', 'mostFailed']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
 const ANSWER_PATHS: readonly AnswerPath[] = ['L+', 'L-', 'Q+', 'Q-', '?']
 const RATINGS: readonly Rating[] = ['Again', 'Hard', 'Good']

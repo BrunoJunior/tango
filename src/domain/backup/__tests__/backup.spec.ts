@@ -43,7 +43,7 @@ const USER_DATA: UserData = {
       score: 20 / 3,
     },
     // Interrupted: no end, no score (D75).
-    { id: 'session-2', type: 'normal', startedAt: new Date(2026, 10, 29, 8, 15) },
+    { id: 'session-2', type: 'mostFailed', startedAt: new Date(2026, 10, 29, 8, 15) },
   ],
   settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85 },
 }
@@ -342,7 +342,7 @@ describe('parseBackup', () => {
 
   it.each([
     [{ id: '' }, '« id » : texte attendu'],
-    [{ type: 'mostFailed' }, '« type » : normal attendu, trouvé « mostFailed »'],
+    [{ type: 'review' }, '« type » : normal ou mostFailed attendu, trouvé « review »'],
     [{ startedAt: '2026-11-28' }, '« startedAt » : date ISO attendue, trouvée « 2026-11-28 »'],
     [{ endedAt: undefined }, '« endedAt » : date ISO attendue, trouvée « undefined »'],
     [{ score: undefined }, '« score » : note sur 20 attendue, trouvée « undefined »'],

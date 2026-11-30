@@ -55,7 +55,7 @@ test('the stats screen shows the JLPT completion of the kanji, back leads home',
   await page.getByRole('link', { name: 'Statistiques' }).click()
   await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 3 })).toBeVisible()
-  const rows = page.getByRole('listitem')
+  const rows = page.getByRole('region', { name: 'Complétion JLPT' }).getByRole('listitem')
   await expect(rows).toHaveText([
     new RegExp(`^N5\\s*2 / ${total('N5')} \\(`),
     new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
