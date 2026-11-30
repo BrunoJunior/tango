@@ -96,6 +96,7 @@ watch(shown, () => {
 :root {
   --accent: #1e3a5f;
   --border: #c5ccd6;
+  --error: #a3261b;
   --muted: #5b6573;
   color-scheme: light;
   color: #1a1a1a;
@@ -313,7 +314,7 @@ input {
 }
 
 .verdict.wrong {
-  color: #a3261b;
+  color: var(--error);
 }
 
 .correction {
@@ -351,27 +352,29 @@ input {
   text-align: center;
 }
 
-.files {
+/* Content of a header screen, at the top under its title (D93); a form inside reuses it. */
+.panel {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin-top: auto;
-  padding-bottom: 0.5rem;
-  color: var(--muted);
 }
 
-.files p {
+.panel p {
   margin: 0;
 }
 
-.files input {
+.panel input[type='file'] {
   border-style: dashed;
 }
 
-.settings {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.panel [role='alert'] {
+  color: var(--error);
+}
+
+/* Offset: the browser's focus ring would otherwise hide the error border of the focused field. */
+.panel [aria-invalid='true'] {
+  border-color: var(--error);
+  outline-offset: 2px;
 }
 
 .notes h3,

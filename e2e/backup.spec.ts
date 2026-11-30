@@ -204,3 +204,18 @@ test('an invalid backup is rejected with its reason, before any question, and wr
   expect(questions).toEqual([])
   expect(await storedCardKeys(page)).toEqual([answered])
 })
+
+test('the commands sit at the top, right under the title (D93)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await openBackupScreen(page)
+
+  const titleBottom = await page
+    .getByRole('heading', { name: 'Sauvegarde' })
+    .evaluate((title) => title.getBoundingClientRect().bottom)
+  const exportTop = await page
+    .getByRole('button', { name: 'Exporter une sauvegarde' })
+    .evaluate((button) => button.getBoundingClientRect().top)
+  // One gap of the main column (1rem), not the empty height of the screen.
+  expect(exportTop - titleBottom).toBeLessThanOrEqual(16)
+})

@@ -67,26 +67,28 @@ async function onSave(): Promise<void> {
 
 <template>
   <h2 class="title">Paramètres</h2>
-  <!-- novalidate: the French message of checkSettings, not the browser's, explains a refusal. -->
-  <form v-if="values" class="settings" novalidate @input="onInput" @submit.prevent="onSave">
-    <label v-for="key in KEYS" :key="key">
-      {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
-      }}{{ SETTING_BOUNDS[key].unit }})
-      <input
-        :id="key"
-        v-model.number="values[key]"
-        type="number"
-        inputmode="numeric"
-        step="1"
-        :min="SETTING_BOUNDS[key].min"
-        :max="SETTING_BOUNDS[key].max"
-        required
-        :aria-invalid="invalidKey === key ? 'true' : undefined"
-        :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
-      />
-    </label>
-    <button type="submit" class="primary" :disabled="saving">Enregistrer</button>
-  </form>
-  <p v-if="status" role="status">{{ status }}</p>
-  <p v-if="error" :id="ERROR_ID" role="alert">{{ error }}</p>
+  <section class="panel">
+    <!-- novalidate: the French message of checkSettings, not the browser's, explains a refusal. -->
+    <form v-if="values" class="panel" novalidate @input="onInput" @submit.prevent="onSave">
+      <label v-for="key in KEYS" :key="key">
+        {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
+        }}{{ SETTING_BOUNDS[key].unit }})
+        <input
+          :id="key"
+          v-model.number="values[key]"
+          type="number"
+          inputmode="numeric"
+          step="1"
+          :min="SETTING_BOUNDS[key].min"
+          :max="SETTING_BOUNDS[key].max"
+          required
+          :aria-invalid="invalidKey === key ? 'true' : undefined"
+          :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
+        />
+      </label>
+      <button type="submit" class="primary" :disabled="saving">Enregistrer</button>
+    </form>
+    <p v-if="status" role="status">{{ status }}</p>
+    <p v-if="error" :id="ERROR_ID" role="alert">{{ error }}</p>
+  </section>
 </template>
