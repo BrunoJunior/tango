@@ -3,7 +3,8 @@ import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { reviewCard, type Card } from '../../domain/learning/card.ts'
-import type { Review } from '../../domain/learning/review.ts'
+import type { Rating, Review } from '../../domain/learning/review.ts'
+import { studyDay } from '../../domain/learning/study-day.ts'
 import {
   db,
   hasUserData,
@@ -234,6 +235,63 @@ describe('user data replacement', () => {
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'second' }),
       expect.objectContaining({ cardKey: 'kanji:人:meaning', text: 'third card' }),
     ])
+  })
+})
+
+describe('database upgrade to version 4', () => {
+  function storedBeforeVersion4(cardKey: string, ratings: readonly Rating[]) {
+    const card = ratings.reduce<Card | undefined>(
+      (previous, rating) =>
+        reviewCard(previous, {
+          cardKey,
+          answeredAt: previous?.due ?? new Date(2026, 10, 25, 9, 0),
+          rating,
+        }),
+      undefined,
+    ) as Card
+    const withoutLastRating: Record<string, unknown> = { ...card }
+    delete withoutLastRating.lastRating
+    return { card, withoutLastRating }
+  }
+
+  it('gives each card the rating of its latest review, or one inferred from its interval', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const sprint2 = new Dexie('tango')
+    sprint2.version(1).stores({ reviews: '++id, studyDay' })
+    sprint2.version(2).stores({ cards: 'cardKey, due' })
+    sprint2.version(3).stores({ notes: '++id, cardKey' })
+    // Answered in the app: the reviews tell the last rating, here Hard after Again.
+    const answered = storedBeforeVersion4('kanji:一:meaning', ['Again', 'Hard'])
+    // Imported from the legacy file, no reviews (D52): a one-day interval means Again (D58).
+    const importedFailed = storedBeforeVersion4('kanji:持:meaning', ['Good', 'Again'])
+    const importedKnown = storedBeforeVersion4('word:25:jp_fr', ['Good', 'Good'])
+    await sprint2
+      .table('cards')
+      .bulkAdd([answered, importedFailed, importedKnown].map((entry) => entry.withoutLastRating))
+    const reviews = [
+      { ...review('kanji:一:meaning', new Date(2026, 10, 25, 9, 0)), rating: 'Again' },
+      { ...review('kanji:一:meaning', new Date(2026, 10, 26, 9, 0)), rating: 'Hard' },
+    ].map((entry) => ({ ...entry, studyDay: studyDay(entry.answeredAt) }))
+    await sprint2.table('reviews').bulkAdd(reviews)
+    await sprint2.table('notes').add({ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' })
+    sprint2.close()
+
+    await db.open()
+
+    expect(await db.cards.get('kanji:一:meaning')).toEqual(answered.card)
+    expect(await db.cards.get('kanji:持:meaning')).toEqual({
+      ...importedFailed.card,
+      lastRating: 'Again',
+    })
+    expect(await db.cards.get('word:25:jp_fr')).toEqual({
+      ...importedKnown.card,
+      lastRating: 'Good',
+    })
+    expect(await db.reviews.toArray()).toEqual(
+      reviews.map((entry) => expect.objectContaining(entry)),
+    )
+    expect(await db.notes.count()).toBe(1)
   })
 })
 

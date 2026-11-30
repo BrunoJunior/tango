@@ -39,6 +39,7 @@ function card(cardKey: string, fields: Partial<Card> = {}): Card {
     reps: 2,
     lapses: 0,
     lastReview: YESTERDAY,
+    lastRating: 'Good',
     ...fields,
   }
 }

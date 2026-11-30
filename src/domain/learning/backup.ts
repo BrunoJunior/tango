@@ -1,7 +1,7 @@
 // The backup file: every user table, so that a lost or reset phone loses nothing. Reference data
 // is never in it (D20). The file crosses a boundary: any deviation throws a French message naming
 // the entry, and nothing it holds reaches the database unchecked (D56).
-import type { Card, CardState } from './card.ts'
+import { restoreLastRating, type Card, type CardState, type CardWithoutLastRating } from './card.ts'
 import { isCardKey } from './card-key.ts'
 import type { CardNote } from './card-note.ts'
 import type { AnswerPath, Rating, Review } from './review.ts'
@@ -15,7 +15,9 @@ export interface UserData {
   readonly notes: readonly CardNote[]
 }
 
-const BACKUP_VERSION = 1
+const BACKUP_VERSION = 2
+// Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
+const VERSION_WITHOUT_LAST_RATING = 1
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
 const ANSWER_PATHS: readonly AnswerPath[] = ['L+', 'L-', 'Q+', 'Q-', '?']
@@ -33,21 +35,30 @@ export function backupFileName(exportedAt: Date): string {
 /** Checks the whole backup file read by JSON.parse and turns it back into user data. */
 export function parseBackup(data: unknown): UserData {
   if (!isRecord(data)) throw new Error('le fichier doit contenir un objet JSON')
-  if (data.version !== BACKUP_VERSION) {
-    throw new Error(`version ${BACKUP_VERSION} attendue, trouvée « ${String(data.version)} »`)
+  if (data.version !== VERSION_WITHOUT_LAST_RATING && data.version !== BACKUP_VERSION) {
+    throw new Error(
+      `version ${VERSION_WITHOUT_LAST_RATING} ou ${BACKUP_VERSION} attendue, trouvée « ${String(data.version)} »`,
+    )
   }
   field(data, 'exportedAt', isoDate)
   rejectUnexpectedKey(data, ROOT_KEYS)
-  const cards = entries(data, 'cards', 'carte', parseCard)
+  const reviews = entries(data, 'reviews', 'révision', parseReview)
+  const cards =
+    data.version === VERSION_WITHOUT_LAST_RATING
+      ? restoreLastRating(entries(data, 'cards', 'carte', parseCardWithoutLastRating), reviews)
+      : entries(data, 'cards', 'carte', parseCard)
   rejectDuplicateCard(cards)
-  return {
-    cards,
-    reviews: entries(data, 'reviews', 'révision', parseReview),
-    notes: entries(data, 'notes', 'note', parseNote),
-  }
+  return { cards, reviews, notes: entries(data, 'notes', 'note', parseNote) }
 }
 
 function parseCard(entry: Record<string, unknown>): Card {
+  return {
+    ...parseCardWithoutLastRating(entry),
+    lastRating: field(entry, 'lastRating', (value) => oneOf(value, RATINGS)),
+  }
+}
+
+function parseCardWithoutLastRating(entry: Record<string, unknown>): CardWithoutLastRating {
   return {
     cardKey: field(entry, 'cardKey', cardKey),
     state: field(entry, 'state', (value) => oneOf(value, CARD_STATES)),

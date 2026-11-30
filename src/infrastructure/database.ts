@@ -1,6 +1,11 @@
 import { Dexie, type EntityTable } from 'dexie'
 import type { UserData } from '../domain/learning/backup.ts'
-import { reviewCard, type Card } from '../domain/learning/card.ts'
+import {
+  restoreLastRating,
+  reviewCard,
+  type Card,
+  type CardWithoutLastRating,
+} from '../domain/learning/card.ts'
 import type { CardNote } from '../domain/learning/card-note.ts'
 import type { Review } from '../domain/learning/review.ts'
 import { studyDay } from '../domain/learning/study-day.ts'
@@ -29,6 +34,15 @@ db.version(2)
   .stores({ cards: 'cardKey, due' })
   .upgrade((transaction) => transaction.table('reviews').clear())
 db.version(3).stores({ notes: '++id, cardKey' })
+// Cards record their last rating from now on: restored from the latest review, or inferred from
+// the interval for a card without review, such as a legacy import (D52, D58).
+db.version(4)
+  .stores({})
+  .upgrade(async (transaction) => {
+    const cards: CardWithoutLastRating[] = await transaction.table('cards').toArray()
+    const reviews: StoredReview[] = await transaction.table('reviews').orderBy('id').toArray()
+    await transaction.table('cards').bulkPut(restoreLastRating(cards, reviews))
+  })
 
 /** Saves the review and reschedules its card in one transaction: neither is saved alone. */
 export async function saveReview(review: Review): Promise<void> {
