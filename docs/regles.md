@@ -216,6 +216,7 @@ Validé :
 - Les sessions faites avant l'enregistrement des sessions n'ont pas de note : elles ne sont pas reconstruites (D75).
 - Un kanji compte comme « complété » à partir du statut `connu`.
 - Validé (D95) : l'écran Statistiques affiche, par niveau (N5 à N1, puis « Hors JLPT »), « complétés / total (n %) » ; le pourcentage est arrondi à l'entier inférieur, 100 % seulement quand tout le niveau est complété ; un niveau commencé sous 1 % affiche « < 1 % » (« 3 / 367 (< 1 %) »), un niveau sans kanji complété « 0 % ». Le total compte les kanji du référentiel, avec ou sans carte.
+- Validé (D99) : l'écran Statistiques montre ensuite deux graphiques en barres sur les 30 derniers jours d'étude, aujourd'hui compris (bascule de 4 h) : « Réponses par jour » (nombre de réponses) et « Taux d'erreur par jour » (part des réponses notées Again : `L-`, `Q-` et `?` ; `Q+` n'est pas une erreur), de 0 à 100 %. Un jour sans réponse compte 0 réponse et n'a pas de taux : pas de barre, plutôt qu'un 0 % trompeur ; un vrai 0 se dessine par un trait sur la ligne de base. Sous chaque graphique, « Voir les valeurs » déplie un tableau jour par jour (« 67 % (2 / 3) », « aucune réponse »), lisible par un lecteur d'écran.
 - Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
 
 | Statut | Condition |

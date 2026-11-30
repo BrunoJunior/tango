@@ -70,7 +70,7 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 7, tabl
 | `cardKey` | Clé de la carte |
 | `sessionId` | Identifiant de la session |
 | `answeredAt` | Date et heure de la réponse |
-| `studyDay` | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) |
+| `studyDay` | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) ; lu par intervalle pour les graphiques par jour (D99) |
 | `path` | Chemin de réponse : `L+`, `L-`, `Q+`, `Q-` ou `?` |
 | `rating` | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good` |
 | `typedAnswer` | Réponse saisie, absente si rien n'a été tapé |
@@ -105,7 +105,7 @@ Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 7, tabl
 
 Écriture : `saveReview(review)` lit la carte et les réglages, la crée à la première réponse ou la reprogramme (`reviewCard(card, review, targetRetention)`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` (lecture de `settings`) : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention cible des réglages (`request_retention` = `targetRetention` / 100, 90 % par défaut, D89), pas de fuzz. Changer la rétention ne reprogramme aucune carte : elle vaut pour les réponses suivantes. Une réponse datée avant la dernière révision de la carte (horloge reculée, sauvegarde venue d'un appareil en avance) est programmée à partir de `lastReview` ; la révision enregistrée garde sa vraie date (D57).
 
-Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). Les index sur `cards.due` et `reviews.studyDay` ne sont pas lus pour l'instant (D49). Stockage persistant demandé au démarrage (D40).
+Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). L'index sur `cards.due` n'est pas lu pour l'instant (D49) ; celui sur `reviews.studyDay` l'est par les graphiques par jour (`loadReviewsOn(days)`, D99). Stockage persistant demandé au démarrage (D40).
 
 Composition d'une session (#14, #23, `regles.md` §9) : `composeSession(kanji, words, cards, settings, now)` (`src/domain/session/session.ts`) ne retient que les cartes `kanji:<caractère>:meaning` et `word:<rang>:jp_fr` d'éléments du référentiel (pas les `fr_jp`), et rend des éléments de session (`SessionItem` : `kind` `kanji` ou `word`, `cardKey`, le kanji ou le mot) :
 
@@ -130,6 +130,8 @@ Statuts et déblocage (#21, `regles.md` §5 et §11) :
 - `isWordAvailable(word, cardsByKey)` (`src/domain/session/unlock.ts`) : vrai si le mot a déjà une carte `word:<rang>:jp_fr` (il reste actif), sinon si chacun de ses `prerequisiteKanji` est `known` ou mieux d'après sa carte `kanji:<caractère>:meaning`. Un mot en kana n'a aucun kanji prérequis : il est toujours disponible (D59). Utilisé par la composition de session (#23).
 
 Complétion JLPT (#53, `regles.md` §11, D95) : `jlptCompletion(kanji, cards)` (`src/domain/stats/completion.ts`) rend une `LevelCompletion` (`{ level, completed, total }`) par niveau, N5 à N1 puis `null` (« Hors JLPT »), même vide : `total` = kanji du référentiel à ce niveau, `completed` = ceux dont la carte `kanji:<caractère>:meaning` est `known` ou mieux (`cardStatus`, `isKnownOrBetter`). Les cartes de mots et les cartes de kanji absents du référentiel ne comptent pas. `completionPercentText(completed, total)` donne le pourcentage à afficher, arrondi à l'entier inférieur, « < 1 % » si au moins un kanji est complété mais moins de 1 %, « 0 % » sans kanji complété ou si `total` vaut 0. `loadJlptCompletion()` (`src/application/stats.ts`) lit le référentiel des kanji et les cartes, sans rien écrire.
+
+Graphiques par jour (#64, `regles.md` §11, D99) : `chartDays(now)` (`src/domain/stats/daily-activity.ts`) donne les `CHART_DAYS` (30) derniers jours d'étude, du plus ancien au jour en cours ; `dailyActivity(reviews, now)` rend une `DailyActivity` (`{ day, answers, errors, errorRate }`) par jour, `errors` = réponses notées Again d'après leur chemin (`rating(path)`), `errorRate` = `errors / answers`, `null` sans réponse ; une réponse compte pour `studyDay(answeredAt)`, hors fenêtre elle est ignorée. `loadDailyActivity(now)` (`src/application/stats.ts`) lit les révisions de ces jours par `loadReviewsOn(days)` (index `studyDay`, un seul intervalle `between`), sans rien écrire. `DailyBarChart.vue` (`src/ui/stats/`) dessine une barre par jour en SVG (une valeur 0 : un trait ; `null` : rien), masqué aux lecteurs d'écran, avec la valeur du haut, le premier et le dernier jour, et un `<details>` « Voir les valeurs » qui contient le tableau des valeurs.
 
 Plus ratés (#54, `regles.md` §11, D96 à D98) : `mostFailedItems(kanji, words, cards, max)` (`src/domain/session/session.ts`) rend les éléments de session (`FailedItem` : `SessionItem` plus `lapses` et `status`, par `cardStatus`) dont la carte `meaning` ou `jp_fr` a au moins un oubli, triés par `lapses` décroissant, puis `due` croissant, puis kanji (ordre d'introduction) avant mots (ordre du CSV), au plus `max`. `loadMostFailed()` (`application/session.ts`) l'appelle avec `settings.maxSessionQuestions` et ajoute à chaque élément ses notes et ses mots vus (`MostFailedItem`, même calcul que pour une question : `detailedItems`), sans rien écrire. `StatsScreen.vue` n'en affiche que le nombre, sur une tuile (`RouterLink` vers `mostFailed`, un simple bloc quand il n'y en a aucun) ; `MostFailedScreen.vue` affiche une fiche par élément et « Réviser les plus ratés (N) ». `startMostFailedSession(now)` (`application/session.ts`) compose la même suite, sans mélange, et la donne à `beginSession(type, items, …)`, partagé avec `startSession`, qui lève `SessionInProgressError` si une session peut être reprise (`settleLatestSession`, D79, D97) ; sinon : QCM tirés, notes et mots vus lus, session enregistrée avec son type et ses questions. La note, la fin, la reprise et l'abandon ne dépendent pas du type. Le compte de l'accueil (`nextSessionSize`) n'en tient pas compte.
 
@@ -166,15 +168,16 @@ src/
     session/        # composition de session, plus ratés, QCM, mots vus, déblocage, SessionRecord et note sur 20
     backup/         # sauvegarde, import de l'ancien suivi, validation des fichiers
     settings/       # Settings
-    stats/          # complétion JLPT
+    stats/          # complétion JLPT, activité par jour
   application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
-                    # importLegacyProgress, exportBackup, importBackup, loadJlptCompletion
+                    # importLegacyProgress, exportBackup, importBackup, loadJlptCompletion,
+                    # loadDailyActivity
   infrastructure/   # Dexie (stockage), chargement des JSON de référence
   ui/               # Vue 3 : appelle uniquement les cas d'usage. App.vue, router.ts, style.css
     shared/         # composants partagés : AppButton, HeaderIconLink, HeaderScreen, FuriganaText, ItemDetail
     home/           # HomeScreen
     session/        # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
-    stats/          # StatsScreen, MostFailedScreen (parcours des plus ratés)
+    stats/          # StatsScreen, DailyBarChart, MostFailedScreen (parcours des plus ratés)
     backup/         # BackupScreen
     settings/       # SettingsScreen
 ```
@@ -196,7 +199,7 @@ Règles :
 | --- | --- | --- | --- |
 | `/` | `home` | `HomeScreen.vue` | « Reprendre la session (n / total) » ou « Réviser (N) » / « Réviser (N / total) » (D87), « Rien à réviser » |
 | `/session` | `session` | `SessionScreen.vue` | Question, QCM, correction (`QuestionScreen.vue`, `CorrectionScreen.vue`), fin et note ; aucune entrée d'historique par question |
-| `/stats` | `stats` | `StatsScreen.vue` | Une `section` par statistique sous son `h3` (D95) : « Complétion JLPT », une ligne par niveau (N5 à N1, « Hors JLPT ») avec « completed / total (n %) » et une barre `<progress>` nommée par le niveau ; « Les plus ratés », une tuile avec leur nombre qui ouvre `/stats/most-failed`, ou « Aucun élément oublié pour l'instant. » (D96) |
+| `/stats` | `stats` | `StatsScreen.vue` | Une `section` par statistique sous son `h3` (D95) : « Complétion JLPT », une ligne par niveau (N5 à N1, « Hors JLPT ») avec « completed / total (n %) » et une barre `<progress>` nommée par le niveau ; « Les plus ratés », une tuile avec leur nombre qui ouvre `/stats/most-failed`, ou « Aucun élément oublié pour l'instant. » (D96) ; « Réponses par jour » et « Taux d'erreur par jour », deux graphiques en barres sur 30 jours d'étude, chacun avec « Voir les valeurs » (D99) |
 | `/stats/most-failed` | `mostFailed` | `MostFailedScreen.vue` | Sous-écran de Statistiques (D98) : « Réviser les plus ratés (N) », « Précédent », position, « Suivant », puis une bande à défilement horizontal (`scroll-snap`), une fiche `ItemDetail` par élément avec « Oublis » et « Statut » |
 | `/backup` | `backup` | `BackupScreen.vue` | Export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
 | `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des quatre réglages, « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`) et focalisé (D92) ; pas de garde de sortie |

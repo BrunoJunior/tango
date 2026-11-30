@@ -12,8 +12,8 @@ import { sessionScore, type SessionRecord } from '../domain/session/session-reco
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings.ts'
 import { studyDay } from '../domain/card/study-day.ts'
 
-// The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed but
-// not read yet: kept so that a later read by day needs no schema upgrade (D49).
+// The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed: the
+// daily charts read a range of days (D99).
 interface StoredReview extends Review {
   readonly id: number
   readonly studyDay: string
@@ -136,6 +136,14 @@ export async function saveSettings(settings: Settings): Promise<void> {
 /** Every stored card: session composition filters them in the domain (D49). */
 export function loadCards(): Promise<Card[]> {
   return db.cards.toArray()
+}
+
+/**
+ * The reviews of the given consecutive study days (`YYYY-MM-DD`, oldest first), read by the index
+ * as one key range: faster than one key per day (D99).
+ */
+export function loadReviewsOn(days: readonly string[]): Promise<Review[]> {
+  return db.reviews.where('studyDay').between(days[0], days.at(-1), true, true).toArray()
 }
 
 /** Notes of the given cards, in insertion order. */
