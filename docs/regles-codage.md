@@ -46,7 +46,16 @@
 - Navigation : `vue-router`, mode hash (D81). Une entrée d'historique par écran, jamais par étape d'un écran, et au plus un écran au-dessus de l'accueil (D82).
 - Les composants n'appellent que les cas d'usage de `application/`, jamais Dexie directement.
 
-## 7. Git
+## 7. Styles
+
+- Tailwind CSS v4 (D94) : des utilitaires dans le gabarit, pas de bloc `<style>`, pas de CSS hors de `src/ui/style.css`.
+- Couleurs, polices et tailles de texte : uniquement les jetons de `@theme` (`text-accent`, `border-border`, `text-xl`). Un besoin nouveau ajoute un jeton, jamais une valeur en dur (`text-[#123456]`). Une valeur arbitraire de mise en page reste possible si l'échelle n'a pas la valeur (`grid-cols-[max-content_1fr]`).
+- Un élément stylé pareil sur plusieurs écrans devient un composant (`AppButton`, `HeaderScreen`, `HeaderIconLink`), pas une classe `@apply`. `@apply` seulement dans `@layer base`, pour un élément HTML identique partout (`input`).
+- Un nouvel écran de l'en-tête (Statistiques) s'écrit dans `HeaderScreen` ; ses boutons sont des `AppButton`.
+- Classes utilisées par les tests e2e (`.choices`, `.particle-note`, `.seen-words`) : gardées comme crochets. Les tests visent d'abord rôles, libellés et textes.
+- Un changement censé ne pas toucher au rendu se vérifie par captures avant et après (D94).
+
+## 8. Git
 
 - Une issue = une branche = une PR, même seul. La PR ferme l'issue (`Closes #n`).
 - Messages en Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`), en anglais.

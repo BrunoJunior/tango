@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted } from 'vue'
+import AppButton from './AppButton.vue'
 import CorrectionScreen from './CorrectionScreen.vue'
 import QuestionScreen from './QuestionScreen.vue'
 import { useSession } from './use-session.ts'
@@ -51,10 +52,12 @@ onUnmounted(closeSession)
     />
   </template>
   <template v-else-if="screen === 'end'">
-    <p class="message">Session terminée.</p>
-    <p v-if="score !== null" class="score">
+    <p class="my-5 text-center text-xl">Session terminée.</p>
+    <p v-if="score !== null" class="text-center text-score font-semibold text-accent">
       Note : {{ score.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) }} / 20
     </p>
-    <button type="button" class="primary" @click="leaveSession">Retour à l’accueil</button>
+    <AppButton type="button" variant="primary" @click="leaveSession">
+      Retour à l’accueil
+    </AppButton>
   </template>
 </template>

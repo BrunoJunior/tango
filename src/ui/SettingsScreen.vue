@@ -8,6 +8,8 @@ import {
   SETTING_BOUNDS,
   type Settings,
 } from '../application/settings.ts'
+import AppButton from './AppButton.vue'
+import HeaderScreen from './HeaderScreen.vue'
 
 const KEYS = Object.keys(SETTING_BOUNDS) as (keyof Settings)[]
 const ERROR_ID = 'settings-error'
@@ -66,13 +68,20 @@ async function onSave(): Promise<void> {
 </script>
 
 <template>
-  <h2 class="title">Paramètres</h2>
-  <section class="panel">
+  <HeaderScreen title="Paramètres">
     <!-- novalidate: the French message of checkSettings, not the browser's, explains a refusal. -->
-    <form v-if="values" class="panel" novalidate @input="onInput" @submit.prevent="onSave">
+    <!-- Same column as the HeaderScreen block around it (D93). -->
+    <form
+      v-if="values"
+      class="flex flex-col gap-3"
+      novalidate
+      @input="onInput"
+      @submit.prevent="onSave"
+    >
       <label v-for="key in KEYS" :key="key">
         {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
         }}{{ SETTING_BOUNDS[key].unit }})
+        <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
         <input
           :id="key"
           v-model.number="values[key]"
@@ -82,13 +91,14 @@ async function onSave(): Promise<void> {
           :min="SETTING_BOUNDS[key].min"
           :max="SETTING_BOUNDS[key].max"
           required
+          class="aria-invalid:border-error aria-invalid:outline-offset-2"
           :aria-invalid="invalidKey === key ? 'true' : undefined"
           :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
         />
       </label>
-      <button type="submit" class="primary" :disabled="saving">Enregistrer</button>
+      <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
     <p v-if="status" role="status">{{ status }}</p>
-    <p v-if="error" :id="ERROR_ID" role="alert">{{ error }}</p>
-  </section>
+    <p v-if="error" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>
+  </HeaderScreen>
 </template>

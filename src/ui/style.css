@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens: the only place for colours, fonts and text sizes. Tailwind's own palette and text
+ * scale are dropped, so a utility can only use these (`text-accent`, `border-border`, `text-xl`).
+ */
+@theme {
+  --color-*: initial;
+  --color-accent: #1e3a5f;
+  --color-border: #c5ccd6;
+  --color-error: #a3261b;
+  --color-ink: #1a1a1a;
+  --color-muted: #5b6573;
+  --color-on-accent: #fff;
+  --color-selected: #e3e9f1;
+  --color-success: #1b6e3a;
+  --color-surface: #fff;
+
+  --font-*: initial;
+  --font-sans: system-ui, sans-serif;
+  --font-ja:
+    'Noto Sans CJK JP', 'Noto Sans JP', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic',
+    Meiryo, sans-serif;
+
+  /* No line height in the scale: the text keeps the line height of the page (1.4). */
+  --text-*: initial;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-score: 2rem;
+  --text-word: clamp(2.5rem, 12vw, 4rem);
+  --text-word--line-height: 1.6;
+  --text-kanji: clamp(6rem, 40vw, 10rem);
+  --text-kanji--line-height: 1.2;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    line-height: 1.4;
+    -webkit-tap-highlight-color: revert;
+  }
+
+  [lang='ja'] {
+    font-family: var(--font-ja);
+  }
+
+  /* Every input has the same field look; a screen adds only what differs (dashed, invalid). */
+  input {
+    @apply mt-1 block min-h-12 w-full rounded-lg border-2 border-border px-3 py-2 text-lg;
+    /* The browser's field text colour, greyed out when disabled. */
+    color: revert;
+  }
+
+  /* Browser defaults kept where Preflight would change the rendering (#63, same rendering). */
+  a {
+    color: revert;
+    text-decoration: revert;
+  }
+
+  small,
+  code {
+    font: revert;
+  }
+
+  ::file-selector-button {
+    all: revert;
+  }
+}

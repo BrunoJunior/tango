@@ -4,6 +4,8 @@ import { onBeforeRouteLeave } from 'vue-router'
 import { exportBackup, importBackup, type BackupFile } from '../application/backup.ts'
 import { InvalidFileError } from '../application/imported-file.ts'
 import { importLegacyProgress } from '../application/legacy-import.ts'
+import AppButton from './AppButton.vue'
+import HeaderScreen from './HeaderScreen.vue'
 
 /** Local: no session runs while this screen shows, so nothing else needs to know (D85). */
 const busy = ref(false)
@@ -109,18 +111,29 @@ function count(value: number, noun: string): string {
 </script>
 
 <template>
-  <h2 class="title">Sauvegarde</h2>
-  <section class="panel">
-    <button type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</button>
+  <HeaderScreen title="Sauvegarde">
+    <AppButton type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</AppButton>
     <label>
       Restaurer une sauvegarde
-      <input type="file" accept="application/json,.json" :disabled="busy" @change="onBackupFile" />
+      <input
+        type="file"
+        accept="application/json,.json"
+        class="border-dashed"
+        :disabled="busy"
+        @change="onBackupFile"
+      />
     </label>
     <label>
       Importer l’ancien suivi (<code>suivi_japonais.json</code>)
-      <input type="file" accept="application/json,.json" :disabled="busy" @change="onLegacyFile" />
+      <input
+        type="file"
+        accept="application/json,.json"
+        class="border-dashed"
+        :disabled="busy"
+        @change="onLegacyFile"
+      />
     </label>
     <p v-if="fileStatus" role="status">{{ fileStatus }}</p>
-    <p v-if="fileError" role="alert">{{ fileError }}</p>
-  </section>
+    <p v-if="fileError" role="alert" class="text-error">{{ fileError }}</p>
+  </HeaderScreen>
 </template>

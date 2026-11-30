@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { questionForm, type Claim, type QuizItem } from '../application/session.ts'
 import { computed } from 'vue'
+import AppButton from './AppButton.vue'
 import FuriganaText from './FuriganaText.vue'
 
 const props = defineProps<{
@@ -17,37 +18,42 @@ const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props
 </script>
 
 <template>
-  <p class="progress">{{ position }} / {{ total }}</p>
-  <h2 v-if="item.kind === 'kanji'" class="kanji" lang="ja">{{ item.kanji.character }}</h2>
+  <p class="text-right text-muted">{{ position }} / {{ total }}</p>
+  <h2 v-if="item.kind === 'kanji'" class="text-center text-kanji font-normal" lang="ja">
+    {{ item.kanji.character }}
+  </h2>
   <template v-else-if="wordForm">
-    <h2 class="word"><FuriganaText :segments="wordForm.segments" /></h2>
-    <p v-if="wordForm.reading" class="reading" lang="ja">{{ wordForm.reading }}</p>
-    <p class="category">{{ item.word.category }}</p>
+    <h2 class="text-center text-word font-normal">
+      <FuriganaText :segments="wordForm.segments" />
+    </h2>
+    <p v-if="wordForm.reading" class="text-center text-2xl" lang="ja">{{ wordForm.reading }}</p>
+    <p class="text-center text-muted">{{ item.word.category }}</p>
   </template>
-  <div v-if="choices" class="choices">
-    <button
+  <div v-if="choices" class="choices mt-auto flex flex-col gap-3 pb-2">
+    <AppButton
       v-for="choice in choices"
       :key="choice"
       type="button"
+      variant="choice"
       :disabled="busy"
       @click="emit('choose', choice)"
     >
       {{ choice }}
-    </button>
+    </AppButton>
   </div>
   <template v-else>
-    <label class="typed-answer">
+    <label>
       {{ item.kind === 'kanji' ? 'Sens' : 'Traduction' }} (facultatif)
       <input v-model="typedAnswer" type="text" autocomplete="off" autocapitalize="off" />
     </label>
-    <div class="actions three">
-      <button type="button" class="primary" :disabled="busy" @click="emit('claim', 'know')">
+    <div class="mt-auto grid grid-cols-3 gap-3 pb-2">
+      <AppButton type="button" variant="primary" :disabled="busy" @click="emit('claim', 'know')">
         Je sais
-      </button>
-      <button type="button" :disabled="busy" @click="emit('claim', 'unsure')">Pas sûr</button>
-      <button type="button" :disabled="busy" @click="emit('claim', 'dontKnow')">
+      </AppButton>
+      <AppButton type="button" :disabled="busy" @click="emit('claim', 'unsure')">Pas sûr</AppButton>
+      <AppButton type="button" :disabled="busy" @click="emit('claim', 'dontKnow')">
         Je ne sais pas
-      </button>
+      </AppButton>
     </div>
   </template>
 </template>
