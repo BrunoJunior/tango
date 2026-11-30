@@ -221,3 +221,55 @@ test('the correction of a particle shows its note', async ({ page }) => {
   await expect(note).toContainText('この傘は母のです。')
   await expect(note).toContainText('Ce parapluie est à ma mère.')
 })
+
+test('the correction of a kanji shows its seen words and readable kun readings', async ({
+  page,
+}) => {
+  // 言 is due on December 1: asked first, before the new items. 言う (rank 25), last failed, and
+  // 言葉 (rank 300) have been seen and are not due.
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // Each draw keeps its position: the session stays in priority order (D50).
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  const card = (cardKey: string, due: string, lastRating = 'Good') => ({
+    cardKey,
+    state: 'review',
+    due,
+    stability: 3,
+    difficulty: 5,
+    scheduledDays: 10,
+    learningSteps: 0,
+    reps: 3,
+    lapses: 0,
+    lastReview: '2026-11-25T09:00:00.000Z',
+    lastRating,
+  })
+  await page.goto('/')
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 2,
+        exportedAt: '2026-11-30T20:00:00.000Z',
+        cards: [
+          card('kanji:言:meaning', '2026-12-01T08:00:00.000Z'),
+          card('word:25:jp_fr', '2026-12-05T08:00:00.000Z', 'Again'),
+          card('word:300:jp_fr', '2026-12-05T08:00:00.000Z'),
+        ],
+        reviews: [],
+        notes: [],
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+
+  await expectQuestion(page, 1, 31)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('言')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByText('い（う）、こと')).toBeVisible()
+  await expect(page.getByText('Mots vus')).toBeVisible()
+  await expect(page.locator('.seen-words')).toHaveText('言いう、言葉ことば')
+})

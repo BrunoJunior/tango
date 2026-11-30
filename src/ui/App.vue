@@ -476,6 +476,11 @@ input {
   margin: 0;
 }
 
+/* A reading never splits across lines: う（まれる）, not う（まれ / る）. The line breaks after 、. */
+.kanji-reading {
+  white-space: nowrap;
+}
+
 .message {
   font-size: 1.25rem;
   text-align: center;

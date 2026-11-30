@@ -23,7 +23,9 @@
 | Session | `Session` | Une série de questions : normale ou plus ratés |
 | Quota du jour | `DAILY_NEW_KANJI_QUOTA`, `DAILY_NEW_WORD_QUOTA` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots. Une nouveauté le consomme à sa première réponse enregistrée |
 | Nouveauté | `newKanji`, `newWords` | Élément encore sans carte, donc jamais répondu |
-| Élément de session | `SessionItem`, `QuizItem` | Une question de la session : un kanji (carte `meaning`) ou un mot (carte `jp_fr`), avec sa clé de carte (`kind` : `kanji` ou `word`). `QuizItem` y ajoute les notes de la carte et son QCM |
+| Élément de session | `SessionItem`, `QuizItem` | Une question de la session : un kanji (carte `meaning`) ou un mot (carte `jp_fr`), avec sa clé de carte (`kind` : `kanji` ou `word`). `QuizItem` y ajoute les notes de la carte, son QCM et, pour un kanji, ses mots vus |
+| Mots vus (d'un kanji) | `seenWords`, `seenWordsWithKanji()`, `MAX_SEEN_WORDS_SHOWN` | Au plus 3 mots qui ont le kanji parmi leurs kanji prérequis et déjà une carte `jp_fr` au début de la session (statut `seen` ou mieux), par rang du CSV : affichés dans la correction du kanji (D73) |
+| Okurigana | — | Kana qui suivent le kanji dans l'écriture d'un mot (言**う**). KANJIDIC les sépare de la lecture par un point (い.う) ; la correction les met entre parenthèses (`formatReading()`, D74) |
 | Taille maximale de session | `MAX_SESSION_QUESTIONS` | Nombre maximal de questions d'une session (50), les révisions dues passant en premier |
 | Déblocage | `isWordAvailable()` | Un mot devient disponible quand tous ses kanji sont `known` ou mieux ; un mot en kana l'est toujours, un mot déjà introduit (il a une carte) le reste (D59) |
 | Note sur 20 | `Score` | Résultat d'une session |
