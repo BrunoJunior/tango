@@ -3,11 +3,16 @@ import { buildWords, type WordRow } from '../word.ts'
 
 const JOYO = new Set(['人', '方', '見', '時'])
 
-function row(rank: number, kanjiForm: string | null, remark: string | null = null): WordRow {
+function row(
+  rank: number,
+  kanjiForm: string | null,
+  remark: string | null = null,
+  reading = 'よみ',
+): WordRow {
   return {
     rank,
     kanjiForm,
-    reading: 'よみ',
+    reading,
     category: 'nom',
     translation: 'traduction',
     example: '例',
@@ -29,7 +34,7 @@ describe('buildWords', () => {
 
   describe('kanaUsual', () => {
     it('is set when the remark is exactly "Écrit surtout en kana"', () => {
-      expect(onlyWord(row(1, '為る', 'Écrit surtout en kana')).kanaUsual).toBe(true)
+      expect(onlyWord(row(1, '為る', 'Écrit surtout en kana', 'する')).kanaUsual).toBe(true)
     })
 
     it.each(['écrit surtout en kana', 'Écrit surtout en kana ', 'Souvent écrit en kana'])(
@@ -50,7 +55,7 @@ describe('buildWords', () => {
     })
 
     it('ignores kana', () => {
-      expect(onlyWord(row(1, '見える')).prerequisiteKanji).toEqual(['見'])
+      expect(onlyWord(row(1, '見える', null, 'みえる')).prerequisiteKanji).toEqual(['見'])
     })
 
     it('ignores the repetition mark 々', () => {
@@ -90,6 +95,67 @@ describe('buildWords', () => {
     it('is never set on words without kanji form', () => {
       const words = buildWords([row(1, null), row(2, null)], JOYO)
       expect(words.map((word) => word.homograph)).toEqual([false, false])
+    })
+  })
+
+  describe('furigana', () => {
+    it('splits the kanji form along the reading', () => {
+      expect(onlyWord(row(1, '見える', null, 'みえる')).furigana).toEqual([
+        { text: '見', reading: 'み' },
+        { text: 'える' },
+      ])
+    })
+
+    it('is also computed for a word usually written in kana, shown by the correction', () => {
+      expect(onlyWord(row(1, '為る', 'Écrit surtout en kana', 'する')).furigana).toEqual([
+        { text: '為', reading: 'す' },
+        { text: 'る' },
+      ])
+    })
+
+    it('is null without kanji form', () => {
+      expect(onlyWord(row(1, null)).furigana).toBeNull()
+    })
+
+    it('fails on a word it cannot split, naming its rank', () => {
+      expect(() => buildWords([row(42, '見える', null, 'みる')], JOYO)).toThrow(
+        'word 42: cannot split 見える / みる',
+      )
+    })
+  })
+
+  describe('nonJoyo', () => {
+    it('is set when every kanji of the kanji form is outside the jōyō list', () => {
+      expect(onlyWord(row(1, '喧嘩', null, 'けんか')).nonJoyo).toBe(true)
+    })
+
+    it.each([
+      ['kana', '嬉しい', 'うれしい'],
+      ['々', '嬉々', 'きき'],
+    ])('ignores %s', (_ignored, kanjiForm, reading) => {
+      expect(onlyWord(row(1, kanjiForm, null, reading)).nonJoyo).toBe(true)
+    })
+
+    it('is not set on a word with jōyō kanji', () => {
+      expect(onlyWord(row(1, '時々', null, 'ときどき')).nonJoyo).toBe(false)
+    })
+
+    it('is not set on a word usually written in kana: its question shows the kana', () => {
+      expect(onlyWord(row(1, '貰う', 'Écrit surtout en kana', 'もらう')).nonJoyo).toBe(false)
+    })
+
+    it('is not set without kanji form', () => {
+      expect(onlyWord(row(1, null)).nonJoyo).toBe(false)
+    })
+
+    it('fails on a word mixing jōyō and non-jōyō kanji, naming its rank', () => {
+      expect(() => buildWords([row(42, '人嘘', null, 'ひとうそ')], JOYO)).toThrow(
+        'word 42: mixes jōyō and non-jōyō kanji',
+      )
+    })
+
+    it('accepts a word usually written in kana mixing jōyō and non-jōyō kanji', () => {
+      expect(onlyWord(row(1, '人嘘', 'Écrit surtout en kana', 'ひとうそ')).nonJoyo).toBe(false)
     })
   })
 })

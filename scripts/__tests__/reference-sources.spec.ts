@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { buildWords } from '../../src/domain/reference/word.ts'
 import { parseKanjiJsonl, parseWordsCsv } from '../reference-sources.ts'
 
 const HEADER =
@@ -159,5 +161,24 @@ describe('parseKanjiJsonl', () => {
   it('rejects a duplicate kanji', () => {
     const text = jsonl(KANJI, KANJI).replace('"count":1', '"count":2')
     expect(() => parseKanjiJsonl(text)).toThrow('duplicate kanji character')
+  })
+})
+
+describe('the real sources', () => {
+  const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
+
+  it('build every word, furigana included, and flag the 8 non-jōyō words', () => {
+    const joyo = new Set(parseKanjiJsonl(read('joyo-kanji.jsonl')).map((entry) => entry.character))
+    const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
+    expect(words.filter((word) => word.nonJoyo).map((word) => word.kanjiForm)).toEqual([
+      '嬉しい',
+      '嘘',
+      '噂',
+      '喧嘩',
+      '叩く',
+      '噛む',
+      '揃う',
+      '舐める',
+    ])
   })
 })
