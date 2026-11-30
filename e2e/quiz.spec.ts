@@ -188,3 +188,28 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
 })
+
+test('the correction of a particle shows its note', async ({ page }) => {
+  // 20 answers, each waiting out the 350 ms tap guard (D43).
+  test.slow()
+  // Each draw keeps its position: the 20 new kanji, then the new words in CSV order, の first.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  for (let position = 1; position <= 20; position++) {
+    await expectQuestion(page, position)
+    await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+    await page.getByRole('button', { name: 'Suivant' }).click()
+  }
+
+  await expectQuestion(page, 21)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('の')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  const note = page.locator('.particle-note')
+  await expect(note.getByRole('heading', { name: 'Rôle de la particule' })).toBeVisible()
+  await expect(note).toContainText('Relie deux noms')
+  await expect(note).toContainText('この傘は母のです。')
+  await expect(note).toContainText('Ce parapluie est à ma mère.')
+})

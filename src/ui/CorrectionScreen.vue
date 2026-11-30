@@ -83,6 +83,15 @@ function readings(list: readonly string[]): string {
         <dd>{{ typed }}</dd>
       </template>
     </dl>
+    <section v-if="item.word.particleNote" class="particle-note">
+      <h3>Rôle de la particule</h3>
+      <p>{{ item.word.particleNote.role }}</p>
+      <ul>
+        <li v-for="(example, position) in item.word.particleNote.examples" :key="position">
+          <span lang="ja">{{ example.japanese }}</span><br />{{ example.french }}
+        </li>
+      </ul>
+    </section>
   </template>
   <section v-if="item.notes.length > 0" class="notes">
     <h3>Notes</h3>

@@ -6,6 +6,7 @@ import {
   addFrenchMeanings,
   parseFrenchMeanings,
   parseKanjiJsonl,
+  parseParticleNotes,
   parseWordsCsv,
 } from '../reference-sources.ts'
 
@@ -226,6 +227,64 @@ describe('addFrenchMeanings', () => {
   })
 })
 
+describe('parseParticleNotes', () => {
+  const note = {
+    rank: 1,
+    particle: 'の',
+    role: 'Relie deux noms.',
+    examples: [
+      { japanese: '私の本です。', french: 'C’est mon livre.' },
+      { japanese: '母の傘です。', french: 'C’est le parapluie de ma mère.' },
+    ],
+  }
+  const text = (...notes: unknown[]) => JSON.stringify(notes)
+
+  it('reads each note with its examples', () => {
+    expect(parseParticleNotes(text(note))).toEqual([note])
+  })
+
+  it('accepts 3 examples', () => {
+    const examples = [
+      ...note.examples,
+      { japanese: '日本の車です。', french: 'Voiture japonaise.' },
+    ]
+    expect(parseParticleNotes(text({ ...note, examples }))[0]?.examples).toHaveLength(3)
+  })
+
+  it.each([
+    ['invalid JSON', '[', 'JSON'],
+    ['a non-array', '{}', 'the notes must be an array'],
+    ['a non-object note', text('の'), 'note 1: expected an object'],
+    ['an unknown field', text({ ...note, exemples: [] }), 'note 1: unknown field "exemples"'],
+    ['a missing rank', text({ ...note, rank: undefined }), 'note 1: rank must be a positive'],
+    ['a fractional rank', text({ ...note, rank: 1.5 }), 'note 1: rank must be a positive'],
+    ['an empty particle', text({ ...note, particle: '' }), 'note 1: particle must be'],
+    ['a role with spaces', text({ ...note, role: ' Relie. ' }), 'note 1: role must be'],
+    [
+      'one example',
+      text({ ...note, examples: [note.examples[0]] }),
+      'note 1: expected 2 or 3 examples',
+    ],
+    [
+      '4 examples',
+      text({ ...note, examples: [...note.examples, ...note.examples] }),
+      'note 1: expected 2 or 3 examples',
+    ],
+    [
+      'an example without translation',
+      text({ ...note, examples: [note.examples[0], { japanese: '例' }] }),
+      'note 1: example 2: french must be',
+    ],
+    [
+      'an example with an unknown field',
+      text({ ...note, examples: [note.examples[0], { ...note.examples[1], fr: 'x' }] }),
+      'note 1: example 2: unknown field "fr"',
+    ],
+  ])('rejects %s', (_, source, message) => {
+    expect(() => parseParticleNotes(source)).toThrow(message)
+  })
+})
+
 describe('the real sources', () => {
   const read = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
 
@@ -233,7 +292,16 @@ describe('the real sources', () => {
   const frenchMeanings = parseFrenchMeanings(translations)
   const kanji = addFrenchMeanings(parseKanjiJsonl(read('joyo-kanji.jsonl')), frenchMeanings)
   const joyo = new Set(kanji.map((entry) => entry.character))
-  const words = buildWords(parseWordsCsv(read('japonais_2000_mots_frequents.csv')), joyo)
+  const words = buildWords(
+    parseWordsCsv(read('japonais_2000_mots_frequents.csv')),
+    joyo,
+    parseParticleNotes(read('particle-notes.json')),
+  )
+
+  // buildWords checks that each particle has a note: this pins down what a particle is (D71).
+  it('have 40 particles, all with a note', () => {
+    expect(words.filter((word) => word.particleNote !== null)).toHaveLength(40)
+  })
 
   it('translate each kanji once: JSON.parse silently keeps the last duplicate key', () => {
     expect(translations.match(/^ {2}"/gmu)).toHaveLength(frenchMeanings.size)

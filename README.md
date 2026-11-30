@@ -13,3 +13,4 @@ Project documentation (in French) lives in [`docs/`](docs/).
   This work uses KANJIDIC2 from the [Electronic Dictionary Research and Development Group](https://www.edrdg.org/) (EDRDG),
   used in conformance with the Group's [licence](https://www.edrdg.org/edrdg/licence.html).
 - `japonais_2000_mots_frequents.csv`: generated with Claude, published under MIT.
+- `particle-notes.json`: drafted with Claude, reviewed by the author, published under MIT.

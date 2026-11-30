@@ -89,15 +89,24 @@ describe('parseWords', () => {
     prerequisiteKanji: ['言'],
     furigana: [{ text: '言', reading: 'い' }, { text: 'う' }],
     nonJoyo: false,
+    particleNote: null,
+  }
+  const particleNote = {
+    rank: 1,
+    particle: 'の',
+    role: 'Relie deux noms.',
+    examples: [{ japanese: '私の本です。', french: 'C’est mon livre.' }],
   }
   const particle = {
     ...word,
     rank: 1,
     kanjiForm: null,
     reading: 'の',
+    category: 'particule',
     remark: 'Particule',
     prerequisiteKanji: [],
     furigana: null,
+    particleNote,
   }
 
   it('keeps every field of a word', () => {
@@ -142,6 +151,26 @@ describe('parseWords', () => {
       'an empty furigana reading',
       { ...word, furigana: [{ text: '言', reading: '' }] },
       'furigana.reading: expected a non-empty string',
+    ],
+    [
+      'a missing particle note',
+      { ...word, particleNote: undefined },
+      'particleNote: expected an object',
+    ],
+    [
+      'a particle note without example',
+      { ...particle, particleNote: { ...particleNote, examples: [] } },
+      'particleNote.examples: expected a non-empty array',
+    ],
+    [
+      'an example without translation',
+      { ...particle, particleNote: { ...particleNote, examples: [{ japanese: '例' }] } },
+      'particleNote.examples.french: expected a non-empty string',
+    ],
+    [
+      'an empty role',
+      { ...particle, particleNote: { ...particleNote, role: '' } },
+      'particleNote.role: expected a non-empty string',
     ],
   ])('rejects %s', (_case, entry, message) => {
     expect(errorChain(() => parseWords([entry]))).toBe(

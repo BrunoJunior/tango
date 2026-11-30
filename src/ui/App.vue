@@ -498,13 +498,19 @@ input {
   border-style: dashed;
 }
 
-.notes h3 {
+.notes h3,
+.particle-note h3 {
   margin: 0;
   font-size: 1.125rem;
   color: var(--muted);
 }
 
-.notes ul {
+.particle-note p {
+  margin: 0.25rem 0 0;
+}
+
+.notes ul,
+.particle-note ul {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }

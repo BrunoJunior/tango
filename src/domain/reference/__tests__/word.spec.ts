@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildWords, type WordRow } from '../word.ts'
+import { buildWords, isParticle, type ParticleNote, type WordRow } from '../word.ts'
 
 const JOYO = new Set(['人', '方', '見', '時'])
 
@@ -21,8 +21,8 @@ function row(
   }
 }
 
-function onlyWord(wordRow: WordRow) {
-  const [word] = buildWords([wordRow], JOYO)
+function onlyWord(wordRow: WordRow, particleNotes: readonly ParticleNote[] = []) {
+  const [word] = buildWords([wordRow], JOYO, particleNotes)
   if (!word) throw new Error('no word built')
   return word
 }
@@ -77,7 +77,7 @@ describe('buildWords', () => {
 
   describe('homograph', () => {
     it('is set on every word sharing its kanji form with another word', () => {
-      const words = buildWords([row(1, '人'), row(2, '方'), row(3, '人')], JOYO)
+      const words = buildWords([row(1, '人'), row(2, '方'), row(3, '人')], JOYO, [])
       expect(words.map((word) => word.homograph)).toEqual([true, false, true])
     })
 
@@ -88,12 +88,13 @@ describe('buildWords', () => {
           { ...row(2, '所'), reading: 'しょ' },
         ],
         JOYO,
+        [],
       )
       expect(words.map((word) => word.homograph)).toEqual([true, true])
     })
 
     it('is never set on words without kanji form', () => {
-      const words = buildWords([row(1, null), row(2, null)], JOYO)
+      const words = buildWords([row(1, null), row(2, null)], JOYO, [])
       expect(words.map((word) => word.homograph)).toEqual([false, false])
     })
   })
@@ -118,7 +119,7 @@ describe('buildWords', () => {
     })
 
     it('fails on a word it cannot split, naming its rank', () => {
-      expect(() => buildWords([row(42, '見える', null, 'みる')], JOYO)).toThrow(
+      expect(() => buildWords([row(42, '見える', null, 'みる')], JOYO, [])).toThrow(
         'word 42: cannot split 見える / みる',
       )
     })
@@ -146,7 +147,7 @@ describe('buildWords', () => {
     })
 
     it('fails on a word mixing jōyō and non-jōyō kanji, naming its rank', () => {
-      expect(() => buildWords([row(42, '人嘘', null, 'ひとうそ')], JOYO)).toThrow(
+      expect(() => buildWords([row(42, '人嘘', null, 'ひとうそ')], JOYO, [])).toThrow(
         'word 42: mixes jōyō and non-jōyō kanji',
       )
     })
@@ -154,5 +155,65 @@ describe('buildWords', () => {
     it('accepts a word usually written in kana mixing jōyō and non-jōyō kanji', () => {
       expect(onlyWord(row(1, '人嘘', 'Écrit surtout en kana', 'ひとうそ')).nonJoyo).toBe(false)
     })
+  })
+
+  describe('particleNote', () => {
+    const particle = { ...row(1, null, null, 'の'), category: 'particule' }
+    const note: ParticleNote = {
+      rank: 1,
+      particle: 'の',
+      role: 'relie deux noms',
+      examples: [
+        { japanese: '私の本', french: 'mon livre' },
+        { japanese: '母の傘', french: 'le parapluie de ma mère' },
+      ],
+    }
+
+    it('is the note of the particle with the same rank', () => {
+      expect(onlyWord(particle, [note]).particleNote).toEqual(note)
+    })
+
+    it('is null for a word that is not a particle', () => {
+      const words = buildWords([particle, row(2, '人')], JOYO, [note])
+      expect(words.map((word) => word.particleNote)).toEqual([note, null])
+    })
+
+    it.each([
+      ['a particle without note', [particle], [], 'no particle note for word 1'],
+      [
+        'a note for an unknown rank',
+        [particle],
+        [note, { ...note, rank: 3 }],
+        'particle note 3: no such word',
+      ],
+      [
+        'a note for a word that is not a particle',
+        [particle, row(2, '人')],
+        [note, { ...note, rank: 2, particle: 'よみ' }],
+        'particle note 2: word 2 is not a particle',
+      ],
+      [
+        'a note whose particle is not the reading of the word',
+        [particle],
+        [{ ...note, particle: 'に' }],
+        'particle note 1: expected the particle の, got に',
+      ],
+      ['two notes for the same rank', [particle], [note, note], 'particle note 1: duplicate'],
+    ])('rejects %s', (_, rows, notes, message) => {
+      expect(() => buildWords(rows, JOYO, notes)).toThrow(message)
+    })
+  })
+})
+
+describe('isParticle', () => {
+  it('is true only for the category "particule" exactly', () => {
+    const categories = ['particule', 'Particule', 'particule finale', 'auxiliaire', 'nom']
+    expect(categories.map((category) => isParticle({ ...row(1, null), category }))).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 })
