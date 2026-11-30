@@ -5,6 +5,7 @@ import {
   DAILY_NEW_KANJI_QUOTA,
   DAILY_NEW_WORD_QUOTA,
   MAX_SESSION_QUESTIONS,
+  resumedItems,
   shuffle,
 } from '../session.ts'
 
@@ -359,6 +360,40 @@ describe('composeSession with words', () => {
     const lockedWords = wordList(10, [character(79)])
 
     expect(sessionKeys(KANJI, lockedWords, due, NOW)).toEqual(kanjiKeys(0, 50))
+  })
+})
+
+describe('resumedItems', () => {
+  const multipleChoice = (answer: string) => ({ choices: [answer, 'b', 'c', 'd'], answer })
+
+  it('turns the stored questions back into items, in their order, with their choices', () => {
+    const questions = [
+      { cardKey: 'word:2:jp_fr', multipleChoice: multipleChoice('deux') },
+      { cardKey: `kanji:${character(1)}:meaning`, multipleChoice: multipleChoice('un') },
+    ]
+
+    expect(resumedItems(questions, KANJI, WORDS)).toEqual([
+      {
+        kind: 'word',
+        cardKey: 'word:2:jp_fr',
+        word: WORDS[1],
+        multipleChoice: multipleChoice('deux'),
+      },
+      {
+        kind: 'kanji',
+        cardKey: `kanji:${character(1)}:meaning`,
+        kanji: KANJI[1],
+        multipleChoice: multipleChoice('un'),
+      },
+    ])
+  })
+
+  it('refuses a card key of no kanji or word of the reference', () => {
+    const questions = [{ cardKey: 'word:999:jp_fr', multipleChoice: multipleChoice('?') }]
+
+    expect(() => resumedItems(questions, KANJI, WORDS)).toThrow(
+      'No kanji or word for card word:999:jp_fr',
+    )
   })
 })
 

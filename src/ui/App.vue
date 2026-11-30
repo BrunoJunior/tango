@@ -2,9 +2,12 @@
 import { computed, ref, watch } from 'vue'
 import {
   answerQuestion,
+  findResumableSession,
   finishSession,
+  resumeSession,
   startSession,
   type Claim,
+  type ResumableSession,
   type SelfAssessment,
   type Session,
 } from '../application/session.ts'
@@ -31,6 +34,8 @@ const nothingToReview = ref(false)
 /** Outcome of the last export or import, on the home screen. */
 const fileStatus = ref<string | null>(null)
 const fileError = ref<string | null>(null)
+/** The interrupted session the home screen offers to resume, read each time home shows (D79). */
+const resumable = ref<ResumableSession | null>(null)
 
 const current = computed(() => session.value?.items[index.value])
 const screen = computed(() => {
@@ -52,6 +57,17 @@ watch(screen, () => {
   settleTimer = setTimeout(() => (settling.value = false), SETTLE_MS)
 })
 
+/** Never blocks the home screen: on failure, no resume is offered. */
+async function refreshResumable(): Promise<void> {
+  resumable.value = null
+  try {
+    resumable.value = await findResumableSession(new Date())
+  } catch (cause) {
+    console.error(cause)
+  }
+}
+void refreshResumable()
+
 async function start(): Promise<void> {
   fileStatus.value = null
   fileError.value = null
@@ -59,11 +75,24 @@ async function start(): Promise<void> {
     const started = await startSession(new Date())
     nothingToReview.value = started.items.length === 0
     if (nothingToReview.value) return
-    session.value = started
-    index.value = 0
-    score.value = null
-    showQuestion()
+    showSession(started, 0)
   })
+}
+
+async function resume(interrupted: ResumableSession): Promise<void> {
+  fileStatus.value = null
+  fileError.value = null
+  nothingToReview.value = false
+  await run('Impossible de reprendre la session.', async () => {
+    showSession(await resumeSession(interrupted), interrupted.position)
+  })
+}
+
+function showSession(shown: Session, position: number): void {
+  session.value = shown
+  index.value = position
+  score.value = null
+  showQuestion()
 }
 
 const OVERWRITE_QUESTION = 'Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'
@@ -110,6 +139,8 @@ async function importPickedFile(
       fileStatus.value = await importFile(await file.text(), () =>
         window.confirm(OVERWRITE_QUESTION),
       )
+      // The sessions were replaced: the one offered may be gone.
+      await refreshResumable()
     } catch (cause) {
       if (!(cause instanceof InvalidFileError)) throw cause
       console.error(cause)
@@ -221,6 +252,7 @@ function goHome(): void {
   session.value = null
   error.value = null
   nothingToReview.value = false
+  void refreshResumable()
 }
 </script>
 
@@ -233,7 +265,18 @@ function goHome(): void {
       <p v-if="nothingToReview" class="message" role="status">
         Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
       </p>
-      <button type="button" class="primary" :disabled="busy" @click="start">Commencer</button>
+      <button
+        v-if="resumable"
+        type="button"
+        class="primary"
+        :disabled="busy"
+        @click="resume(resumable)"
+      >
+        Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
+      </button>
+      <button type="button" :class="{ primary: !resumable }" :disabled="busy" @click="start">
+        Commencer
+      </button>
       <section class="files">
         <button type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</button>
         <label>

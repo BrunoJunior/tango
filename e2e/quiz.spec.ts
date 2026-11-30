@@ -287,11 +287,14 @@ test('the correction of a kanji shows its seen words and readable kun readings',
   await expect(page.locator('.seen-words')).toHaveText('言いう、言葉ことば')
 })
 
-test('a finished session shows its score out of 20 and is stored with it', async ({ page }) => {
-  const now = new Date(2026, 11, 1, 10, 0)
-  await page.clock.install({ time: now })
-  // Each draw keeps its position: the session stays in priority order (D50) and the right choice
-  // comes first.
+/**
+ * Restores a backup on December 1, 10:00, whose daily quotas are used up by 20 kanji and 10 words
+ * answered for the first time this morning: a session holds only the 3 due kanji. Each random draw
+ * keeps its position: the session stays in priority order (D50), 言 then 人 then 大, and the right
+ * choice comes first.
+ */
+async function restoreThreeDueKanji(page: Page): Promise<void> {
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
   await page.addInitScript(() => {
     Math.random = () => 0.999
   })
@@ -308,8 +311,6 @@ test('a finished session shows its score out of 20 and is stored with it', async
     lastReview: lastReview.toISOString(),
     lastRating: 'Good',
   })
-  // The daily quotas are used up by 20 kanji and 10 words answered for the first time this
-  // morning: the session holds only the 3 due kanji, 言 then 人 then 大.
   const thisMorning = new Date(2026, 11, 1, 8, 0)
   const later = new Date(2026, 11, 5, 8, 0)
   const answeredToday = [
@@ -336,8 +337,10 @@ test('a finished session shows its score out of 20 and is stored with it', async
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
-  await page.getByRole('button', { name: 'Commencer' }).click()
+}
 
+/** Answers 言 right by free recall, then 人 right after "Pas sûr": L+ then Q+. */
+async function answerTwoOfThree(page: Page): Promise<void> {
   await expectQuestion(page, 1, 3)
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: "J'avais juste" }).click()
@@ -345,6 +348,14 @@ test('a finished session shows its score out of 20 and is stored with it', async
   await page.getByRole('button', { name: 'Pas sûr' }).click()
   await page.locator('.choices').getByRole('button').first().click()
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
+}
+
+test('a finished session shows its score out of 20 and is stored with it', async ({ page }) => {
+  const now = new Date(2026, 11, 1, 10, 0)
+  await restoreThreeDueKanji(page)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+
+  await answerTwoOfThree(page)
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expectQuestion(page, 3, 3)
   await page.getByRole('button', { name: 'Je sais' }).click()
@@ -366,4 +377,57 @@ test('a finished session shows its score out of 20 and is stored with it', async
   })
   expect(session?.startedAt.getTime()).toBeGreaterThanOrEqual(now.getTime())
   expect(session?.endedAt?.getTime()).toBeGreaterThanOrEqual(session?.startedAt.getTime() ?? 0)
+})
+
+test('an interrupted session resumes at its next question and is scored on every answer', async ({
+  page,
+}) => {
+  await restoreThreeDueKanji(page)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await answerTwoOfThree(page)
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Reprendre la session (3 / 3)' }).click()
+
+  await expectQuestion(page, 3, 3)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('大')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+
+  // The answers given before the reload count: (2 L+ + 0.5 × 1 Q+) / 3 × 20 = 16.67.
+  await expect(page.getByText('Note : 16,7 / 20')).toBeVisible()
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews.map((review) => review.cardKey)).toEqual([
+    'kanji:言:meaning',
+    'kanji:人:meaning',
+    'kanji:大:meaning',
+  ])
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
+    expect.objectContaining({ id: reviews[0]?.sessionId, score: 50 / 3 }),
+  ])
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
+  await expect(page.getByRole('button', { name: 'Commencer' })).toHaveClass('primary')
+  await expect(page.getByRole('button', { name: /^Reprendre/u })).toBeHidden()
+})
+
+test('a session interrupted on a previous study day is not offered', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 1, 22, 0) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Commencer' }).click()
+  await expectQuestion(page, 1)
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  const resume = page.getByRole('button', { name: 'Reprendre la session (2 / 30)' })
+
+  // Still the same study day until 4 a.m.
+  await page.clock.setSystemTime(new Date(2026, 11, 2, 3, 59))
+  await page.reload()
+  await expect(resume).toBeVisible()
+
+  await page.clock.setSystemTime(new Date(2026, 11, 2, 4, 0))
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+  // The offer is read after the home screen shows: give it time to appear, if it wrongly would.
+  await page.waitForTimeout(500)
+  await expect(resume).toBeHidden()
 })

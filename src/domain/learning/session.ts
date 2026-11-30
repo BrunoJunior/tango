@@ -2,6 +2,8 @@ import type { Kanji } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
 import { isDue, type Card } from './card.ts'
 import { kanjiMeaningCardKey, wordJpFrCardKey } from './card-key.ts'
+import type { MultipleChoice } from './multiple-choice.ts'
+import type { SessionQuestion } from './session-record.ts'
 import { studyDay } from './study-day.ts'
 import { isWordAvailable } from './unlock.ts'
 
@@ -57,6 +59,27 @@ export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
     ...due,
     ...shareRoom<SessionItem<K, W>>(MAX_SESSION_QUESTIONS - due.length, newKanji, newWords),
   ]
+}
+
+/**
+ * The stored questions of an interrupted session as items again, in their order, each with its
+ * stored choices (D78). Throws on a card key that matches no kanji or word of the reference.
+ */
+export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
+  questions: readonly SessionQuestion[],
+  kanji: readonly K[],
+  words: readonly W[],
+): (SessionItem<K, W> & { readonly multipleChoice: MultipleChoice })[] {
+  const items = new Map<string, SessionItem<K, W>>(
+    [...kanji.map((entry) => kanjiItem(entry)), ...words.map((word) => wordItem(word))].map(
+      (item) => [item.cardKey, item],
+    ),
+  )
+  return questions.map(({ cardKey, multipleChoice }) => {
+    const item = items.get(cardKey)
+    if (!item) throw new Error(`No kanji or word for card ${cardKey}`)
+    return { ...item, multipleChoice }
+  })
 }
 
 function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {

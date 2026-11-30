@@ -5,12 +5,26 @@ import {
 } from '../domain/learning/multiple-choice.ts'
 import { seenWordsWithKanji } from '../domain/learning/seen-words.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
-import { composeSession, shuffle, type SessionItem } from '../domain/learning/session.ts'
+import {
+  composeSession,
+  resumedItems,
+  shuffle,
+  type SessionItem,
+} from '../domain/learning/session.ts'
+import { resumableSession, type ResumableSession } from '../domain/learning/session-record.ts'
+import type { Card } from '../domain/learning/card.ts'
 import type { Word } from '../domain/reference/word.ts'
-import { addSession, loadCards, loadNotes, saveReview } from '../infrastructure/database.ts'
+import {
+  addSession,
+  loadAnsweredCardKeys,
+  loadCards,
+  loadLatestSession,
+  loadNotes,
+  saveReview,
+} from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
-export type { MultipleChoice, QuizKanji, Word }
+export type { MultipleChoice, QuizKanji, ResumableSession, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
@@ -38,30 +52,57 @@ export interface Session {
  * quotas are used up. The cards are read once here: the statuses that unlock words are those at
  * session start (D63), and so are the seen words shown with a kanji (D73). The choices
  * of each question are drawn here too, from the whole reference (D66). A session with questions
- * is stored at once, without end or score until its last answer (D75).
+ * is stored at once, with its questions and choices, without end or score until its last answer
+ * (D75, D78).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  const selected = shuffle(composeSession(kanji, words, cards, now), Math.random)
-  const notes = await loadNotes(selected.map((item) => item.cardKey))
+  const selected = shuffle(composeSession(kanji, words, cards, now), Math.random).map((item) => ({
+    ...item,
+    multipleChoice:
+      item.kind === 'kanji'
+        ? kanjiChoices(item.kanji, kanji, Math.random)
+        : wordChoices(item.word, words, Math.random),
+  }))
+  const session = { id: crypto.randomUUID(), items: await quizItems(selected, words, cards) }
+  if (session.items.length > 0) {
+    const questions = selected.map(({ cardKey, multipleChoice }) => ({ cardKey, multipleChoice }))
+    await addSession({ id: session.id, type: 'normal', startedAt: now, questions })
+  }
+  return session
+}
+
+/** The latest session, if it was interrupted today and has unanswered questions (D79). */
+export async function findResumableSession(now: Date): Promise<ResumableSession | null> {
+  const latest = await loadLatestSession()
+  return latest ? resumableSession(latest, await loadAnsweredCardKeys(latest.id), now) : null
+}
+
+/**
+ * The interrupted session again, every question in its stored order with its stored choices. Notes
+ * and seen words are read anew: those of the current cards (D78).
+ */
+export async function resumeSession({ id, questions }: ResumableSession): Promise<Session> {
+  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
+  return { id, items: await quizItems(resumedItems(questions, kanji, words), words, cards) }
+}
+
+/** Adds to each item the notes of its card and, for a kanji, its seen words (D73). */
+async function quizItems(
+  items: readonly (SessionItem<QuizKanji, Word> & { readonly multipleChoice: MultipleChoice })[],
+  words: readonly Word[],
+  cards: readonly Card[],
+): Promise<QuizItem[]> {
+  const notes = await loadNotes(items.map((item) => item.cardKey))
   const cardNotes = (cardKey: string) =>
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  const session = {
-    id: crypto.randomUUID(),
-    items: selected.map((item) => ({
-      ...item,
-      notes: cardNotes(item.cardKey),
-      multipleChoice:
-        item.kind === 'kanji'
-          ? kanjiChoices(item.kanji, kanji, Math.random)
-          : wordChoices(item.word, words, Math.random),
-      seenWords:
-        item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
-    })),
-  }
-  if (session.items.length > 0) await addSession({ id: session.id, type: 'normal', startedAt: now })
-  return session
+  return items.map((item) => ({
+    ...item,
+    notes: cardNotes(item.cardKey),
+    seenWords:
+      item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
+  }))
 }
 
 export interface AnsweredQuestion {

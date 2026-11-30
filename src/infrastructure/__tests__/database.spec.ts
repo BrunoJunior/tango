@@ -10,7 +10,9 @@ import {
   db,
   finishSession,
   hasUserData,
+  loadAnsweredCardKeys,
   loadCards,
+  loadLatestSession,
   loadNotes,
   loadUserData,
   replaceUserData,
@@ -134,6 +136,48 @@ describe('database', () => {
       endedAt,
       score: 10,
     })
+  })
+
+  it('drops the questions of a session when it finishes', async () => {
+    const startedAt = new Date(2026, 10, 29, 14, 0)
+    const multipleChoice = { choices: ['un', 'deux', 'trois', 'quatre'], answer: 'un' }
+    const questions = [{ cardKey: 'kanji:一:meaning', multipleChoice }]
+    await addSession({ id: 'session-1', type: 'normal', startedAt, questions })
+    expect(await db.sessions.get('session-1')).toEqual(expect.objectContaining({ questions }))
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 1)))
+
+    const endedAt = new Date(2026, 10, 29, 14, 1)
+    await finishSession('session-1', endedAt)
+
+    expect(await db.sessions.get('session-1')).toEqual({
+      id: 'session-1',
+      type: 'normal',
+      startedAt,
+      endedAt,
+      score: 20,
+    })
+  })
+
+  it('loads the session started last and the cards answered in it', async () => {
+    expect(await loadLatestSession()).toBeUndefined()
+    const latest = { id: 'b', type: 'normal', startedAt: new Date(2026, 10, 29, 20, 0) } as const
+    await addSession(latest)
+    await addSession({ id: 'a', type: 'normal', startedAt: new Date(2026, 10, 29, 14, 0) })
+    await saveReview({
+      ...review('kanji:一:meaning', new Date(2026, 10, 29, 20, 1)),
+      sessionId: 'b',
+    })
+    await saveReview({
+      ...review('kanji:二:meaning', new Date(2026, 10, 29, 14, 1)),
+      sessionId: 'a',
+    })
+    await saveReview({
+      ...review('kanji:三:meaning', new Date(2026, 10, 29, 20, 2)),
+      sessionId: 'b',
+    })
+
+    expect(await loadLatestSession()).toEqual(latest)
+    expect(await loadAnsweredCardKeys('b')).toEqual(['kanji:一:meaning', 'kanji:三:meaning'])
   })
 
   it('refuses to finish a session that was never stored', async () => {
@@ -299,6 +343,55 @@ describe('user data replacement', () => {
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'second' }),
       expect.objectContaining({ cardKey: 'kanji:人:meaning', text: 'third card' }),
     ])
+  })
+})
+
+describe('database upgrade to version 6', () => {
+  it('keeps every card, review, note and session, and finds the latest session', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const sprint3 = new Dexie('tango')
+    sprint3.version(1).stores({ reviews: '++id, studyDay' })
+    sprint3.version(2).stores({ cards: 'cardKey, due' })
+    sprint3.version(3).stores({ notes: '++id, cardKey' })
+    sprint3.version(4).stores({})
+    sprint3.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
+    const card = reviewCard(undefined, {
+      cardKey: 'kanji:一:meaning',
+      answeredAt: new Date(2026, 10, 29, 14, 1),
+      rating: 'Good',
+    })
+    const stored = review('kanji:一:meaning', card.lastReview)
+    const finished = {
+      id: 'session-1',
+      type: 'normal',
+      startedAt: new Date(2026, 10, 29, 14, 0),
+      endedAt: card.lastReview,
+      score: 20,
+    }
+    // Interrupted before this version: stored without its questions, never resumable (D80).
+    const interrupted = {
+      id: 'session-2',
+      type: 'normal',
+      startedAt: new Date(2026, 10, 29, 20, 0),
+    }
+    await sprint3.table('cards').add(card)
+    await sprint3.table('reviews').add({ ...stored, studyDay: studyDay(stored.answeredAt) })
+    await sprint3.table('notes').add({ cardKey: 'kanji:一:meaning', text: 'confondu avec 二' })
+    await sprint3.table('sessions').bulkAdd([interrupted, finished])
+    const before = await Promise.all(
+      ['cards', 'reviews', 'notes', 'sessions'].map((name) => sprint3.table(name).toArray()),
+    )
+    sprint3.close()
+
+    await db.open()
+
+    expect(
+      await Promise.all(
+        [db.cards, db.reviews, db.notes, db.sessions].map((table) => table.toArray()),
+      ),
+    ).toEqual(before)
+    expect(await loadLatestSession()).toEqual(interrupted)
   })
 })
 
