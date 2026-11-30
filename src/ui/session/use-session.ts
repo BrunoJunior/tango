@@ -6,6 +6,7 @@ import {
   type SelfAssessment,
   type Session,
 } from '../../application/session.ts'
+import { goHome } from '../router.ts'
 
 // Module-level state: one session at a time (D79), shared by the screens and the app shell (D83).
 const session = ref<Session | null>(null)
@@ -45,13 +46,14 @@ function closeSession(): void {
 }
 
 /**
- * Goes back to home, the history entry the session was opened from (D82): a push would leave the
- * session behind home, where Android back would reach it.
+ * Goes back to home, the history entry behind the session (D82): a push would leave the session
+ * behind home, where Android back would reach it. A session started from Stats opened directly
+ * has no home behind it: home replaces it (D97).
  */
 function leaveSession(): void {
   if (leaving) return
   leaving = true
-  history.back()
+  goHome()
 }
 
 async function onClaim(choice: Claim): Promise<void> {

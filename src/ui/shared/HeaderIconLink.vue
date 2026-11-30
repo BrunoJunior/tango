@@ -1,29 +1,50 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 /** A header icon leading to a header screen; the icon's paths go in the slot (D84). */
-defineProps<{ to: 'stats' | 'backup' | 'settings'; label: string }>()
+const props = defineProps<{ to: 'stats' | 'backup' | 'settings'; label: string }>()
 const route = useRoute()
+const router = useRouter()
+
+/**
+ * Back when the screen is the one just behind (Stats under one of its sub-screens): it would
+ * otherwise be in the history twice (D98).
+ */
+function open(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void {
+  const state: unknown = history.state
+  const behind = typeof state === 'object' && state !== null && 'back' in state && state.back
+  if (behind !== router.resolve({ name: props.to }).fullPath) return void navigate(event)
+  event.preventDefault()
+  router.back()
+}
 </script>
 
 <template>
   <!-- Replace away from home: at most one screen above home, so back always leads home (D82). -->
   <RouterLink
+    v-slot="{ href, navigate, isExactActive }"
     :to="{ name: to }"
     :replace="route.name !== 'home'"
-    :aria-label="label"
-    class="flex size-12 items-center justify-center rounded-lg text-accent aria-[current=page]:bg-selected"
+    custom
   >
-    <svg
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      class="size-7"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linejoin="round"
+    <a
+      :href="href"
+      :aria-label="label"
+      :aria-current="isExactActive ? 'page' : undefined"
+      class="flex size-12 items-center justify-center rounded-lg text-accent aria-[current=page]:bg-selected"
+      @click="open($event, navigate)"
     >
-      <slot />
-    </svg>
+      <svg
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        class="size-7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linejoin="round"
+      >
+        <slot />
+      </svg>
+    </a>
   </RouterLink>
 </template>

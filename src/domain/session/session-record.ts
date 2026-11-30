@@ -2,8 +2,8 @@ import type { MultipleChoice } from './multiple-choice.ts'
 import type { AnswerPath, Review } from '../card/review.ts'
 import { studyDay } from '../card/study-day.ts'
 
-/** Normal for now; "plus ratés" sessions come with the Stats sprint. */
-export type SessionType = 'normal'
+/** A normal session (due reviews and new items), or one on the most failed items (D96). */
+export type SessionType = 'normal' | 'mostFailed'
 
 /** A question as stored with its session: its card and the choices drawn at start (D78). */
 export interface SessionQuestion {

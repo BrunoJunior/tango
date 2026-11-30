@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import {
   nextSessionSize,
   resumeSession,
+  SessionInProgressError,
   settleLatestSession,
   startSession,
   type ResumableSession,
@@ -76,7 +77,14 @@ async function start(): Promise<void> {
   // A refresh in flight read before this start: its result must not overwrite what start finds.
   refreshes++
   await run('Impossible de charger les kanji et les mots.', async () => {
-    const started = await startSession(new Date())
+    let started
+    try {
+      started = await startSession(new Date())
+    } catch (cause) {
+      // Started elsewhere meanwhile (another tab): home offers to resume it instead (D79).
+      if (!(cause instanceof SessionInProgressError)) throw cause
+      return refreshHome()
+    }
     nothingToReview.value = started.items.length === 0
     if (nothingToReview.value) return
     openSession(started, 0)

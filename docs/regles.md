@@ -173,7 +173,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Une session = les révisions dues + les nouveautés du jour.
 - Une nouveauté consomme le quota à sa **première réponse enregistrée**, sur le jour courant (voir section 4). Une nouveauté affichée mais pas répondue ne compte pas.
 - Les cartes `fr_jp` ne comptent pas dans le quota : c'est une nouvelle facette d'un mot déjà connu.
-- La session « plus ratés » ne contient aucune nouveauté.
+- La session « plus ratés » ne contient aucune nouveauté, donc ne consomme aucun quota (§11, D96).
 - Nouveautés limitées **par jour** : 20 kanji + 10 mots par défaut, réglables (§16). Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
@@ -228,7 +228,10 @@ Validé :
 
 - La dernière note est enregistrée sur la carte. Pour une carte importée de l'existant sans révision enregistrée, elle est déduite de l'intervalle : un intervalle d'un jour signifie Again (D58).
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
-- L'écran des plus ratés affiche la liste et un bouton qui lance une session sur ces éléments. Les révisions de cette session mettent FSRS à jour normalement.
+- L'écran des plus ratés montre ces éléments et un bouton qui lance une session sur eux. Les révisions de cette session mettent FSRS à jour normalement.
+- Validé (D96) : l'écran Statistiques a une tuile « Les plus ratés » avec leur nombre (« 14 éléments »). Ce sont les kanji et les mots oubliés au moins une fois, les plus oubliés d'abord ; à égalité, la date de révision la plus proche d'abord, puis les kanji avant les mots ; au plus la taille maximale de session (50 par défaut, §16). Aucun élément oublié : « Aucun élément oublié pour l'instant. », la tuile n'ouvre rien.
+- Validé (D98) : la tuile ouvre l'écran de parcours, une fiche à la fois, dans cet ordre : glisser vers la gauche pour la suivante, vers la droite pour la précédente, ou « Précédent » / « Suivant », avec la position (« 3 / 14 »). La fiche montre ce que montre la correction, plus le nombre d'oublis et le statut. Un bandeau dans le coin dit « Kanji » ou « Vocabulaire », sur la fiche comme sur la correction. Le retour arrière ramène à Statistiques.
+- Validé (D96, D97) : le bouton « Réviser les plus ratés (N) » de l'écran de parcours lance une session sur exactement ces éléments, dans cet ordre, sans nouveauté. Les cartes ne sont pas forcément dues : elles sont révisées en avance. La session est enregistrée avec le type `mostFailed`, notée sur 20, et reprise depuis l'accueil comme une session normale (une seule session à la fois). Elle s'ouvre juste au-dessus de l'accueil : le retour arrière pendant la session mène à l'accueil. Tant qu'une session peut être reprise, aucune autre ne démarre : l'écran de parcours affiche « Une session est en cours : reprends-la depuis l'accueil. » à la place du bouton. Le nombre du bouton de l'accueil (D87) ne compte que la session normale.
 
 ## 12. Saisie de la réponse (V1)
 

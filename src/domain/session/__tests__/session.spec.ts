@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../card/card.ts'
-import { composeSession, resumedItems, sessionSize, shuffle } from '../session.ts'
+import { composeSession, mostFailedItems, resumedItems, sessionSize, shuffle } from '../session.ts'
 import { DEFAULT_SETTINGS } from '../../settings/settings.ts'
 
 /** Distinct characters, listed in introduction order. */
@@ -488,6 +488,78 @@ describe('sessionSize', () => {
         available: count + Math.min(20, KANJI.length - count) + 10,
       })
     }
+  })
+})
+
+describe('mostFailedItems', () => {
+  function failedKeys(cards: readonly Card[], max = 50): string[] {
+    return mostFailedItems(KANJI, WORDS, cards, max).map((item) => item.cardKey)
+  }
+
+  it('keeps the items forgotten at least once, most lapses first', () => {
+    const cards = [
+      kanjiCard(0, { lapses: 1 }),
+      kanjiCard(1),
+      wordCard(1, { lapses: 3 }),
+      kanjiCard(2, { lapses: 2 }),
+    ]
+
+    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', ...kanjiKeys(2, 3), ...kanjiKeys(0, 1)])
+  })
+
+  it('gives each item its kind, its lapses and its status', () => {
+    const cards = [kanjiCard(0, { lapses: 2, lastRating: 'Again' }), wordCard(2, { lapses: 1 })]
+
+    expect(mostFailedItems(KANJI, WORDS, cards, 50)).toEqual([
+      {
+        kind: 'kanji',
+        cardKey: kanjiKeys(0, 1)[0],
+        kanji: KANJI[0],
+        lapses: 2,
+        status: 'seen',
+      },
+      { kind: 'word', cardKey: 'word:2:jp_fr', word: WORDS[1], lapses: 1, status: 'inProgress' },
+    ])
+  })
+
+  it('breaks ties by due date, earliest first, then kanji before words in learning order', () => {
+    const early = new Date(2026, 10, 25, 9, 0)
+    const cards = [
+      wordCard(2, { lapses: 1 }),
+      kanjiCard(5, { lapses: 1 }),
+      wordCard(1, { lapses: 1 }),
+      kanjiCard(3, { lapses: 1 }),
+      kanjiCard(7, { lapses: 1, due: early }),
+    ]
+
+    expect(failedKeys(cards)).toEqual([
+      ...kanjiKeys(7, 8),
+      ...kanjiKeys(3, 4),
+      ...kanjiKeys(5, 6),
+      'word:1:jp_fr',
+      'word:2:jp_fr',
+    ])
+  })
+
+  it('takes the cards due later too, and no item without a card', () => {
+    const cards = [
+      kanjiCard(0, { lapses: 1, due: new Date(2027, 0, 15) }),
+      kanjiCard(1, { lapses: 1, due: YESTERDAY }),
+    ]
+
+    expect(failedKeys(cards)).toEqual([...kanjiKeys(1, 2), ...kanjiKeys(0, 1)])
+  })
+
+  it('stops at the maximum session size', () => {
+    const cards = Array.from({ length: 12 }, (_, index) => kanjiCard(index, { lapses: 12 - index }))
+
+    expect(failedKeys(cards, 10)).toEqual(kanjiKeys(0, 10))
+  })
+
+  it('ignores fr_jp cards and cards of items missing from the reference', () => {
+    const cards = [card('word:1:fr_jp', { lapses: 4 }), wordCard(999, { lapses: 4 })]
+
+    expect(failedKeys(cards)).toEqual([])
   })
 })
 

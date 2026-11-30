@@ -7,13 +7,19 @@ import { seenWordsWithKanji } from '../domain/session/seen-words.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/card/review.ts'
 import {
   composeSession,
+  mostFailedItems,
   resumedItems,
   sessionSize,
   shuffle,
+  type FailedItem,
   type SessionItem,
   type SessionSize,
 } from '../domain/session/session.ts'
-import { interruptedSession, type ResumableSession } from '../domain/session/session-record.ts'
+import {
+  interruptedSession,
+  type ResumableSession,
+  type SessionType,
+} from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
 import type { Word } from '../domain/reference/word.ts'
 import {
@@ -34,18 +40,26 @@ export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
+export type { Status } from '../domain/card/status.ts'
 export { finishSession } from '../infrastructure/database.ts'
 
 /**
- * A question of the session, kanji or word, with the notes of its card and, for a kanji, the seen
- * words that use it, both shown in the correction, and its choices, offered after "Pas sûr".
+ * A kanji or a word with what its detail shows besides the reference: the notes of its card and,
+ * for a kanji, the seen words that use it (D73).
  */
-export type QuizItem = SessionItem<QuizKanji, Word> & {
+export type DetailedItem = SessionItem<QuizKanji, Word> & ItemDetails
+
+interface ItemDetails {
   readonly notes: readonly string[]
-  readonly multipleChoice: MultipleChoice
   /** Empty for a word. */
   readonly seenWords: readonly Word[]
 }
+
+/** A question of the session, with its details, shown in the correction, and its choices. */
+export type QuizItem = DetailedItem & { readonly multipleChoice: MultipleChoice }
+
+/** A most failed item, with its lapses, its status and its details (D96). */
+export type MostFailedItem = FailedItem<QuizKanji, Word> & DetailedItem
 
 export interface Session {
   readonly id: string
@@ -55,10 +69,7 @@ export interface Session {
 /**
  * Due reviews and new kanji and words, shuffled together, within the saved quotas and session
  * size (D88); empty when nothing is due and the quotas are used up. The cards are read once here: the statuses that unlock words are those at
- * session start (D63), and so are the seen words shown with a kanji (D73). The choices
- * of each question are drawn here too, from the whole reference (D66). A session with questions
- * is stored at once, with its questions and choices, without end or score until its last answer
- * (D75, D78).
+ * session start (D63), and so are the seen words shown with a kanji (D73).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards, settings] = await Promise.all([
@@ -68,17 +79,80 @@ export async function startSession(now: Date): Promise<Session> {
     loadSettings(),
   ])
   const composed = composeSession(kanji, words, cards, settings, now)
-  const selected = shuffle(composed, Math.random).map((item) => ({
+  return beginSession('normal', shuffle(composed, Math.random), { kanji, words, cards }, now)
+}
+
+/**
+ * A session on the most failed items, in the order of the list on the Stats screen, within the
+ * maximum session size; no new item, so no daily quota used (D96). Empty when nothing was ever
+ * forgotten. Stored and resumed like any session.
+ */
+export async function startMostFailedSession(now: Date): Promise<Session> {
+  const [kanji, words, cards, settings] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadSettings(),
+  ])
+  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions)
+  return beginSession('mostFailed', failed, { kanji, words, cards }, now)
+}
+
+/**
+ * The most failed items, those `startMostFailedSession` would ask, in the same order, with their
+ * details; reads only (D96).
+ */
+export async function loadMostFailed(): Promise<MostFailedItem[]> {
+  const [kanji, words, cards, settings] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadSettings(),
+  ])
+  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions)
+  return detailedItems(failed, words, cards)
+}
+
+/** Refused start: a session interrupted today can be resumed, one session at a time (D79). */
+export class SessionInProgressError extends Error {
+  constructor() {
+    super('A session can be resumed: one session at a time')
+    this.name = 'SessionInProgressError'
+  }
+}
+
+/**
+ * Draws the choices of each item, in its order, from the whole reference (D66), then stores the
+ * session if it has questions, with its questions and choices, without end or score until its
+ * last answer (D75, D78). Refused while another session can be resumed, whatever screen starts
+ * it (D79).
+ */
+async function beginSession(
+  type: SessionType,
+  items: readonly SessionItem<QuizKanji, Word>[],
+  {
+    kanji,
+    words,
+    cards,
+  }: {
+    readonly kanji: readonly QuizKanji[]
+    readonly words: readonly Word[]
+    readonly cards: readonly Card[]
+  },
+  now: Date,
+): Promise<Session> {
+  if (await settleLatestSession(now)) throw new SessionInProgressError()
+  const selected = items.map((item) => ({
     ...item,
     multipleChoice:
       item.kind === 'kanji'
         ? kanjiChoices(item.kanji, kanji, Math.random)
         : wordChoices(item.word, words, Math.random),
   }))
-  const session = { id: crypto.randomUUID(), items: await quizItems(selected, words, cards) }
+  const session = { id: crypto.randomUUID(), items: await detailedItems(selected, words, cards) }
   if (session.items.length > 0) {
     const questions = selected.map(({ cardKey, multipleChoice }) => ({ cardKey, multipleChoice }))
-    await addSession({ id: session.id, type: 'normal', startedAt: now, questions })
+    await addSession({ id: session.id, type, startedAt: now, questions })
   }
   return session
 }
@@ -125,15 +199,15 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
     await abandonSession(id)
     return null
   }
-  return { id, items: await quizItems(items, words, cards) }
+  return { id, items: await detailedItems(items, words, cards) }
 }
 
 /** Adds to each item the notes of its card and, for a kanji, its seen words (D73). */
-async function quizItems(
-  items: readonly (SessionItem<QuizKanji, Word> & { readonly multipleChoice: MultipleChoice })[],
+async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
+  items: readonly T[],
   words: readonly Word[],
   cards: readonly Card[],
-): Promise<QuizItem[]> {
+): Promise<(T & ItemDetails)[]> {
   const notes = await loadNotes(items.map((item) => item.cardKey))
   const cardNotes = (cardKey: string) =>
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
