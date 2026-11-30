@@ -18,7 +18,8 @@
 | Note FSRS | `Rating` | `Again`, `Hard`, `Good` |
 | État FSRS | `CardState` | `new`, `learning`, `review`, `relearning` : état d'une carte dans FSRS. Ne pas confondre avec le statut, calculé à partir de lui |
 | Statut | `Status`, `cardStatus()` | `new` (nouveau), `seen` (vu), `inProgress` (en_cours), `known` (connu), `mastered` (assimile). Calculé depuis la carte (`regles.md` §11) ; un élément sans carte est `new`. `learning` est évité : il entre en conflit avec `State.Learning` de ts-fsrs. |
-| Connu ou mieux | `isKnownOrBetter()` | Statut `known` ou `mastered` : condition du déblocage d'un mot |
+| Connu ou mieux | `isKnownOrBetter()` | Statut `known` ou `mastered` : condition du déblocage d'un mot, et d'un kanji complété |
+| Complétion JLPT | `jlptCompletion()`, `LevelCompletion`, `completionPercent()` | Par niveau JLPT (N5 à N1, puis « Hors JLPT », `level: null`) : kanji complétés (`completed`, statut connu ou mieux) sur kanji du référentiel (`total`) ; pourcentage arrondi à l'entier inférieur (D95). Kanji seulement |
 | Dernière note | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen` |
 | Session | `Session` | Une série de questions : normale ou plus ratés |
 | Quota du jour | `dailyNewKanji`, `dailyNewWords` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots par défaut, réglables de 0 à 100 (D88). Une nouveauté le consomme à sa première réponse enregistrée |
