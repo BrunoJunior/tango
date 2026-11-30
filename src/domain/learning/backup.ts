@@ -28,9 +28,19 @@ const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearn
 const ANSWER_PATHS: readonly AnswerPath[] = ['L+', 'L-', 'Q+', 'Q-', '?']
 const RATINGS: readonly Rating[] = ['Again', 'Hard', 'Good']
 
-/** The backup file content; dates are written in ISO form, in UTC, to the millisecond. */
+/**
+ * The backup file content; dates are written in ISO form, in UTC, to the millisecond. The questions
+ * stored to resume a session are left out (D80).
+ */
 export function serializeBackup(userData: UserData, exportedAt: Date): string {
-  return JSON.stringify({ version: BACKUP_VERSION, exportedAt, ...userData })
+  const sessions = userData.sessions.map(({ id, type, startedAt, endedAt, score }) => ({
+    id,
+    type,
+    startedAt,
+    endedAt,
+    score,
+  }))
+  return JSON.stringify({ version: BACKUP_VERSION, exportedAt, ...userData, sessions })
 }
 
 export function backupFileName(exportedAt: Date): string {

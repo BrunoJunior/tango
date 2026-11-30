@@ -101,6 +101,19 @@ describe('serializeBackup', () => {
       ],
     })
   })
+
+  it('leaves out the questions stored to resume a session (D80)', () => {
+    const [finished, interrupted] = USER_DATA.sessions
+    if (!finished || !interrupted) throw new Error('two sessions expected')
+    const questions = [
+      { cardKey: 'word:25:jp_fr', multipleChoice: { choices: ['a', 'b', 'c', 'd'], answer: 'a' } },
+    ]
+    const userData = { ...USER_DATA, sessions: [finished, { ...interrupted, questions }] }
+
+    expect(JSON.parse(serializeBackup(userData, exportedAt))).toEqual(
+      JSON.parse(serializeBackup(USER_DATA, exportedAt)),
+    )
+  })
 })
 
 describe('backupFileName', () => {
@@ -285,6 +298,8 @@ describe('parseBackup', () => {
     [{ score: -1 }, '« score » : note sur 20 attendue, trouvée « -1 »'],
     [{ score: '15' }, '« score » : note sur 20 attendue, trouvée « 15 »'],
     [{ elapsed: 3 }, 'clé inattendue « elapsed »'],
+    // The questions of a session are never exported (D80).
+    [{ questions: [] }, 'clé inattendue « questions »'],
   ])('rejects a session with %o', (session, message) => {
     expect(() => parseBackup(backupFile({ session }))).toThrow(
       new Error(`session n° 1 : ${message}`),

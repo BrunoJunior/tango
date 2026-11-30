@@ -48,6 +48,8 @@ db.version(4)
 // Sessions are stored from now on; earlier ones are not rebuilt from their reviews (D75). Reviews
 // are indexed by session to score one.
 db.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
+// Sessions are indexed by start, to find the latest one to resume; no data changes (D79, D80).
+db.version(6).stores({ sessions: 'id, startedAt' })
 
 /** Saves the review and reschedules its card in one transaction: neither is saved alone. */
 export async function saveReview(review: Review): Promise<void> {
@@ -58,14 +60,17 @@ export async function saveReview(review: Review): Promise<void> {
   })
 }
 
-/** Stores a session as it starts: no end and no score until its last answer (D75). */
+/**
+ * Stores a session as it starts, with its questions: no end and no score until its last answer
+ * (D75, D78).
+ */
 export async function addSession(session: SessionRecord): Promise<void> {
   await db.sessions.add(session)
 }
 
 /**
  * Ends the session at its last answer and scores it from the reviews stored for it, in one
- * transaction. Returns the score.
+ * transaction; its questions, kept only to resume it, are dropped (D78). Returns the score.
  */
 export function finishSession(sessionId: string, endedAt: Date): Promise<number> {
   return db.transaction('rw', db.sessions, db.reviews, async () => {
@@ -76,8 +81,32 @@ export function finishSession(sessionId: string, endedAt: Date): Promise<number>
     // Not update(): its clone keeps a Date only if its constructor is the global Date seen when
     // Dexie loaded. Playwright's clock replaces that global, so the stored start date became {}.
     // A real browser keeps the native Date: get then put is only there for the e2e tests.
-    await db.sessions.put({ ...session, endedAt, score })
+    const { id, type, startedAt } = session
+    await db.sessions.put({ id, type, startedAt, endedAt, score })
     return score
+  })
+}
+
+/** The session started last, if any. */
+export function loadLatestSession(): Promise<SessionRecord | undefined> {
+  return db.sessions.orderBy('startedAt').last()
+}
+
+/** The reviews saved in the session. */
+export function loadSessionReviews(sessionId: string): Promise<Review[]> {
+  return db.reviews.where('sessionId').equals(sessionId).toArray()
+}
+
+/**
+ * Drops the questions of an interrupted session that cannot be rebuilt: it stays interrupted and
+ * is never offered again (D79).
+ */
+export async function abandonSession(sessionId: string): Promise<void> {
+  await db.transaction('rw', db.sessions, async () => {
+    const session = await db.sessions.get(sessionId)
+    if (!session) throw new Error(`No session ${sessionId} to abandon`)
+    const { id, type, startedAt } = session
+    await db.sessions.put({ id, type, startedAt })
   })
 }
 

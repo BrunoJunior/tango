@@ -183,7 +183,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Les nouveaux mots sont pris dans l'ordre du CSV, parmi les mots débloqués (mots en kana ou mots dont tous les kanji sont connus).
 - Les nouveaux éléments sont testés à froid, sans présentation préalable.
 - Après un QCM, la correction complète s'affiche (furigana, exemple, notes).
-- Chaque réponse est enregistrée immédiatement. Une session interrompue ne perd rien : la suivante reprend ce qui reste dû.
+- Chaque réponse est enregistrée immédiatement. Une session interrompue ne perd rien : elle peut être reprise le même jour d'étude (§11), sinon la suivante reprend ce qui reste dû.
 - Notes d'erreurs de l'existant : importées et affichées avec la correction. Pas de saisie de notes dans l'appli en V1.
 
 ## 10. Lectures et furigana (V1)
@@ -208,7 +208,8 @@ Validé :
 
 - Note sur 20 = (nombre de `L+` + 0,5 × nombre de `Q+`) / nombre de questions × 20.
 - Validé (D75, D76) : la session est enregistrée à son lancement (début, type `normal`). Sa dernière réponse la termine : date de fin (celle de la réponse) et note. L'écran de fin affiche « Session terminée. » puis « Note : 16,7 / 20 » : note arrondie à une décimale à l'affichage, stockée exacte.
-- Validé (D75) : une session interrompue (appli fermée ou rechargée avant la dernière réponse) n'a ni fin ni note. Ses réponses restent enregistrées. Elle n'est pas reprise : la session suivante recompose ce qui reste dû (§9).
+- Validé (D75) : une session interrompue (appli fermée ou rechargée avant la dernière réponse) n'a ni fin ni note. Ses réponses restent enregistrées.
+- Validé (D78, D79) : une seule session à la fois. Si la dernière session lancée est interrompue, date du jour d'étude courant et a encore des questions sans réponse, l'accueil n'affiche qu'un bouton : « Reprendre la session (n / total) », n étant la première question sans réponse ; on ne peut pas en lancer une autre. La reprise pose les questions restantes dans le même ordre, avec les mêmes choix de QCM ; les réponses déjà données ne sont pas redemandées et la note de fin les compte toutes. Si toutes ses questions ont une réponse (appli fermée avant la note), l'accueil la termine, notée sur toutes ses réponses, puis affiche « Commencer ». Si elle ne peut pas être reconstruite (une question n'existe plus dans les données de référence), elle est abandonnée : elle reste interrompue et l'accueil affiche « Commencer ». Une session d'un jour d'étude précédent reste interrompue : « Commencer » recompose ce qui reste dû (§9).
 - Les sessions faites avant l'enregistrement des sessions n'ont pas de note : elles ne sont pas reconstruites (D75).
 - Un kanji compte comme « complété » à partir du statut `connu`.
 - Statuts calculés depuis l'état FSRS, conditions évaluées **de haut en bas** (la première qui s'applique gagne) :
@@ -262,5 +263,6 @@ Validé :
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
+- Validé (D80) : la liste des questions d'une session interrompue n'est pas sauvegardée ; une session restaurée n'est donc pas reprise.
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).

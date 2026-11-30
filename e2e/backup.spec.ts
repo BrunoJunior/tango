@@ -88,12 +88,13 @@ test('a backup restores the answered card and its review, every date a Date', as
       path: '?',
     }),
   ])
-  // Left on the second question: the session has no end and no score (D75).
+  // Left on the second question: the session has no end and no score (D75), only its questions.
   expect(saved.sessions).toEqual([
     {
       id: saved.reviews[0]?.sessionId,
       type: 'normal',
       startedAt: expect.stringMatching(/^Date /u),
+      questions: expect.arrayContaining([expect.objectContaining({ cardKey: answered })]),
     },
   ])
 
@@ -122,7 +123,11 @@ test('a backup restores the answered card and its review, every date a Date', as
     'Sauvegarde restaurée : 1 carte, 1 révision, 0 note et 1 session.',
   )
   expect(questions).toEqual([])
-  expect(await storedUserData(freshPage)).toEqual(saved)
+  // The questions kept to resume the session are not backed up (D80).
+  expect(await storedUserData(freshPage)).toEqual({
+    ...saved,
+    sessions: saved.sessions.map((session) => ({ ...session, questions: undefined })),
+  })
   await freshContext.close()
 })
 
