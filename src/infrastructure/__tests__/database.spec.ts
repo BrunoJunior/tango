@@ -160,24 +160,25 @@ describe('database', () => {
 
   it('loads the session started last and the cards answered in it', async () => {
     expect(await loadLatestSession()).toBeUndefined()
-    const latest = { id: 'b', type: 'normal', startedAt: new Date(2026, 10, 29, 20, 0) } as const
+    // Added first and with the smaller id: only its start makes it the latest.
+    const latest = { id: 'a', type: 'normal', startedAt: new Date(2026, 10, 29, 20, 0) } as const
     await addSession(latest)
-    await addSession({ id: 'a', type: 'normal', startedAt: new Date(2026, 10, 29, 14, 0) })
+    await addSession({ id: 'b', type: 'normal', startedAt: new Date(2026, 10, 29, 14, 0) })
     await saveReview({
       ...review('kanji:一:meaning', new Date(2026, 10, 29, 20, 1)),
-      sessionId: 'b',
-    })
-    await saveReview({
-      ...review('kanji:二:meaning', new Date(2026, 10, 29, 14, 1)),
       sessionId: 'a',
     })
     await saveReview({
-      ...review('kanji:三:meaning', new Date(2026, 10, 29, 20, 2)),
+      ...review('kanji:二:meaning', new Date(2026, 10, 29, 14, 1)),
       sessionId: 'b',
+    })
+    await saveReview({
+      ...review('kanji:三:meaning', new Date(2026, 10, 29, 20, 2)),
+      sessionId: 'a',
     })
 
     expect(await loadLatestSession()).toEqual(latest)
-    expect((await loadSessionReviews('b')).map((stored) => stored.cardKey)).toEqual([
+    expect((await loadSessionReviews('a')).map((stored) => stored.cardKey)).toEqual([
       'kanji:一:meaning',
       'kanji:三:meaning',
     ])

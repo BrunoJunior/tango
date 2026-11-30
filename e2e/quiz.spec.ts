@@ -454,7 +454,11 @@ test('a session interrupted on a previous study day is not offered', async ({ pa
   await page.reload()
   await expect(resume).toBeVisible()
 
+  // Home left open past 4 a.m.: the session is no longer resumed.
   await page.clock.setSystemTime(new Date(2026, 11, 2, 4, 0))
+  await resume.click()
+  await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()
+
   await page.reload()
   // Commencer shows only once the latest session is read: no resume is offered.
   await expect(page.getByRole('button', { name: 'Commencer' })).toBeVisible()

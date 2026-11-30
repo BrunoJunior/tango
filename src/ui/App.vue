@@ -83,14 +83,16 @@ async function start(): Promise<void> {
   })
 }
 
-async function resume(interrupted: ResumableSession): Promise<void> {
+async function resume(): Promise<void> {
   fileStatus.value = null
   fileError.value = null
   nothingToReview.value = false
   await run('Impossible de reprendre la session.', async () => {
-    const resumed = await resumeSession(interrupted)
-    // Abandoned, as it could not be rebuilt: Commencer takes its place (D79).
-    if (resumed === null) resumable.value = null
+    // Read again: home may have stayed open past 4 a.m., or another tab may have answered (D79).
+    const interrupted = await settleLatestSession(new Date())
+    const resumed = interrupted && (await resumeSession(interrupted))
+    // Gone, or abandoned as it could not be rebuilt: Commencer takes its place (D79).
+    if (!interrupted || !resumed) resumable.value = null
     else showSession(resumed, interrupted.position)
   })
 }
@@ -272,13 +274,7 @@ function goHome(): void {
       <p v-if="nothingToReview" class="message" role="status">
         Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
       </p>
-      <button
-        v-if="resumable"
-        type="button"
-        class="primary"
-        :disabled="busy"
-        @click="resume(resumable)"
-      >
+      <button v-if="resumable" type="button" class="primary" :disabled="busy" @click="resume">
         Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
       </button>
       <button
