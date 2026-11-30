@@ -1,29 +1,20 @@
 <script setup lang="ts">
-import type { Claim, QuizItem, Word } from '../application/session.ts'
+import { questionForm, type Claim, type QuizItem } from '../application/session.ts'
+import { computed } from 'vue'
 import FuriganaText from './FuriganaText.vue'
 
-defineProps<{ item: QuizItem; position: number; total: number; busy: boolean }>()
+const props = defineProps<{ item: QuizItem; position: number; total: number; busy: boolean }>()
 const emit = defineEmits<{ claim: [claim: Claim] }>()
 const typedAnswer = defineModel<string>('typedAnswer', { required: true })
-
-// D64: never furigana, except for a non-jōyō word; a kana word shows its kana.
-function shownForm(word: Word): string {
-  return word.kanaUsual || word.kanjiForm === null ? word.reading : word.kanjiForm
-}
+const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props.item.word) : null))
 </script>
 
 <template>
   <p class="progress">{{ position }} / {{ total }}</p>
   <h2 v-if="item.kind === 'kanji'" class="kanji" lang="ja">{{ item.kanji.character }}</h2>
-  <template v-else>
-    <h2 class="word" lang="ja">
-      <FuriganaText v-if="item.word.nonJoyo && item.word.furigana" :segments="item.word.furigana" />
-      <template v-else>{{ shownForm(item.word) }}</template>
-    </h2>
-    <!-- A homograph is ambiguous without its reading (regles.md §10). -->
-    <p v-if="item.word.homograph && !item.word.kanaUsual" class="reading" lang="ja">
-      {{ item.word.reading }}
-    </p>
+  <template v-else-if="wordForm">
+    <h2 class="word"><FuriganaText :segments="wordForm.segments" /></h2>
+    <p v-if="wordForm.reading" class="reading" lang="ja">{{ wordForm.reading }}</p>
     <p class="category">{{ item.word.category }}</p>
   </template>
   <label class="typed-answer">

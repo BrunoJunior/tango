@@ -174,8 +174,8 @@ Lecture de l'historique (format réel, vérifié) :
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
 - Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
-- Proposé (D62) : révisions dues de kanji et de mots triées ensemble ; à date égale, les kanji avant les mots. La place restante est partagée entre nouveaux kanji et nouveaux mots au prorata de ce que chacun offre (reste du quota, parmi les éléments disponibles) : 15 places pour 20 kanji et 10 mots donnent 10 kanji et 5 mots.
-- Proposé (D63) : le déblocage se calcule sur les cartes lues au lancement de la session.
+- Validé (D62) : révisions dues de kanji et de mots triées ensemble ; à date égale, les kanji avant les mots. La place restante est partagée entre nouveaux kanji et nouveaux mots au prorata de ce que chacun offre (reste du quota, parmi les éléments disponibles) : 15 places pour 20 kanji et 10 mots donnent 10 kanji et 5 mots.
+- Validé (D63) : le déblocage se calcule sur les cartes lues au lancement de la session.
 - Ordre : révisions et nouveautés **mélangées**.
 - Un mot écrit en kanji n'entre en session que si **tous ses kanji ont le statut `connu` ou mieux**. Un kanji vu pour la première fois dans la session ne débloque jamais un mot de cette même session.
 - Les nouveaux mots sont pris dans l'ordre du CSV, parmi les mots débloqués (mots en kana ou mots dont tous les kanji sont connus).

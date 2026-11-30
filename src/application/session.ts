@@ -6,6 +6,7 @@ import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/referenc
 
 export type { QuizKanji, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
+export { questionForm } from '../domain/reference/question-form.ts'
 export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
 
 /** A question of the session, kanji or word, with the notes of its card, shown in the correction. */
