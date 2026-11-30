@@ -250,7 +250,8 @@ Validé :
 
 - La **catégorie grammaticale** du mot (colonne Catégorie du CSV : particule, nom, verbe (godan), compteur…) est affichée sur la carte, dans la question et dans la correction.
 - Les particules sont apprises comme le reste du vocabulaire (aucune exclusion). Les premiers jours, beaucoup de nouveaux mots seront des particules : c'est voulu.
-- Chaque particule a une note de référence : son rôle et 2 ou 3 exemples d'emploi. Ces notes sont un fichier de données du dépôt, rédigé une fois puis relu par l'utilisateur (sprint 3).
+- Une particule est un mot de catégorie exactement « particule » : 40 mots du CSV (D71).
+- Chaque particule a une note de référence : son rôle et 2 ou 3 exemples d'emploi (JP + FR). Ces notes sont un fichier de données du dépôt (`particle-notes.json`), rédigé une fois par Claude puis relu par l'utilisateur. La correction d'une particule l'affiche en entier, sous l'exemple du CSV, avec le titre « Rôle de la particule » (D72).
 
 ## 15. Sauvegarde (V1, validé)
 
