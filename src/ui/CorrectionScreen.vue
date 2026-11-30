@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Claim, SessionKanji } from '../application/session.ts'
+import type { Claim, QuizItem } from '../application/session.ts'
+import FuriganaText from './FuriganaText.vue'
 
 const props = defineProps<{
-  kanji: SessionKanji
+  item: QuizItem
   claim: Claim
   typedAnswer: string
   busy: boolean
@@ -18,25 +19,61 @@ function readings(list: readonly string[]): string {
 </script>
 
 <template>
-  <h2 class="kanji" lang="ja">{{ kanji.character }}</h2>
-  <dl class="correction">
-    <dt>Sens<template v-if="kanji.meaningLanguage === 'en'"> (en anglais)</template></dt>
-    <dd :lang="kanji.meaningLanguage">{{ kanji.meanings.join(', ') }}</dd>
-    <dt>On</dt>
-    <dd lang="ja">{{ readings(kanji.onReadings) }}</dd>
-    <dt>Kun</dt>
-    <dd lang="ja">{{ readings(kanji.kunReadings) }}</dd>
-    <dt>Traits</dt>
-    <dd>{{ kanji.strokeCount }}</dd>
-    <template v-if="typed">
-      <dt>Ta réponse</dt>
-      <dd>{{ typed }}</dd>
-    </template>
-  </dl>
-  <section v-if="kanji.notes.length > 0" class="notes">
+  <template v-if="item.kind === 'kanji'">
+    <h2 class="kanji" lang="ja">{{ item.kanji.character }}</h2>
+    <dl class="correction">
+      <dt>Sens<template v-if="item.kanji.meaningLanguage === 'en'"> (en anglais)</template></dt>
+      <dd :lang="item.kanji.meaningLanguage">{{ item.kanji.meanings.join(', ') }}</dd>
+      <dt>On</dt>
+      <dd lang="ja">{{ readings(item.kanji.onReadings) }}</dd>
+      <dt>Kun</dt>
+      <dd lang="ja">{{ readings(item.kanji.kunReadings) }}</dd>
+      <dt>Traits</dt>
+      <dd>{{ item.kanji.strokeCount }}</dd>
+      <template v-if="typed">
+        <dt>Ta réponse</dt>
+        <dd>{{ typed }}</dd>
+      </template>
+    </dl>
+  </template>
+  <template v-else>
+    <!-- A kana word is shown as asked, its kanji form below (regles.md §5). -->
+    <h2 class="word" lang="ja">
+      <FuriganaText
+        v-if="item.word.furigana && !item.word.kanaUsual"
+        :segments="item.word.furigana"
+      />
+      <template v-else>{{ item.word.reading }}</template>
+    </h2>
+    <dl class="correction">
+      <dt>Catégorie</dt>
+      <dd>{{ item.word.category }}</dd>
+      <dt>Lecture</dt>
+      <dd lang="ja">{{ item.word.reading }}</dd>
+      <dt>Traduction</dt>
+      <dd>{{ item.word.translation }}</dd>
+      <template v-if="item.word.kanaUsual && item.word.furigana">
+        <dt>Forme kanji</dt>
+        <dd><FuriganaText :segments="item.word.furigana" /></dd>
+      </template>
+      <dt>Exemple</dt>
+      <dd>
+        <span lang="ja">{{ item.word.example }}</span><br />{{ item.word.exampleTranslation }}
+      </dd>
+      <template v-if="item.word.remark">
+        <dt>Remarque</dt>
+        <dd>{{ item.word.remark }}</dd>
+      </template>
+      <template v-if="typed">
+        <dt>Ta réponse</dt>
+        <dd>{{ typed }}</dd>
+      </template>
+    </dl>
+  </template>
+  <section v-if="item.notes.length > 0" class="notes">
     <h3>Notes</h3>
     <ul>
-      <li v-for="(note, position) in kanji.notes" :key="position">{{ note }}</li>
+      <li v-for="(note, position) in item.notes" :key="position">{{ note }}</li>
     </ul>
   </section>
   <div v-if="claim === 'know'" class="actions">

@@ -1,40 +1,41 @@
-import { kanjiMeaningCardKey } from '../domain/learning/card-key.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
-import { composeSession, shuffle } from '../domain/learning/session.ts'
+import { composeSession, shuffle, type SessionItem } from '../domain/learning/session.ts'
+import type { Word } from '../domain/reference/word.ts'
 import { loadCards, loadNotes, saveReview } from '../infrastructure/database.ts'
-import { loadKanji, type QuizKanji } from '../infrastructure/reference-data.ts'
+import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
-export type { QuizKanji }
+export type { QuizKanji, Word }
+export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
 
-/** A kanji of the session, with the notes of its card, shown in the correction. */
-export interface SessionKanji extends QuizKanji {
-  readonly notes: readonly string[]
-}
+/** A question of the session, kanji or word, with the notes of its card, shown in the correction. */
+export type QuizItem = SessionItem<QuizKanji, Word> & { readonly notes: readonly string[] }
 
 export interface Session {
   readonly id: string
-  readonly kanji: readonly SessionKanji[]
+  readonly items: readonly QuizItem[]
 }
 
-/** Due reviews and new kanji, shuffled together; empty when nothing is due and the quota is used up. */
+/**
+ * Due reviews and new kanji and words, shuffled together; empty when nothing is due and the
+ * quotas are used up. The cards are read once here: the statuses that unlock words are those at
+ * session start (D63).
+ */
 export async function startSession(now: Date): Promise<Session> {
-  const [kanji, cards] = await Promise.all([loadKanji(), loadCards()])
-  const selected = shuffle(composeSession(kanji, cards, now), Math.random)
-  const notes = await loadNotes(selected.map((entry) => kanjiMeaningCardKey(entry.character)))
-  const kanjiNotes = (entry: QuizKanji) =>
-    notes
-      .filter((note) => note.cardKey === kanjiMeaningCardKey(entry.character))
-      .map((note) => note.text)
+  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
+  const selected = shuffle(composeSession(kanji, words, cards, now), Math.random)
+  const notes = await loadNotes(selected.map((item) => item.cardKey))
+  const cardNotes = (cardKey: string) =>
+    notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   return {
     id: crypto.randomUUID(),
-    kanji: selected.map((entry) => ({ ...entry, notes: kanjiNotes(entry) })),
+    items: selected.map((item) => ({ ...item, notes: cardNotes(item.cardKey) })),
   }
 }
 
 export interface AnsweredQuestion {
   readonly sessionId: string
-  readonly character: string
+  readonly cardKey: string
   readonly assessment: SelfAssessment
   readonly typedAnswer: string
 }
@@ -43,7 +44,7 @@ export interface AnsweredQuestion {
 export async function answerQuestion(question: AnsweredQuestion, now: Date): Promise<void> {
   await saveReview(
     createReview({
-      cardKey: kanjiMeaningCardKey(question.character),
+      cardKey: question.cardKey,
       sessionId: question.sessionId,
       path: answerPath(question.assessment),
       typedAnswer: question.typedAnswer,
