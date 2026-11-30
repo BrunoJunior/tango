@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { backupFileName, parseBackup, serializeBackup, type UserData } from '../backup.ts'
 import { reviewCard } from '../card.ts'
+import { DEFAULT_SETTINGS } from '../settings.ts'
 
 const firstAnswer = new Date(2026, 10, 28, 19, 0)
-const card = reviewCard(undefined, {
-  cardKey: 'kanji:言:meaning',
-  answeredAt: firstAnswer,
-  rating: 'Good',
-})
+const card = reviewCard(
+  undefined,
+  {
+    cardKey: 'kanji:言:meaning',
+    answeredAt: firstAnswer,
+    rating: 'Good',
+  },
+  90,
+)
 
 const USER_DATA: UserData = {
   cards: [card],
@@ -40,6 +45,7 @@ const USER_DATA: UserData = {
     // Interrupted: no end, no score (D75).
     { id: 'session-2', type: 'normal', startedAt: new Date(2026, 10, 29, 8, 15) },
   ],
+  settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85 },
 }
 
 const exportedAt = new Date(2026, 10, 30, 21, 45)
@@ -52,6 +58,7 @@ function backupFile(
     readonly review?: Record<string, unknown>
     readonly note?: Record<string, unknown>
     readonly session?: Record<string, unknown>
+    readonly settings?: Record<string, unknown>
   } = {},
 ): Record<string, unknown> {
   const file = JSON.parse(serializeBackup(USER_DATA, exportedAt)) as {
@@ -59,6 +66,7 @@ function backupFile(
     reviews: Record<string, unknown>[]
     notes: Record<string, unknown>[]
     sessions: Record<string, unknown>[]
+    settings: Record<string, unknown>
   }
   const [firstCard, ...otherCards] = file.cards
   const [firstReview, ...otherReviews] = file.reviews
@@ -70,6 +78,7 @@ function backupFile(
     reviews: [{ ...firstReview, ...overrides.review }, ...otherReviews],
     notes: [{ ...firstNote, ...overrides.note }, ...otherNotes],
     sessions: [{ ...firstSession, ...overrides.session }, ...otherSessions],
+    settings: { ...file.settings, ...overrides.settings },
     ...overrides.root,
   }
 }
@@ -77,7 +86,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 3,
+      version: 4,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -99,6 +108,7 @@ describe('serializeBackup', () => {
         },
         { ...USER_DATA.sessions[1], startedAt: '2026-11-29T07:15:00.000Z' },
       ],
+      settings: USER_DATA.settings,
     })
   })
 
@@ -138,11 +148,15 @@ describe('parseBackup', () => {
 
   it('reads a version 1 file, whose cards have no last rating, as the database upgrade does', () => {
     // 学 has no review, like a legacy import (D52): its one-day interval means Again (D58).
-    const failedCard = reviewCard(undefined, {
-      cardKey: 'kanji:学:meaning',
-      answeredAt: firstAnswer,
-      rating: 'Again',
-    })
+    const failedCard = reviewCard(
+      undefined,
+      {
+        cardKey: 'kanji:学:meaning',
+        answeredAt: firstAnswer,
+        rating: 'Again',
+      },
+      90,
+    )
     const versionOne = (entry: Record<string, unknown>) => {
       const stored = { ...entry }
       delete stored.lastRating
@@ -150,41 +164,68 @@ describe('parseBackup', () => {
     }
     const file = JSON.parse(
       serializeBackup({ ...USER_DATA, cards: [card, failedCard] }, exportedAt),
-    ) as { cards: Record<string, unknown>[]; sessions?: unknown }
+    ) as { cards: Record<string, unknown>[]; sessions?: unknown; settings?: unknown }
     delete file.sessions
+    delete file.settings
 
     const userData = parseBackup({ ...file, version: 1, cards: file.cards.map(versionOne) })
 
-    expect(userData).toEqual({ ...USER_DATA, cards: [card, failedCard], sessions: [] })
+    expect(userData).toEqual({
+      ...USER_DATA,
+      cards: [card, failedCard],
+      sessions: [],
+      settings: DEFAULT_SETTINGS,
+    })
   })
 
   it('reads a version 2 file, which has no sessions, as having none', () => {
     const file = backupFile({ root: { version: 2 } })
     delete file.sessions
+    delete file.settings
 
-    expect(parseBackup(file)).toEqual({ ...USER_DATA, sessions: [] })
+    expect(parseBackup(file)).toEqual({ ...USER_DATA, sessions: [], settings: DEFAULT_SETTINGS })
+  })
+
+  it('reads a version 3 file, which has no settings, with the default settings', () => {
+    const file = backupFile({ root: { version: 3 } })
+    delete file.settings
+
+    expect(parseBackup(file)).toEqual({ ...USER_DATA, settings: DEFAULT_SETTINGS })
   })
 
   it.each([1, 2])('rejects sessions in a version %i file', (version) => {
-    expect(() => parseBackup(backupFile({ root: { version } }))).toThrow(
-      new Error('clé inattendue « sessions »'),
-    )
+    const file = backupFile({ root: { version } })
+    delete file.settings
+
+    expect(() => parseBackup(file)).toThrow(new Error('clé inattendue « sessions »'))
+  })
+
+  it.each([1, 2, 3])('rejects settings in a version %i file', (version) => {
+    const file = backupFile({ root: { version } })
+    delete file.sessions
+
+    expect(() => parseBackup(file)).toThrow(new Error('clé inattendue « settings »'))
   })
 
   it('takes the last rating of a version 1 card from its latest review, not from its interval', () => {
     // The interval alone cannot tell Hard (D58): only the review can give it back.
-    const hardCard = reviewCard(undefined, {
-      cardKey: 'kanji:言:meaning',
-      answeredAt: firstAnswer,
-      rating: 'Hard',
-    })
+    const hardCard = reviewCard(
+      undefined,
+      {
+        cardKey: 'kanji:言:meaning',
+        answeredAt: firstAnswer,
+        rating: 'Hard',
+      },
+      90,
+    )
     const file = backupFile({
       root: { version: 1 },
       card: JSON.parse(JSON.stringify(hardCard)) as Record<string, unknown>,
       review: { rating: 'Hard', path: 'Q+' },
-    }) as { cards: Record<string, unknown>[]; sessions?: unknown }
+    }) as { cards: Record<string, unknown>[]; sessions?: unknown; settings?: unknown }
     delete file.cards[0]?.lastRating
     delete file.sessions
+    delete file.settings
 
     expect(parseBackup(file).cards).toEqual([hardCard])
   })
@@ -192,6 +233,7 @@ describe('parseBackup', () => {
   it('rejects a last rating in a version 1 card', () => {
     const file = backupFile({ root: { version: 1 } })
     delete file.sessions
+    delete file.settings
 
     expect(() => parseBackup(file)).toThrow(new Error('carte n° 1 : clé inattendue « lastRating »'))
   })
@@ -205,18 +247,25 @@ describe('parseBackup', () => {
   it('accepts empty tables', () => {
     const empty = { cards: [], reviews: [], notes: [], sessions: [] }
 
-    expect(parseBackup(backupFile({ root: empty }))).toEqual(empty)
+    expect(parseBackup(backupFile({ root: empty }))).toEqual({
+      ...empty,
+      settings: USER_DATA.settings,
+    })
   })
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 4 }, 'version 1, 2 ou 3 attendue, trouvée « 4 »'],
-    [{ ...backupFile(), version: undefined }, 'version 1, 2 ou 3 attendue, trouvée « undefined »'],
+    [{ ...backupFile(), version: 5 }, 'version 1, 2, 3 ou 4 attendue, trouvée « 5 »'],
+    [
+      { ...backupFile(), version: undefined },
+      'version 1, 2, 3 ou 4 attendue, trouvée « undefined »',
+    ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
       '« exportedAt » : date ISO attendue, trouvée « yesterday »',
     ],
-    [{ ...backupFile(), settings: {} }, 'clé inattendue « settings »'],
+    [{ ...backupFile(), theme: 'dark' }, 'clé inattendue « theme »'],
+    [{ ...backupFile(), settings: undefined }, '« settings » : objet attendu'],
     [{ ...backupFile(), reviews: {} }, '« reviews » : tableau attendu'],
     [{ ...backupFile(), sessions: undefined }, '« sessions » : tableau attendu'],
   ])('rejects a malformed file root', (file, message) => {
@@ -320,5 +369,19 @@ describe('parseBackup', () => {
     [{ text: ' ' }, '« text » : texte attendu'],
   ])('rejects a note with %o', (note, message) => {
     expect(() => parseBackup(backupFile({ note }))).toThrow(new Error(`note n° 1 : ${message}`))
+  })
+
+  it.each([
+    [{ dailyNewKanji: 101 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
+    [{ targetRetention: 0.9 }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
+    [
+      { maxSessionQuestions: undefined },
+      'Taille maximale de session : nombre entier de 10 à 200 attendu',
+    ],
+    [{ theme: 'dark' }, 'clé inattendue « theme »'],
+  ])('rejects settings with %o', (settings, message) => {
+    expect(() => parseBackup(backupFile({ settings }))).toThrow(
+      new Error(`« settings » : ${message}`),
+    )
   })
 })

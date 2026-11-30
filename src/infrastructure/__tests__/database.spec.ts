@@ -4,6 +4,7 @@ import { Dexie } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { reviewCard, type Card } from '../../domain/learning/card.ts'
 import type { Rating, Review } from '../../domain/learning/review.ts'
+import { DEFAULT_SETTINGS } from '../../domain/learning/settings.ts'
 import { studyDay } from '../../domain/learning/study-day.ts'
 import {
   addSession,
@@ -14,9 +15,11 @@ import {
   loadCards,
   loadLatestSession,
   loadNotes,
+  loadSettings,
   loadUserData,
   replaceUserData,
   saveReview,
+  saveSettings,
 } from '../database.ts'
 
 function review(cardKey: string, answeredAt: Date): Review {
@@ -192,6 +195,28 @@ describe('database', () => {
     )
   })
 
+  it('loads the default settings until some are saved, then the saved ones', async () => {
+    expect(await loadSettings()).toEqual(DEFAULT_SETTINGS)
+
+    const settings = { ...DEFAULT_SETTINGS, dailyNewWords: 0, maxSessionQuestions: 30 }
+    await saveSettings(settings)
+
+    expect(await loadSettings()).toEqual(settings)
+  })
+
+  it('schedules an answer with the saved target retention', async () => {
+    const answeredAt = new Date(2026, 10, 29, 14, 30)
+    await saveSettings({ ...DEFAULT_SETTINGS, targetRetention: 80 })
+    await saveReview(review('kanji:一:meaning', answeredAt))
+    const first = await storedCard('kanji:一:meaning')
+
+    await saveReview(review('kanji:一:meaning', first.due))
+
+    const expected = reviewCard(first, review('kanji:一:meaning', first.due), 80)
+    expect(await storedCard('kanji:一:meaning')).toEqual(expected)
+    expect(expected).not.toEqual(reviewCard(first, review('kanji:一:meaning', first.due), 90))
+  })
+
   it('leaves the card untouched when the review cannot be saved', async () => {
     // A function cannot be stored in IndexedDB: adding the review fails after the card was put.
     const unstorable = { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)) }
@@ -206,11 +231,15 @@ describe('database', () => {
 
 describe('user data replacement', () => {
   const answeredAt = new Date(2026, 10, 28, 19, 0)
-  const importedCard = reviewCard(undefined, {
-    cardKey: 'kanji:持:meaning',
-    answeredAt,
-    rating: 'Again',
-  })
+  const importedCard = reviewCard(
+    undefined,
+    {
+      cardKey: 'kanji:持:meaning',
+      answeredAt,
+      rating: 'Again',
+    },
+    90,
+  )
 
   beforeEach(async () => {
     await Promise.all(db.tables.map((table) => table.clear()))
@@ -256,6 +285,26 @@ describe('user data replacement', () => {
     ])
   })
 
+  it('replaces the settings when given, and keeps them otherwise', async () => {
+    const saved = { ...DEFAULT_SETTINGS, dailyNewKanji: 5 }
+    const restored = { ...DEFAULT_SETTINGS, targetRetention: 85 }
+    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    await saveSettings(saved)
+
+    // The legacy import has no settings: they stay as they are (D91).
+    await replaceUserData(noData)
+    expect(await loadSettings()).toEqual(saved)
+
+    await replaceUserData({ ...noData, settings: restored })
+    expect(await loadSettings()).toEqual(restored)
+  })
+
+  it('does not count saved settings alone as user data', async () => {
+    await saveSettings(DEFAULT_SETTINGS)
+
+    expect(await hasUserData()).toBe(false)
+  })
+
   it('loads every user table in insertion order, without the stored ids and study days', async () => {
     const answers = [
       { ...review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)), typedAnswer: 'one' },
@@ -288,6 +337,7 @@ describe('user data replacement', () => {
         { cardKey: 'kanji:一:meaning', text: 'second' },
       ],
       sessions: [earlier, later],
+      settings: DEFAULT_SETTINGS,
     })
     expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
   })
@@ -350,6 +400,51 @@ describe('user data replacement', () => {
   })
 })
 
+describe('database upgrade to version 7', () => {
+  it('keeps every card, review, note and session, and reads the default settings', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const sprint4 = new Dexie('tango')
+    sprint4.version(1).stores({ reviews: '++id, studyDay' })
+    sprint4.version(2).stores({ cards: 'cardKey, due' })
+    sprint4.version(3).stores({ notes: '++id, cardKey' })
+    sprint4.version(4).stores({})
+    sprint4.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
+    sprint4.version(6).stores({ sessions: 'id, startedAt' })
+    const card = reviewCard(
+      undefined,
+      { cardKey: 'kanji:一:meaning', answeredAt: new Date(2026, 10, 29, 14, 1), rating: 'Good' },
+      90,
+    )
+    const stored = review('kanji:一:meaning', card.lastReview)
+    const questions = [
+      {
+        cardKey: 'kanji:一:meaning',
+        multipleChoice: { choices: ['a', 'b', 'c', 'd'], answer: 'a' },
+      },
+    ]
+    await sprint4.table('cards').add(card)
+    await sprint4.table('reviews').add({ ...stored, studyDay: studyDay(stored.answeredAt) })
+    await sprint4.table('notes').add({ cardKey: 'kanji:一:meaning', text: 'confondu avec 二' })
+    await sprint4
+      .table('sessions')
+      .add({ id: 'session-1', type: 'normal', startedAt: card.lastReview, questions })
+    const before = await Promise.all(
+      ['cards', 'reviews', 'notes', 'sessions'].map((name) => sprint4.table(name).toArray()),
+    )
+    sprint4.close()
+
+    await db.open()
+
+    expect(
+      await Promise.all(
+        [db.cards, db.reviews, db.notes, db.sessions].map((table) => table.toArray()),
+      ),
+    ).toEqual(before)
+    expect(await loadSettings()).toEqual(DEFAULT_SETTINGS)
+  })
+})
+
 describe('database upgrade to version 6', () => {
   it('keeps every card, review, note and session, and finds the latest session', async () => {
     db.close()
@@ -360,11 +455,15 @@ describe('database upgrade to version 6', () => {
     sprint3.version(3).stores({ notes: '++id, cardKey' })
     sprint3.version(4).stores({})
     sprint3.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
-    const card = reviewCard(undefined, {
-      cardKey: 'kanji:一:meaning',
-      answeredAt: new Date(2026, 10, 29, 14, 1),
-      rating: 'Good',
-    })
+    const card = reviewCard(
+      undefined,
+      {
+        cardKey: 'kanji:一:meaning',
+        answeredAt: new Date(2026, 10, 29, 14, 1),
+        rating: 'Good',
+      },
+      90,
+    )
     const stored = review('kanji:一:meaning', card.lastReview)
     const finished = {
       id: 'session-1',
@@ -408,11 +507,15 @@ describe('database upgrade to version 5', () => {
     sprint3.version(2).stores({ cards: 'cardKey, due' })
     sprint3.version(3).stores({ notes: '++id, cardKey' })
     sprint3.version(4).stores({})
-    const card = reviewCard(undefined, {
-      cardKey: 'kanji:一:meaning',
-      answeredAt: new Date(2026, 10, 29, 14, 0),
-      rating: 'Hard',
-    })
+    const card = reviewCard(
+      undefined,
+      {
+        cardKey: 'kanji:一:meaning',
+        answeredAt: new Date(2026, 10, 29, 14, 0),
+        rating: 'Hard',
+      },
+      90,
+    )
     const stored = { ...review('kanji:一:meaning', card.lastReview), path: 'Q+', rating: 'Hard' }
     await sprint3.table('cards').add(card)
     await sprint3.table('reviews').add({ ...stored, studyDay: studyDay(stored.answeredAt) })
@@ -437,11 +540,15 @@ describe('database upgrade to version 4', () => {
   function storedBeforeVersion4(cardKey: string, ratings: readonly Rating[]) {
     const card = ratings.reduce<Card | undefined>(
       (previous, rating) =>
-        reviewCard(previous, {
-          cardKey,
-          answeredAt: previous?.due ?? new Date(2026, 10, 25, 9, 0),
-          rating,
-        }),
+        reviewCard(
+          previous,
+          {
+            cardKey,
+            answeredAt: previous?.due ?? new Date(2026, 10, 25, 9, 0),
+            rating,
+          },
+          90,
+        ),
       undefined,
     ) as Card
     const withoutLastRating: Record<string, unknown> = { ...card }

@@ -34,17 +34,21 @@ function legacyFile(overrides: Record<string, unknown> = {}): Record<string, unk
   }
 }
 
-function replayed(cardKey: string, answers: readonly [LegacyQuiz, Rating][]): Card {
+function replayed(
+  cardKey: string,
+  answers: readonly [LegacyQuiz, Rating][],
+  targetRetention = 90,
+): Card {
   return answers.reduce<Card | undefined>(
     (card, [quiz, rating]) =>
-      reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating }),
+      reviewCard(card, { cardKey, answeredAt: legacyQuizDate(quiz), rating }, targetRetention),
     undefined,
   ) as Card
 }
 
 describe('parseLegacyProgress', () => {
   it('replays each kanji history into its meaning card, as the app would have', () => {
-    const { kanjiCards } = parseLegacyProgress(legacyFile(), REFERENCE)
+    const { kanjiCards } = parseLegacyProgress(legacyFile(), REFERENCE, 90)
 
     expect(kanjiCards).toEqual([
       replayed('kanji:言:meaning', [
@@ -58,8 +62,19 @@ describe('parseLegacyProgress', () => {
     ])
   })
 
+  it('replays the histories with the given target retention', () => {
+    const answers: [LegacyQuiz, Rating][] = [
+      ['1', 'Good'],
+      ['5', 'Good'],
+    ]
+    const { kanjiCards } = parseLegacyProgress(legacyFile(), REFERENCE, 80)
+
+    expect(kanjiCards[0]).toEqual(replayed('kanji:言:meaning', answers, 80))
+    expect(kanjiCards[0]).not.toEqual(replayed('kanji:言:meaning', answers, 90))
+  })
+
   it('replays each word history into its jp_fr card', () => {
-    const { wordCards } = parseLegacyProgress(legacyFile(), REFERENCE)
+    const { wordCards } = parseLegacyProgress(legacyFile(), REFERENCE, 90)
 
     expect(wordCards).toEqual([
       replayed('word:1:jp_fr', [['2', 'Good']]),
@@ -70,13 +85,13 @@ describe('parseLegacyProgress', () => {
   it('accepts a word displayed by its reading', () => {
     const file = legacyFile({ vocab: { '25': { m: 'いう', jp_fr: ['vu', 1, 2, '1:?'] } } })
 
-    expect(parseLegacyProgress(file, REFERENCE).wordCards.map((card) => card.cardKey)).toEqual([
+    expect(parseLegacyProgress(file, REFERENCE, 90).wordCards.map((card) => card.cardKey)).toEqual([
       'word:25:jp_fr',
     ])
   })
 
   it('turns the file notes and the histories with free text into card notes', () => {
-    const { notes } = parseLegacyProgress(legacyFile(), REFERENCE)
+    const { notes } = parseLegacyProgress(legacyFile(), REFERENCE, 90)
 
     expect(notes).toEqual([
       { cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' },
@@ -174,6 +189,6 @@ describe('parseLegacyProgress', () => {
       'note « kanji:言 » : texte attendu',
     ],
   ])('rejects %s', (_case, file, message) => {
-    expect(() => parseLegacyProgress(file, REFERENCE)).toThrow(message)
+    expect(() => parseLegacyProgress(file, REFERENCE, 90)).toThrow(message)
   })
 })

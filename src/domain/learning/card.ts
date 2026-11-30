@@ -35,8 +35,13 @@ export interface Card {
 export type CardWithoutLastRating = Omit<Card, 'lastRating'>
 
 // No short-term steps: a failed card comes back on a later day, never in the same session (D27).
-// Fuzz is off by default, which keeps scheduling deterministic.
-const scheduler = fsrs(generatorParameters({ enable_short_term: false, request_retention: 0.9 }))
+// Fuzz is off by default, which keeps scheduling deterministic. The target retention is a setting
+// (D89): read at each answer, it only changes the cards scheduled from then on.
+function scheduler(targetRetention: number) {
+  return fsrs(
+    generatorParameters({ enable_short_term: false, request_retention: targetRetention / 100 }),
+  )
+}
 
 const FSRS_GRADES: Readonly<Record<Rating, Grade>> = {
   Again: FsrsRating.Again,
@@ -61,16 +66,22 @@ const FSRS_STATES: Readonly<Record<CardState, State>> = {
 /**
  * Reschedules the card after the review; the card is created on its first answer. An answer dated
  * before the last review (clock moved back, backup from a device whose clock was ahead) is
- * scheduled from the last review: ts-fsrs rejects a negative elapsed time (D57).
+ * scheduled from the last review: ts-fsrs rejects a negative elapsed time (D57). The target
+ * retention is in percent (D89).
  */
 export function reviewCard(
   card: Card | undefined,
   review: Pick<Review, 'cardKey' | 'answeredAt' | 'rating'>,
+  targetRetention: number,
 ): Card {
   const previous = card ? toFsrsCard(card) : createEmptyCard(review.answeredAt)
   const reviewedAt =
     card && review.answeredAt < card.lastReview ? card.lastReview : review.answeredAt
-  const next = scheduler.next(previous, reviewedAt, FSRS_GRADES[review.rating]).card
+  const next = scheduler(targetRetention).next(
+    previous,
+    reviewedAt,
+    FSRS_GRADES[review.rating],
+  ).card
   return { ...fromFsrsCard(review.cardKey, next, reviewedAt), lastRating: review.rating }
 }
 

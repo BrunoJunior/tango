@@ -5,12 +5,10 @@ import { kanjiMeaningCardKey, wordJpFrCardKey } from './card-key.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
 import type { SessionQuestion } from './session-record.ts'
 import { studyDay } from './study-day.ts'
+import type { Settings } from './settings.ts'
 import { isWordAvailable } from './unlock.ts'
 
-// Fixed until the settings screen (D46).
-export const DAILY_NEW_KANJI_QUOTA = 20
-export const DAILY_NEW_WORD_QUOTA = 10
-export const MAX_SESSION_QUESTIONS = 50
+type SessionSettings = Pick<Settings, 'dailyNewKanji' | 'dailyNewWords' | 'maxSessionQuestions'>
 
 type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
 type UnlockableWord = Pick<Word, 'rank' | 'prerequisiteKanji'>
@@ -34,16 +32,18 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * Items of a new session, in priority order: the due kanji and word cards together, most overdue
  * first, then the new kanji (introduction order) and the new words (CSV order, unlocked by the
  * given cards: the statuses at session start), each within what is left of its daily quota.
- * Capped at MAX_SESSION_QUESTIONS: the due cards fill it first, the new items share what is left
- * (D62). Cards of other kinds (fr_jp, unknown items) are ignored.
+ * Capped at the maximum session size: the due cards fill it first, the new items share what is
+ * left (D62). Quotas and cap come from the settings (D88). Cards of other kinds (fr_jp, unknown
+ * items) are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
+  settings: SessionSettings,
   now: Date,
 ): readonly SessionItem<K, W>[] {
-  return capped(onOffer(kanji, words, cards, now))
+  return capped(onOffer(kanji, words, cards, settings, now), settings.maxSessionQuestions)
 }
 
 export interface SessionSize {
@@ -58,11 +58,12 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
+  settings: SessionSettings,
   now: Date,
 ): SessionSize {
-  const offered = onOffer(kanji, words, cards, now)
+  const offered = onOffer(kanji, words, cards, settings, now)
   return {
-    questions: capped(offered).length,
+    questions: capped(offered, settings.maxSessionQuestions).length,
     available: offered.due.length + offered.newKanji.length + offered.newWords.length,
   }
 }
@@ -79,6 +80,7 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
+  { dailyNewKanji, dailyNewWords }: SessionSettings,
   now: Date,
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = [...kanji]
@@ -90,17 +92,17 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
     due: dueItems<SessionItem<K, W>>([...kanjiItems, ...wordItems], cards, now),
     newKanji: kanjiItems
       .filter((item) => !cardsByKey.has(item.cardKey))
-      .slice(0, remainingQuota(DAILY_NEW_KANJI_QUOTA, kanjiItems, cardsByKey, now)),
+      .slice(0, remainingQuota(dailyNewKanji, kanjiItems, cardsByKey, now)),
     newWords: wordItems
       .filter((item) => !cardsByKey.has(item.cardKey) && isWordAvailable(item.word, cardsByKey))
-      .slice(0, remainingQuota(DAILY_NEW_WORD_QUOTA, wordItems, cardsByKey, now)),
+      .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
   }
 }
 
-/** The due items first, at most MAX_SESSION_QUESTIONS, then the new items in the room left. */
-function capped<T>({ due, newKanji, newWords }: OnOffer<T>): T[] {
-  const kept = due.slice(0, MAX_SESSION_QUESTIONS)
-  return [...kept, ...shareRoom(MAX_SESSION_QUESTIONS - kept.length, newKanji, newWords)]
+/** The due items first, at most `max`, then the new items in the room left. */
+function capped<T>({ due, newKanji, newWords }: OnOffer<T>, max: number): T[] {
+  const kept = due.slice(0, max)
+  return [...kept, ...shareRoom(max - kept.length, newKanji, newWords)]
 }
 
 /**
@@ -159,6 +161,7 @@ function remainingQuota(
     const card = cardsByKey.get(item.cardKey)
     return card !== undefined && isFirstAnsweredToday(card, now)
   }).length
+  // A quota lowered below the new items already answered today leaves none, never fewer (D90).
   return Math.max(0, quota - answeredToday)
 }
 

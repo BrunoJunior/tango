@@ -2,8 +2,9 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '../../domain/learning/session-record.ts'
-import { addSession, db, saveReview } from '../../infrastructure/database.ts'
-import { resumeSession, settleLatestSession } from '../session.ts'
+import { DEFAULT_SETTINGS } from '../../domain/learning/settings.ts'
+import { addSession, db, saveReview, saveSettings } from '../../infrastructure/database.ts'
+import { nextSessionSize, resumeSession, settleLatestSession, startSession } from '../session.ts'
 
 const { ICHI } = vi.hoisted(() => ({
   ICHI: {
@@ -40,6 +41,21 @@ const interrupted: SessionRecord = {
 function answer(cardKey: string, answeredAt: Date) {
   return saveReview({ cardKey, sessionId: 'session-1', answeredAt, path: 'L+', rating: 'Good' })
 }
+
+describe('startSession and nextSessionSize', () => {
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('compose from the saved settings, so that the home count matches the session (D87)', async () => {
+    expect(await nextSessionSize(NOW)).toEqual({ questions: 1, available: 1 })
+
+    await saveSettings({ ...DEFAULT_SETTINGS, dailyNewKanji: 0 })
+
+    expect(await nextSessionSize(NOW)).toEqual({ questions: 0, available: 0 })
+    expect((await startSession(NOW)).items).toEqual([])
+  })
+})
 
 describe('settleLatestSession', () => {
   beforeEach(async () => {

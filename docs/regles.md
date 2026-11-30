@@ -174,10 +174,10 @@ Lecture de l'historique (format réel, vérifié) :
 - Une nouveauté consomme le quota à sa **première réponse enregistrée**, sur le jour courant (voir section 4). Une nouveauté affichée mais pas répondue ne compte pas.
 - Les cartes `fr_jp` ne comptent pas dans le quota : c'est une nouvelle facette d'un mot déjà connu.
 - La session « plus ratés » ne contient aucune nouveauté.
-- Nouveautés limitées **par jour** : 20 kanji + 10 mots. Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
+- Nouveautés limitées **par jour** : 20 kanji + 10 mots par défaut, réglables (§16). Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
-- Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
+- Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (§16, D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
 - Validé (D62) : révisions dues de kanji et de mots triées ensemble ; à date égale, les kanji avant les mots. La place restante est partagée entre nouveaux kanji et nouveaux mots au prorata de ce que chacun offre (reste du quota, parmi les éléments disponibles) : 15 places pour 20 kanji et 10 mots donnent 10 kanji et 5 mots.
 - Validé (D63) : le déblocage se calcule sur les cartes lues au lancement de la session.
 - Validé (D87) : le bouton de l'accueil donne la taille de la session qui démarrerait maintenant : « Réviser (N) ». Si la limite de 50 questions coupe : « Réviser (50 / 112) », 112 étant toutes les révisions dues plus les nouveautés encore permises aujourd'hui (reste de chaque quota, parmi les éléments disponibles). Le total s'affiche dès que la limite coupe, même si elle ne coupe que des nouveautés (40 dues et 30 nouveautés : « Réviser (50 / 70) »). Rien à réviser : « Rien à réviser… Reviens demain ! » s'affiche dès l'accueil ; le bouton reste visible, sans nombre, mais désactivé. Le nombre est recalculé à chaque retour à l'accueil et à chaque retour de l'appli au premier plan.
@@ -263,10 +263,28 @@ Validé :
 ## 15. Sauvegarde (V1, validé)
 
 - L'écran Sauvegarde (icône disquette de l'en-tête, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision. Pendant une de ces opérations, on ne quitte pas l'écran (icônes et titre de l'en-tête, retour arrière) : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
-- « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions), jamais les données de référence (D20). Format : `technique.md` §3.
+- « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions, paramètres), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
 - Validé (D80) : la liste des questions d'une session interrompue n'est pas sauvegardée ; une session restaurée n'est donc pas reprise.
+- Validé (D91) : la restauration remplace aussi les paramètres. Une sauvegarde exportée avant les paramètres (format version 1 à 3) les remet aux valeurs par défaut. L'import de l'ancien suivi ne les touche pas. Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).
+
+## 16. Paramètres (V1, validé)
+
+- L'écran Paramètres (icône roue dentée de l'en-tête, D84) règle quatre valeurs. Défauts inchangés depuis la V1 (D46). Bornes comprises, nombres entiers seulement (D88) :
+
+| Réglage | Défaut | Bornes |
+| --- | --- | --- |
+| Nouveaux kanji par jour | 20 | 0 à 100 (0 : pas de nouveau kanji) |
+| Nouveaux mots par jour | 10 | 0 à 100 (0 : pas de nouveau mot) |
+| Taille maximale de session | 50 | 10 à 200 |
+| Rétention cible (%) | 90 | 70 à 97 |
+
+- Un bouton « Enregistrer » enregistre les quatre valeurs ensemble : « Paramètres enregistrés. » Une valeur hors bornes, vide ou décimale est refusée avec un message qui la nomme (« Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n'a été enregistré. ») ; rien n'est enregistré. Quitter l'écran sans enregistrer abandonne les changements (D92).
+- Les quotas et la taille s'appliquent dès la session suivante, et au nombre du bouton de l'accueil, toujours égal à la taille de la session qui démarrerait (D87).
+- En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
+- La rétention cible est la part des cartes que FSRS vise à faire retrouver à leur date de révision : plus basse, des intervalles plus longs ; plus haute, plus courts. Un changement ne vaut que pour les réponses suivantes : les dates de révision déjà calculées ne bougent pas (D89).
+- Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres se restaure avec les valeurs par défaut ; l'import de l'ancien suivi ne les change pas (D91).

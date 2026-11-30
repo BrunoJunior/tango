@@ -368,6 +368,12 @@ input {
   border-style: dashed;
 }
 
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
 .notes h3,
 .particle-note h3 {
   margin: 0;
