@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { kanjiChoices, wordChoices } from '../../src/domain/learning/multiple-choice.ts'
+import { kanjiChoices, wordChoices } from '../../src/domain/session/multiple-choice.ts'
 import { buildWords } from '../../src/domain/reference/word.ts'
 import {
   addFrenchMeanings,

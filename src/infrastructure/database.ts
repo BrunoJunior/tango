@@ -1,16 +1,16 @@
 import { Dexie, type EntityTable, type Table } from 'dexie'
-import type { RestoredData, UserData } from '../domain/learning/backup.ts'
+import type { RestoredData, UserData } from '../domain/backup/backup.ts'
 import {
   restoreLastRating,
   reviewCard,
   type Card,
   type CardWithoutLastRating,
-} from '../domain/learning/card.ts'
-import type { CardNote } from '../domain/learning/card-note.ts'
-import type { Review } from '../domain/learning/review.ts'
-import { sessionScore, type SessionRecord } from '../domain/learning/session-record.ts'
-import { DEFAULT_SETTINGS, type Settings } from '../domain/learning/settings.ts'
-import { studyDay } from '../domain/learning/study-day.ts'
+} from '../domain/card/card.ts'
+import type { CardNote } from '../domain/card/card-note.ts'
+import type { Review } from '../domain/card/review.ts'
+import { sessionScore, type SessionRecord } from '../domain/session/session-record.ts'
+import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings.ts'
+import { studyDay } from '../domain/card/study-day.ts'
 
 // The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed but
 // not read yet: kept so that a later read by day needs no schema upgrade (D49).

@@ -22,7 +22,7 @@ Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 é
 
 Sprints 1 à 4 terminés.
 
-Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind CSS → #53 écran Stats et complétion JLPT → #54 plus ratés et leur session → #64 graphiques par jour → #59 vérification automatique de la saisie → #56 question `fr_jp` → #57 cartes `fr_jp` et leur quota.
+Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind CSS → #53 écran Stats et complétion JLPT → #70 regroupement de `ui` et du domaine par fonctionnalité → #54 plus ratés et leur session → #64 graphiques par jour → #59 vérification automatique de la saisie → #56 question `fr_jp` → #57 cartes `fr_jp` et leur quota.
 
 Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité → #67 mode sombre → #55 tuiles de l'accueil.
 

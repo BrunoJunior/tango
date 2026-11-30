@@ -2,10 +2,10 @@
 import 'fake-indexeddb/auto'
 import { Dexie } from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { reviewCard, type Card } from '../../domain/learning/card.ts'
-import type { Rating, Review } from '../../domain/learning/review.ts'
-import { DEFAULT_SETTINGS } from '../../domain/learning/settings.ts'
-import { studyDay } from '../../domain/learning/study-day.ts'
+import { reviewCard, type Card } from '../../domain/card/card.ts'
+import type { Rating, Review } from '../../domain/card/review.ts'
+import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
+import { studyDay } from '../../domain/card/study-day.ts'
 import {
   addSession,
   db,

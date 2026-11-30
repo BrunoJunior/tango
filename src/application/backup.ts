@@ -3,7 +3,7 @@ import {
   parseBackup,
   serializeBackup,
   type RestoredData,
-} from '../domain/learning/backup.ts'
+} from '../domain/backup/backup.ts'
 import { hasUserData, loadUserData, replaceUserData } from '../infrastructure/database.ts'
 import { parseImportedFile } from './imported-file.ts'
 

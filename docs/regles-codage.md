@@ -15,6 +15,8 @@
 ## 2. Architecture
 
 - Hexagonale légère (voir `technique.md`, section 6). Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur.
+- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70). Un nouveau module du domaine va dans le groupe de la fonctionnalité qui l'utilise (`domain/<groupe>/`) : `reference/` (référentiel), `card/` (carte, révision, statut, jour d'étude), `session/`, `backup/`, `settings/`, `stats/` ; une nouvelle fonctionnalité crée son groupe. Un nouvel écran va dans `ui/<fonctionnalité>/` avec ses sous-composants et son composable ; un composant utilisé par plusieurs écrans va dans `ui/shared/`. `App.vue`, `router.ts` et `style.css` restent à la racine de `ui/`.
+- Dépendances du domaine dans un seul sens : groupes de fonctionnalité (`session`, `backup`, `stats`, `settings`) → `card` → `reference`. `card` et `reference` n'importent jamais un groupe de fonctionnalité. Un groupe de fonctionnalité peut en importer un autre, sans cycle.
 - Pas d'interface (port) par principe : on en crée une seulement quand un 2e adaptateur existe vraiment.
 - L'heure courante est passée en paramètre (`now: Date`), jamais lue directement dans le domaine.
 - **Domaine** : types immuables (`readonly`) et fonctions pures (`review(card, rating): Card`). Pas de classes.
@@ -33,7 +35,7 @@
 
 ## 5. Tests
 
-- Vitest. Un test unitaire vit dans `__tests__/` à côté du module testé : `src/domain/learning/__tests__/study-day.spec.ts` teste `src/domain/learning/study-day.ts` (D31).
+- Vitest. Un test unitaire vit dans `__tests__/` à côté du module testé : `src/domain/card/__tests__/study-day.spec.ts` teste `src/domain/card/study-day.ts` (D31).
 - **TDD pour le domaine** : le test est écrit avant le code.
 - Ailleurs, tests écrits avec le code quand la logique le justifie. Pas de tests unitaires de composants Vue.
 - Tests de bout en bout : quelques tests de fumée Playwright dans `e2e/`, lancés sur le build par `npm run test:e2e`, hors du hook de pre-commit, et avant chaque déploiement (D34).
@@ -42,7 +44,7 @@
 ## 6. Vue
 
 - Vue 3, Composition API avec `<script setup>`.
-- Pas de Pinia en V1 : des composables suffisent. Un état partagé entre écrans vit dans un composable à état de module (`src/ui/use-session.ts`, D83).
+- Pas de Pinia en V1 : des composables suffisent. Un état partagé entre écrans vit dans un composable à état de module (`src/ui/session/use-session.ts`, D83).
 - Navigation : `vue-router`, mode hash (D81). Une entrée d'historique par écran, jamais par étape d'un écran, et au plus un écran au-dessus de l'accueil (D82).
 - Les composants n'appellent que les cas d'usage de `application/`, jamais Dexie directement.
 

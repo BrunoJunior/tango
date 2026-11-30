@@ -2,9 +2,9 @@ import {
   kanjiChoices,
   wordChoices,
   type MultipleChoice,
-} from '../domain/learning/multiple-choice.ts'
-import { seenWordsWithKanji } from '../domain/learning/seen-words.ts'
-import { answerPath, createReview, type SelfAssessment } from '../domain/learning/review.ts'
+} from '../domain/session/multiple-choice.ts'
+import { seenWordsWithKanji } from '../domain/session/seen-words.ts'
+import { answerPath, createReview, type SelfAssessment } from '../domain/card/review.ts'
 import {
   composeSession,
   resumedItems,
@@ -12,9 +12,9 @@ import {
   shuffle,
   type SessionItem,
   type SessionSize,
-} from '../domain/learning/session.ts'
-import { interruptedSession, type ResumableSession } from '../domain/learning/session-record.ts'
-import type { Card } from '../domain/learning/card.ts'
+} from '../domain/session/session.ts'
+import { interruptedSession, type ResumableSession } from '../domain/session/session-record.ts'
+import type { Card } from '../domain/card/card.ts'
 import type { Word } from '../domain/reference/word.ts'
 import {
   abandonSession,
@@ -33,7 +33,7 @@ export type { MultipleChoice, QuizKanji, ResumableSession, SessionSize, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
-export type { Claim, SelfAssessment } from '../domain/learning/review.ts'
+export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export { finishSession } from '../infrastructure/database.ts'
 
 /**
