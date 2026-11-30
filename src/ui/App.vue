@@ -96,6 +96,7 @@ watch(shown, () => {
 :root {
   --accent: #1e3a5f;
   --border: #c5ccd6;
+  --error: #a3261b;
   --muted: #5b6573;
   color-scheme: light;
   color: #1a1a1a;
@@ -313,7 +314,7 @@ input {
 }
 
 .verdict.wrong {
-  color: #a3261b;
+  color: var(--error);
 }
 
 .correction {
@@ -364,6 +365,16 @@ input {
 
 .panel input[type='file'] {
   border-style: dashed;
+}
+
+.panel [role='alert'] {
+  color: var(--error);
+}
+
+/* Offset: the browser's focus ring would otherwise hide the error border of the focused field. */
+.panel [aria-invalid='true'] {
+  border-color: var(--error);
+  outline-offset: 2px;
 }
 
 .notes h3,
