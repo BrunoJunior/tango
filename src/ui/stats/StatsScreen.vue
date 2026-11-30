@@ -4,15 +4,19 @@ import { RouterLink } from 'vue-router'
 import { loadMostFailed } from '../../application/session.ts'
 import {
   completionPercentText,
+  loadDailyActivity,
   loadJlptCompletion,
+  type DailyActivity,
   type LevelCompletion,
 } from '../../application/stats.ts'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import DailyBarChart from './DailyBarChart.vue'
 import { subScreenState } from '../router.ts'
 
 const completion = ref<readonly LevelCompletion[] | null>(null)
 /** Number of most failed items; null until read. */
 const mostFailedCount = ref<number | null>(null)
+const daily = ref<readonly DailyActivity[] | null>(null)
 const error = ref<string | null>(null)
 
 /** One row per level, its text the equivalent of its bar: « 2 / 79 (2 %) ». */
@@ -26,14 +30,38 @@ const rows = computed(() =>
   })),
 )
 
+/** Values of the two daily charts and the texts of their tables (D99). */
+const charts = computed(() => {
+  if (!daily.value) return null
+  const days = daily.value.map(({ day }) => day)
+  const maxAnswers = Math.max(1, ...daily.value.map(({ answers }) => answers))
+  return {
+    days,
+    answers: daily.value.map(({ answers }) => answers),
+    maxAnswers,
+    answerTexts: daily.value.map(({ answers }) => String(answers)),
+    errorRates: daily.value.map(({ errorRate }) => errorRate),
+    errorTexts: daily.value.map(({ answers, errors, errorRate }) =>
+      errorRate === null
+        ? 'aucune réponse'
+        : `${Math.round(errorRate * 100)}\u00a0% (${errors} / ${answers})`,
+    ),
+  }
+})
+
 // Read when Stats shows: its own history entry (D98).
 const browseState = subScreenState()
 
 onMounted(async () => {
   try {
-    const [levels, mostFailed] = await Promise.all([loadJlptCompletion(), loadMostFailed()])
+    const [levels, mostFailed, activity] = await Promise.all([
+      loadJlptCompletion(),
+      loadMostFailed(),
+      loadDailyActivity(new Date()),
+    ])
     completion.value = levels
     mostFailedCount.value = mostFailed.length
+    daily.value = activity
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de calculer les statistiques.'
@@ -90,6 +118,38 @@ onMounted(async () => {
         </svg>
       </component>
     </section>
+    <!-- Daily charts last, below the tile (D99). -->
+    <template v-if="charts">
+      <section aria-labelledby="daily-answers" class="flex flex-col gap-3">
+        <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
+        <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
+        <DailyBarChart
+          :days="charts.days"
+          :values="charts.answers"
+          :max="charts.maxAnswers"
+          :max-text="String(charts.maxAnswers)"
+          tone="accent"
+          column="Réponses"
+          :texts="charts.answerTexts"
+        />
+      </section>
+      <section aria-labelledby="daily-errors" class="flex flex-col gap-3">
+        <h3 id="daily-errors" class="text-lg font-bold">Taux d’erreur par jour</h3>
+        <p>
+          Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
+          jours sans réponse.
+        </p>
+        <DailyBarChart
+          :days="charts.days"
+          :values="charts.errorRates"
+          :max="1"
+          :max-text="'100\u00a0%'"
+          tone="error"
+          column="Taux d’erreur"
+          :texts="charts.errorTexts"
+        />
+      </section>
+    </template>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>

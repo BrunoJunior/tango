@@ -116,6 +116,20 @@ test('the most failed items are browsed one card at a time, and their session as
     '分',
   ])
   const card = (index: number) => strip.locator(':scope > div').nth(index)
+  /**
+   * The strip shows exactly this card: its edges are those of the strip. Not toBeInViewport: the
+   * card is taller than the 720 px window, so its ratio depended on the page's vertical scroll.
+   */
+  const expectShown = (index: number) =>
+    expect
+      .poll(() =>
+        strip.evaluate((element, index) => {
+          const shown = element.children[index]?.getBoundingClientRect()
+          const box = element.getBoundingClientRect()
+          return shown && [Math.round(shown.left - box.left), Math.round(shown.right - box.right)]
+        }, index),
+      )
+      .toEqual([0, 0])
   await expect(card(0)).toContainText('Kanji')
   await expect(card(0)).toContainText(/Sens\s*être humain, personne/u)
   await expect(card(0)).toContainText(/Oublis\s*3\s*Statut\s*vu/u)
@@ -129,13 +143,13 @@ test('the most failed items are browsed one card at a time, and their session as
   await expect(page.getByRole('button', { name: 'Précédent' })).toBeDisabled()
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
-  await expect(card(1)).toBeInViewport({ ratio: 1 })
+  await expectShown(1)
   await page.getByRole('button', { name: 'Précédent' }).click()
   await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
   // A swipe scrolls the strip: the position follows the card in view.
   await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth * 4 }))
   await expect(page.getByText('5 / 5', { exact: true })).toBeVisible()
-  await expect(card(4)).toBeInViewport({ ratio: 1 })
+  await expectShown(4)
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeDisabled()
   // The strip takes the focus: the arrow keys scroll it, one card at a time.
   await strip.focus()
@@ -146,7 +160,7 @@ test('the most failed items are browsed one card at a time, and their session as
   await previous.click()
   await previous.click()
   await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
-  await expect(card(1)).toBeInViewport({ ratio: 1 })
+  await expectShown(1)
 
   await page.getByRole('button', { name: 'Réviser les plus ratés (5)' }).click()
   await answerAllRight(page, 1)
