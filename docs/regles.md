@@ -235,7 +235,7 @@ Validé :
 
 **Kanji** :
 
-- Sens en français (en anglais si KANJIDIC2 n'a pas de sens français, soit 149 kanji).
+- Sens en français (pour les 149 kanji que KANJIDIC2 ne donne qu'en anglais, nos traductions, D69).
 - Lectures on et kun, pour information (pas de quiz dessus).
 - Nombre de traits.
 - 2 ou 3 mots déjà connus qui utilisent ce kanji, avec furigana.
