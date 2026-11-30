@@ -40,7 +40,7 @@
   {
     "rank": 3,
     "particle": "て",
-    "role": "Termine la forme en -te des verbes (食べて) et des adjectifs (大きくて). Relie des actions qui se suivent (« et, puis ») ou des qualités (« et »), donne une cause (« comme »), et forme des tournures comme 〜てください (« s’il vous plaît ») ou 〜ている (action en cours).",
+    "role": "Termine la forme en -te des verbes (食べて, ou で après certains verbes : 読んで, 飲んで) et des adjectifs (大きくて). Relie des actions qui se suivent (« et, puis ») ou des qualités (« et »), donne une cause (« comme »), et forme des tournures comme 〜てください (« s’il vous plaît ») ou 〜ている (action en cours).",
     "examples": [
       {
         "japanese": "朝ご飯を食べて、学校に行きました。",
@@ -166,7 +166,7 @@
       },
       {
         "japanese": "昨日は十時間も寝ました。",
-        "french": "Hier, j’ai dormi dix heures, rien que ça."
+        "french": "Hier, j’ai dormi pas moins de dix heures."
       }
     ]
   },
@@ -219,7 +219,7 @@
       },
       {
         "japanese": "もう九時ですよ。",
-        "french": "Il est déjà neuf heures, hein !"
+        "french": "Attention, il est déjà neuf heures !"
       },
       {
         "japanese": "早く行こうよ。",
@@ -306,11 +306,11 @@
   {
     "rank": 52,
     "particle": "だけ",
-    "role": "Limite à ce qui précède : « seulement, uniquement ». Le verbe reste à la forme affirmative, contrairement à しか.",
+    "role": "Limite à ce qui précède : « seulement, uniquement ». Contrairement à しか, n’impose pas de verbe à la forme négative.",
     "examples": [
       {
         "japanese": "水だけ飲みました。",
-        "french": "J’ai seulement bu de l’eau."
+        "french": "Je n’ai bu que de l’eau."
       },
       {
         "japanese": "日曜日だけ休みです。",
@@ -325,15 +325,15 @@
   {
     "rank": 54,
     "particle": "まで",
-    "role": "Marque la limite dans l’espace ou dans le temps (« jusqu’à »), souvent avec から. Peut aussi signifier « même », pour un cas inattendu.",
+    "role": "Marque la limite dans l’espace ou dans le temps (« jusqu’à »), souvent avec から. Suivie de に (までに) : une échéance (« avant, d’ici »). Peut aussi signifier « même », pour un cas inattendu.",
     "examples": [
       {
         "japanese": "店は夜十時まで開いています。",
         "french": "Le magasin est ouvert jusqu’à 22 heures."
       },
       {
-        "japanese": "東京から大阪まで新幹線で行きました。",
-        "french": "Je suis allé de Tokyo à Osaka en shinkansen."
+        "japanese": "金曜日までに宿題を出してください。",
+        "french": "Rendez vos devoirs d’ici vendredi, s’il vous plaît."
       },
       {
         "japanese": "子どもまでそれを知っています。",
@@ -344,7 +344,7 @@
   {
     "rank": 66,
     "particle": "わ",
-    "role": "Fin de phrase : affirme avec douceur ou exprime une émotion. Perçue comme féminine à Tokyo, mais employée par tous dans le Kansai. Souvent combinée : わよ, わね.",
+    "role": "Fin de phrase : affirme avec douceur ou exprime une émotion. Prononcée en montant, perçue comme féminine ; en descendant (帰るわ), employée par tous, surtout dans le Kansai. Souvent combinée : わよ, わね.",
     "examples": [
       {
         "japanese": "きれいだわ。",
@@ -565,7 +565,7 @@
       },
       {
         "japanese": "明日は休みだぜ。",
-        "french": "Demain, c’est congé !"
+        "french": "Demain, on est en congé !"
       }
     ]
   },
@@ -591,7 +591,7 @@
   {
     "rank": 348,
     "particle": "とも",
-    "role": "Après la forme volitive : concession (« quoi que, même si »). En réponse : « bien sûr ! » (いいとも). Après un nombre de personnes ou de choses : « tous les… » (二人とも). Après certains adjectifs : « au moins, au plus » (遅くとも).",
+    "role": "Après la forme volitive : concession (« quoi que, même si »). En réponse : « bien sûr ! » (いいとも). Après un nombre de personnes ou de choses : « tous les… » (二人とも). Après certains adjectifs : une limite (少なくとも, « au moins » ; 遅くとも, « au plus tard »).",
     "examples": [
       {
         "japanese": "何があろうとも、諦めません。",

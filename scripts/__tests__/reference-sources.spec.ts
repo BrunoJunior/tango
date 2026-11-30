@@ -303,6 +303,16 @@ describe('the real sources', () => {
     expect(words.filter((word) => word.particleNote !== null)).toHaveLength(40)
   })
 
+  // An ordinary space typed when editing a note would let « ? ! : ; » wrap alone (D72).
+  it('use non-breaking spaces in the French of the particle notes', () => {
+    const french = words.flatMap(({ particleNote }) =>
+      particleNote === null
+        ? []
+        : [particleNote.role, ...particleNote.examples.map((example) => example.french)],
+    )
+    expect(french.filter((text) => / [?!:;»]|« /u.test(text))).toEqual([])
+  })
+
   it('translate each kanji once: JSON.parse silently keeps the last duplicate key', () => {
     expect(translations.match(/^ {2}"/gmu)).toHaveLength(frenchMeanings.size)
   })
