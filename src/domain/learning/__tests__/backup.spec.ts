@@ -376,7 +376,7 @@ describe('parseBackup', () => {
 
   it.each([
     [{ dailyNewKanji: 101 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
-    [{ targetRetention: 0.9 }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
+    [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [
       { maxSessionQuestions: undefined },
       'Taille maximale de session : nombre entier de 10 à 200 attendu',

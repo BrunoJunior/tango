@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkSettings, DEFAULT_SETTINGS } from '../settings.ts'
+import { checkSettings, DEFAULT_SETTINGS, InvalidSettingError } from '../settings.ts'
 
 describe('DEFAULT_SETTINGS', () => {
   it('keeps the values used before the settings screen (D46)', () => {
@@ -48,11 +48,20 @@ describe('checkSettings', () => {
       { maxSessionQuestions: 201 },
       'Taille maximale de session : nombre entier de 10 à 200 attendu',
     ],
-    [{ targetRetention: 69 }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
-    [{ targetRetention: 0.9 }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
-    [{ targetRetention: undefined }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
-    [{ targetRetention: NaN }, 'Rétention cible (%) : nombre entier de 70 à 97 attendu'],
+    [{ targetRetention: 69 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: undefined }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ targetRetention: NaN }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
   ])('refuses %o with a French message naming the setting', (value, message) => {
-    expect(() => checkSettings({ ...DEFAULT_SETTINGS, ...value })).toThrow(new Error(message))
+    expect(() => checkSettings({ ...DEFAULT_SETTINGS, ...value })).toThrow(message)
+  })
+
+  it('tells which setting it refuses, so that the screen can point at its field', () => {
+    const values = { ...DEFAULT_SETTINGS, dailyNewWords: -1, targetRetention: 0 }
+
+    expect(() => checkSettings(values)).toThrow(InvalidSettingError)
+    expect(() => checkSettings(values)).toThrow(
+      expect.objectContaining({ key: 'dailyNewWords' }) as Error,
+    )
   })
 })

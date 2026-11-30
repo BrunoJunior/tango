@@ -33,6 +33,9 @@ test('the next session and the home button follow the maximum session size', asy
   await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
 
   await saveSettings(page, { 'Taille maximale de session': '12' })
+  // Edited again: the confirmation must not vouch for an unsaved value.
+  await page.getByLabel('Nouveaux mots par jour').fill('8')
+  await expect(page.getByRole('status')).toBeHidden()
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
 
   // 20 new kanji and 10 new words on offer, 12 questions (D87).
@@ -47,9 +50,16 @@ test('an out-of-bounds setting is refused with its reason, and nothing is saved'
   await sessionSizeInput(page).fill('5')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
 
-  await expect(page.getByRole('alert')).toHaveText(
-    'Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n’a été enregistré.',
-  )
+  const message =
+    'Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n’a été enregistré.'
+  await expect(page.getByRole('alert')).toHaveText(message)
+  // The faulty field is marked, described by the message and focused.
+  await expect(sessionSizeInput(page)).toBeFocused()
+  await expect(sessionSizeInput(page)).toHaveAttribute('aria-invalid', 'true')
+  await expect(sessionSizeInput(page)).toHaveAccessibleDescription(message)
+  await expect(page.getByLabel('Rétention cible (70 à 97 %)')).not.toHaveAttribute('aria-invalid')
+  await sessionSizeInput(page).fill('20')
+  await expect(sessionSizeInput(page)).not.toHaveAttribute('aria-invalid')
   await page.reload()
   await expect(sessionSizeInput(page)).toHaveValue('50')
 })
@@ -74,7 +84,9 @@ test('the settings survive a backup export and restore', async ({
   const freshPage = await freshContext.newPage()
   await freshPage.goto('/#/backup')
   await freshPage.getByLabel('Restaurer une sauvegarde').setInputFiles(backupPath)
-  await expect(freshPage.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await expect(freshPage.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+  )
   await openSettingsScreen(freshPage)
 
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
@@ -89,7 +101,9 @@ test('a backup from before the settings keeps the current ones', async ({ page }
 
   // A version 1 file, without settings (D91).
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles('e2e/fixtures/backup.json')
-  await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.',
+  )
   await openSettingsScreen(page)
 
   await expect(sessionSizeInput(page)).toHaveValue('12')

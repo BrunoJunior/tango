@@ -181,7 +181,7 @@ Règles :
 | `/` | `home` | `HomeScreen.vue` | « Reprendre la session (n / total) » ou « Réviser (N) » / « Réviser (N / total) » (D87), « Rien à réviser » |
 | `/session` | `session` | `SessionScreen.vue` | Question, QCM, correction (`QuestionScreen.vue`, `CorrectionScreen.vue`), fin et note ; aucune entrée d'historique par question |
 | `/backup` | `backup` | `BackupScreen.vue` | Export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
-| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des quatre réglages, « Enregistrer » et son message (D92) ; pas de garde de sortie |
+| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des quatre réglages, « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`) et focalisé (D92) ; pas de garde de sortie |
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
 
