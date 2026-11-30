@@ -9,6 +9,15 @@ type ChoiceWord = Pick<Word, 'translation' | 'category'>
 // Each draw keeps its position: the pool stays in its order, the right answer comes first.
 const KEEP_ORDER = () => 0.999
 
+/** A reproducible random source in (0, 1) (Park-Miller). */
+function seededRandom(): () => number {
+  let seed = 1
+  return () => {
+    seed = (seed * 16807) % 2147483647
+    return seed / 2147483647
+  }
+}
+
 function kanji(meanings: string[], fields: Partial<ChoiceKanji> = {}): ChoiceKanji {
   return { meanings, meaningLanguage: 'fr', jlpt: 'N3', parts: [], ...fields }
 }
@@ -44,6 +53,25 @@ describe('kanjiChoices', () => {
       'one part',
       'same level',
     ])
+  })
+
+  it('draws the wrong choices among the 10 closest kanji sharing no meaning', () => {
+    // Kanji n shares 13 - n parts with the answer: a strict ranking, closest first.
+    const parts = Array.from({ length: 13 }, (_, index) => `p${index}`)
+    const answer = kanji(['avoir'], { parts })
+    const ranked = Array.from({ length: 12 }, (_, index) =>
+      kanji([`rang ${index + 1}`], { parts: parts.slice(0, 12 - index) }),
+    )
+    const pool = [answer, kanji(['avoir', 'posséder'], { parts }), ...ranked]
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => kanjiChoices(answer, pool, random).choices).flat(),
+    )
+
+    expect([...drawn].sort()).toEqual(
+      ['avoir', ...ranked.slice(0, 10).map(({ meanings }) => meanings.join(', '))].sort(),
+    )
   })
 
   it('counts kanji without JLPT level as one level', () => {

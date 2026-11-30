@@ -3,6 +3,8 @@ import type { Word } from '../reference/word.ts'
 import { shuffle } from './session.ts'
 
 const WRONG_CHOICE_COUNT = 3
+/** The wrong choices are drawn among this many closest candidates, so that they vary (D66). */
+const CLOSEST_COUNT = 10
 
 /** The 4 choices offered after "Pas sûr", in display order, and the right one among them. */
 export interface MultipleChoice {
@@ -14,8 +16,8 @@ type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'meaningLanguage' | 'jlpt' | 'p
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
 
 /**
- * The meanings of the kanji and of 3 other kanji in the same language, picked at random: those
- * sharing the most parts first, then those of the same JLPT level, then any (D66).
+ * The meanings of the kanji and of 3 other kanji in the same language, drawn among the 10 closest:
+ * those sharing the most parts first, then those of the same JLPT level, then any (D66).
  */
 export function kanjiChoices<K extends ChoiceKanji>(
   kanji: K,
@@ -35,7 +37,10 @@ export function kanjiChoices<K extends ChoiceKanji>(
   return multipleChoice(meaningText(kanji), ranked, random)
 }
 
-/** The translation of the word and of 3 other words, picked at random: same category first (D66). */
+/**
+ * The translation of the word and of 3 other words, drawn among the 10 closest: same category
+ * first (D66).
+ */
 export function wordChoices<W extends ChoiceWord>(
   word: W,
   allWords: readonly W[],
@@ -52,15 +57,24 @@ function meaningText(kanji: ChoiceKanji): string {
   return kanji.meanings.join(', ')
 }
 
-/** Takes the first candidates sharing no meaning with the answer nor with each other. */
+/**
+ * Draws 3 of the 10 closest candidates sharing no meaning with the answer, none sharing a meaning
+ * with another; further candidates, in order, only make up for those left out.
+ */
 function multipleChoice(
   answer: string,
   candidates: readonly string[],
   random: () => number,
 ): MultipleChoice {
   const taken = new Set(meaningsOf(answer))
+  const closest: string[] = []
+  let next = 0
+  for (; next < candidates.length && closest.length < CLOSEST_COUNT; next++) {
+    const candidate = candidates[next] as string
+    if (!meaningsOf(candidate).some((meaning) => taken.has(meaning))) closest.push(candidate)
+  }
   const wrong: string[] = []
-  for (const candidate of candidates) {
+  for (const candidate of [...shuffle(closest, random), ...candidates.slice(next)]) {
     if (wrong.length === WRONG_CHOICE_COUNT) break
     const meanings = meaningsOf(candidate)
     if (meanings.some((meaning) => taken.has(meaning))) continue
