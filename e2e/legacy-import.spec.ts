@@ -75,6 +75,10 @@ async function startAfterImport(page: Page): Promise<void> {
   // Replayed on 2026-11-28 at the latest: 人 (failed), 日 (one success), する (one success) and
   // 言う (Hard) are due by December 1, 言 (two successes) is not.
   await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // Each draw keeps its position: the session stays in priority order (D50), the 4 due items first.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
   await page.goto('/')
   await legacyFileInput(page).setInputFiles(FIXTURE)
   await expect(page.getByRole('status')).toHaveText(IMPORTED)
@@ -87,8 +91,6 @@ const SESSION_SIZE = 34
 test('the next session offers the due imported kanji, with their notes, and skips the others', async ({
   page,
 }) => {
-  // Up to 34 answers, each waiting out the 350 ms tap guard (D43), before 人 shows up.
-  test.slow()
   await startAfterImport(page)
 
   await skipUntil(page, '人', SESSION_SIZE)
@@ -98,7 +100,6 @@ test('the next session offers the due imported kanji, with their notes, and skip
 })
 
 test('a due imported word is asked without furigana, then corrected in full', async ({ page }) => {
-  test.slow()
   await startAfterImport(page)
 
   await skipUntil(page, '言う', SESSION_SIZE)

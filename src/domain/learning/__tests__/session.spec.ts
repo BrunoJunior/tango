@@ -260,6 +260,12 @@ describe('composeSession with words', () => {
     expect(sessionKeys(KANJI, words, cards, NOW)).toEqual([...kanjiKeys(2, 22), ...wordKeys(1, 2)])
   })
 
+  it('counts the word quota among the unlocked words, after the locked ones are skipped', () => {
+    const words = [...wordList(5, [character(79)]), ...wordList(20).slice(5)]
+
+    expect(sessionKeys(KANJI, words, [], NOW)).toEqual([...kanjiKeys(0, 20), ...wordKeys(6, 15)])
+  })
+
   it('never unlocks a word with a kanji that is new in the same session', () => {
     const words = [{ rank: 1, prerequisiteKanji: [character(0)] }]
 
@@ -307,6 +313,15 @@ describe('composeSession with words', () => {
     expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(0, 20), ...wordKeys(4, 10)])
   })
 
+  it('does not deduct the kanji first answered today from the word quota', () => {
+    const today = new Date(2026, 10, 29, 9, 0)
+    const cards = [0, 1].map((index) =>
+      kanjiCard(index, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
+    )
+
+    expect(sessionKeys(KANJI, WORDS, cards, NOW)).toEqual([...kanjiKeys(2, 20), ...wordKeys(1, 10)])
+  })
+
   it('leaves the fr_jp cards out of the session and of the word quota', () => {
     const cards = [card('word:1:fr_jp', { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) })]
 
@@ -321,6 +336,21 @@ describe('composeSession with words', () => {
       ...kanjiKeys(0, 35),
       ...kanjiKeys(35, 45),
       ...wordKeys(1, 5),
+    ])
+  })
+
+  it('rounds the share of the new kanji to the nearest', () => {
+    const due = (count: number) =>
+      Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
+
+    // 7 places: 4.67 kanji give 5 kanji and 2 words; 5 places: 3.33 kanji give 3 and 2 words.
+    expect(sessionKeys(KANJI, WORDS, due(43), NOW).slice(43)).toEqual([
+      ...kanjiKeys(43, 48),
+      ...wordKeys(1, 2),
+    ])
+    expect(sessionKeys(KANJI, WORDS, due(45), NOW).slice(45)).toEqual([
+      ...kanjiKeys(45, 48),
+      ...wordKeys(1, 2),
     ])
   })
 

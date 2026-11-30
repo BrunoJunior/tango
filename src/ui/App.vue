@@ -417,6 +417,7 @@ input {
 .correction {
   display: grid;
   grid-template-columns: max-content 1fr;
+  align-items: baseline;
   gap: 0.5rem 1rem;
   margin: 0;
   font-size: 1.125rem;
