@@ -97,10 +97,12 @@ test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ 
   await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('parler')
   await page.getByRole('button', { name: 'Pas sûr' }).click()
   await expect(choices).toHaveCount(4)
+  await expect(page.getByRole('textbox')).toBeHidden()
   await expect(page.getByText('Traits')).toBeHidden()
   await expect(page.getByRole('button', { name: 'Je ne sais pas' })).toBeHidden()
   await choices.getByText('dire', { exact: true }).click()
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
+  await expect(page.getByText('Ton choix')).toBeVisible()
   await expect(page.getByText('Traits')).toBeVisible()
   await page.getByRole('button', { name: 'Suivant' }).click()
 

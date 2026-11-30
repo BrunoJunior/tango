@@ -74,6 +74,34 @@ describe('kanjiChoices', () => {
     )
   })
 
+  it('breaks ties at random, so that every equally close kanji can be drawn', () => {
+    const pool = Array.from({ length: 12 }, (_, index) => kanji([`sens ${index + 1}`]))
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => kanjiChoices(answer, pool, random).choices).flat(),
+    )
+
+    expect(drawn.size).toBe(13)
+  })
+
+  it('completes with the next candidates when the 10 closest share a meaning', () => {
+    const pool = [
+      ...Array.from({ length: 10 }, (_, index) =>
+        kanji(['un', `sens ${index + 1}`], { parts: ['寸'] }),
+      ),
+      kanji(['deux']),
+      kanji(['trois']),
+    ]
+
+    expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'avoir, tenir',
+      'un, sens 1',
+      'deux',
+      'trois',
+    ])
+  })
+
   it('counts kanji without JLPT level as one level', () => {
     const unleveled = kanji(['clé'], { jlpt: null, meaningLanguage: 'fr' })
     const pool = [kanji(['a']), kanji(['b']), kanji(['c'], { jlpt: null }), unleveled]
@@ -163,6 +191,17 @@ describe('wordChoices', () => {
     })
   })
 
+  it('breaks ties at random, so that every word of the category can be drawn', () => {
+    const pool = Array.from({ length: 12 }, (_, index) => word(`mot ${index + 1}`))
+    const random = seededRandom()
+
+    const drawn = new Set(
+      Array.from({ length: 100 }, () => wordChoices(word('faire'), pool, random).choices).flat(),
+    )
+
+    expect(drawn.size).toBe(13)
+  })
+
   it('splits a translation on semicolons and commas to find shared meanings', () => {
     const answer = word('bon, bien')
     const pool = [
@@ -175,6 +214,23 @@ describe('wordChoices', () => {
 
     expect(wordChoices(answer, pool, KEEP_ORDER).choices).toEqual([
       'bon, bien',
+      'chat',
+      'chien',
+      'maison',
+    ])
+  })
+
+  it('also splits a translation on colons, so that two copulas are not offered together', () => {
+    const answer = word('copule : être (style neutre)', 'copule')
+    const pool = [
+      word('copule polie : être', 'copule'),
+      word('chat'),
+      word('chien'),
+      word('maison'),
+    ]
+
+    expect(wordChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'copule : être (style neutre)',
       'chat',
       'chien',
       'maison',

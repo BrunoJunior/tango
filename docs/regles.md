@@ -49,7 +49,7 @@ Mauvaises réponses du QCM (validé) :
 - Les 4 choix sont dans la même langue : un kanji sans sens français n'a que des choix en anglais, et inversement.
 - Exclusion : un choix dont un sens recoupe un sens de la bonne réponse est écarté (pas de synonyme piège).
 - Validé (D66) : les kanji qui partagent le plus de composants passent en premier, puis ceux du même niveau JLPT (les kanji sans niveau forment un niveau), puis les autres ; les 3 mauvaises réponses sont tirées au hasard parmi les 10 premiers candidats valides, pour qu'elles varient d'une fois à l'autre. La règle de langue ne vise que les kanji : toutes les traductions de mots sont en français.
-- Validé (D67) : un choix de kanji montre tous ses sens, comme la correction ; un choix de mot montre sa traduction. Deux sens se recoupent s'ils sont égaux, à la casse près, une fois retirées les précisions entre parenthèses ; une traduction se découpe en sens sur « ; » et « , ». Deux choix n'ont jamais de sens commun, même deux mauvaises réponses.
+- Validé (D67) : un choix de kanji montre tous ses sens, comme la correction ; un choix de mot montre sa traduction. Deux sens se recoupent s'ils sont égaux, à la casse près, une fois retirées les précisions entre parenthèses ; une traduction se découpe en sens sur « ; », « , » et « : » (« copule : être » donne « copule » et « être »). Deux choix n'ont jamais de sens commun, même deux mauvaises réponses.
 - Validé (D68) : un choix enregistre aussitôt la réponse (`Q+` ou `Q-`), puis la correction complète s'affiche avec « Bonne réponse ! » ou « Mauvaise réponse. » et le choix fait. Les choix sont tirés au lancement de la session.
 
 Codes existants (pour l'import de l'historique) :
