@@ -12,12 +12,12 @@ export interface MultipleChoice {
   readonly answer: string
 }
 
-type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'meaningLanguage' | 'jlpt' | 'parts'>
+type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
 
 /**
- * The meanings of the kanji and of 3 other kanji in the same language, drawn among the 10 closest:
- * those sharing the most parts first, then those of the same JLPT level, then any (D66).
+ * The meanings of the kanji and of 3 other kanji, drawn among the 10 closest: those sharing
+ * the most parts first, then those of the same JLPT level, then any (D66).
  */
 export function kanjiChoices<K extends ChoiceKanji>(
   kanji: K,
@@ -25,8 +25,7 @@ export function kanjiChoices<K extends ChoiceKanji>(
   random: () => number,
 ): MultipleChoice {
   const sharedParts = (other: K) => other.parts.filter((part) => kanji.parts.includes(part)).length
-  const sameLanguage = allKanji.filter((other) => other.meaningLanguage === kanji.meaningLanguage)
-  const ranked = shuffle(sameLanguage, random)
+  const ranked = shuffle(allKanji, random)
     .map((other) => ({
       other,
       parts: sharedParts(other),

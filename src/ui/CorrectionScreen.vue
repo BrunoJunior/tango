@@ -28,8 +28,8 @@ function readings(list: readonly string[]): string {
   <template v-if="item.kind === 'kanji'">
     <h2 class="kanji" lang="ja">{{ item.kanji.character }}</h2>
     <dl class="correction">
-      <dt>Sens<template v-if="item.kanji.meaningLanguage === 'en'"> (en anglais)</template></dt>
-      <dd :lang="item.kanji.meaningLanguage">{{ item.kanji.meanings.join(', ') }}</dd>
+      <dt>Sens</dt>
+      <dd>{{ item.kanji.meanings.join(', ') }}</dd>
       <dt>On</dt>
       <dd lang="ja">{{ readings(item.kanji.onReadings) }}</dd>
       <dt>Kun</dt>
@@ -38,7 +38,7 @@ function readings(list: readonly string[]): string {
       <dd>{{ item.kanji.strokeCount }}</dd>
       <template v-if="chosen !== null">
         <dt>Ton choix</dt>
-        <dd :lang="item.kanji.meaningLanguage">{{ chosen }}</dd>
+        <dd>{{ chosen }}</dd>
       </template>
       <template v-if="typed">
         <dt>Ta réponse</dt>

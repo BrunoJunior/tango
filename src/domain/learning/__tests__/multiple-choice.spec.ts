@@ -3,7 +3,7 @@ import type { KanjiEntry } from '../../reference/kanji.ts'
 import type { Word } from '../../reference/word.ts'
 import { kanjiChoices, wordChoices } from '../multiple-choice.ts'
 
-type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'meaningLanguage' | 'jlpt' | 'parts'>
+type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
 
 // Each draw keeps its position: the pool stays in its order, the right answer comes first.
@@ -19,7 +19,7 @@ function seededRandom(): () => number {
 }
 
 function kanji(meanings: string[], fields: Partial<ChoiceKanji> = {}): ChoiceKanji {
-  return { meanings, meaningLanguage: 'fr', jlpt: 'N3', parts: [], ...fields }
+  return { meanings, jlpt: 'N3', parts: [], ...fields }
 }
 
 function word(translation: string, category = 'nom'): ChoiceWord {
@@ -103,28 +103,10 @@ describe('kanjiChoices', () => {
   })
 
   it('counts kanji without JLPT level as one level', () => {
-    const unleveled = kanji(['clé'], { jlpt: null, meaningLanguage: 'fr' })
+    const unleveled = kanji(['clé'], { jlpt: null })
     const pool = [kanji(['a']), kanji(['b']), kanji(['c'], { jlpt: null }), unleveled]
 
     expect(kanjiChoices(unleveled, pool, KEEP_ORDER).choices.slice(1)).toEqual(['c', 'a', 'b'])
-  })
-
-  it('only offers meanings in the language of the kanji', () => {
-    const english = kanji(['key'], { meaningLanguage: 'en', parts: ['金'] })
-    const pool = [
-      kanji(['métal'], { parts: ['金'] }),
-      kanji(['riddle'], { meaningLanguage: 'en' }),
-      kanji(['chair'], { meaningLanguage: 'en' }),
-      kanji(['noodles'], { meaningLanguage: 'en' }),
-      english,
-    ]
-
-    expect(kanjiChoices(english, pool, KEEP_ORDER).choices).toEqual([
-      'key',
-      'riddle',
-      'chair',
-      'noodles',
-    ])
   })
 
   it('leaves out a kanji sharing a meaning with the answer, ignoring case and parentheses', () => {
