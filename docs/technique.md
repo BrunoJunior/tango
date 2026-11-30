@@ -163,7 +163,7 @@ Règles :
 - L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
 - Interface : voir « Écrans et navigation » ; un échec de chargement ou d'enregistrement affiche un message (D43).
 
-### Écrans et navigation (proposé, D81 à D84)
+### Écrans et navigation (validé, D81 à D84)
 
 `vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43).
 
