@@ -62,7 +62,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 1,
+      version: 2,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -100,6 +100,33 @@ describe('parseBackup', () => {
     ])
   })
 
+  it('reads a version 1 file, whose cards have no last rating, as the database upgrade does', () => {
+    // 学 has no review, like a legacy import (D52): its one-day interval means Again (D58).
+    const failedCard = reviewCard(undefined, {
+      cardKey: 'kanji:学:meaning',
+      answeredAt: firstAnswer,
+      rating: 'Again',
+    })
+    const versionOne = (entry: Record<string, unknown>) => {
+      const stored = { ...entry }
+      delete stored.lastRating
+      return stored
+    }
+    const file = JSON.parse(
+      serializeBackup({ ...USER_DATA, cards: [card, failedCard] }, exportedAt),
+    ) as { cards: Record<string, unknown>[] }
+
+    const userData = parseBackup({ ...file, version: 1, cards: file.cards.map(versionOne) })
+
+    expect(userData.cards).toEqual([card, failedCard])
+  })
+
+  it('rejects a last rating in a version 1 card', () => {
+    expect(() => parseBackup(backupFile({ root: { version: 1 } }))).toThrow(
+      new Error('carte n° 1 : clé inattendue « lastRating »'),
+    )
+  })
+
   it('leaves out the typed answer of a review that has none', () => {
     const userData = parseBackup(backupFile())
 
@@ -116,8 +143,8 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 2 }, 'version 1 attendue, trouvée « 2 »'],
-    [{ ...backupFile(), version: undefined }, 'version 1 attendue, trouvée « undefined »'],
+    [{ ...backupFile(), version: 3 }, 'version 1 ou 2 attendue, trouvée « 3 »'],
+    [{ ...backupFile(), version: undefined }, 'version 1 ou 2 attendue, trouvée « undefined »'],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
       '« exportedAt » : date ISO attendue, trouvée « yesterday »',
@@ -153,6 +180,11 @@ describe('parseBackup', () => {
     [{ learningSteps: null }, '« learningSteps » : entier positif ou nul attendu, trouvé « null »'],
     [{ reps: -1 }, '« reps » : entier positif ou nul attendu, trouvé « -1 »'],
     [{ lapses: '0' }, '« lapses » : entier positif ou nul attendu, trouvé « 0 »'],
+    [{ lastRating: 'Easy' }, '« lastRating » : Again, Hard ou Good attendu, trouvé « Easy »'],
+    [
+      { lastRating: undefined },
+      '« lastRating » : Again, Hard ou Good attendu, trouvé « undefined »',
+    ],
     [{ elapsed_days: 0 }, 'clé inattendue « elapsed_days »'],
   ])('rejects a card with %o', (card, message) => {
     expect(() => parseBackup(backupFile({ card }))).toThrow(new Error(`carte n° 1 : ${message}`))

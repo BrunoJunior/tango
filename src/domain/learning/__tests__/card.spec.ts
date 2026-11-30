@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isDue, reviewCard, type Card } from '../card.ts'
+import {
+  isDue,
+  restoreLastRating,
+  reviewCard,
+  type Card,
+  type CardWithoutLastRating,
+} from '../card.ts'
 import type { Rating } from '../review.ts'
 import type { Review } from '../review.ts'
 import { studyDay } from '../study-day.ts'
@@ -22,6 +28,7 @@ function cardDueAt(due: Date): Card {
     reps: 1,
     lapses: 0,
     lastReview: new Date(due.getTime() - 24 * 60 * 60 * 1000),
+    lastRating: 'Good',
   }
 }
 
@@ -78,6 +85,15 @@ describe('reviewCard', () => {
     expect(due('Hard')).toBeGreaterThanOrEqual(due('Again'))
   })
 
+  it.each(['Again', 'Hard', 'Good'] as const)(
+    'records the %s rating of the answer',
+    (reviewRating) => {
+      const first = reviewCard(undefined, review(answeredAt, 'Good'))
+
+      expect(reviewCard(first, review(first.due, reviewRating)).lastRating).toBe(reviewRating)
+    },
+  )
+
   it('updates an existing card from its previous state', () => {
     const first = reviewCard(undefined, review(answeredAt, 'Good'))
     const second = reviewCard(first, review(first.due, 'Good'))
@@ -126,7 +142,66 @@ describe('reviewCard', () => {
       reps: 5,
       lapses: 2,
       lastReview: new Date(2026, 11, 19, 14, 30),
+      lastRating: 'Good',
     })
+  })
+})
+
+describe('restoreLastRating', () => {
+  const answeredAt = new Date(2026, 10, 29, 14, 30)
+
+  /** The card as stored before it recorded its last rating. */
+  function withoutLastRating(card: Card): CardWithoutLastRating {
+    const stored: Record<string, unknown> = { ...card }
+    delete stored.lastRating
+    return stored as CardWithoutLastRating
+  }
+
+  function cardAfter(ratings: readonly Rating[], cardKey = CARD_KEY): Card {
+    return ratings.reduce<Card | undefined>(
+      (previous, reviewRating) =>
+        reviewCard(previous, { ...review(previous?.due ?? answeredAt, reviewRating), cardKey }),
+      undefined,
+    ) as Card
+  }
+
+  it('takes the rating of the latest review of each card, in saving order', () => {
+    const failed = cardAfter(['Good', 'Again'])
+    const other = cardAfter(['Hard'], 'word:25:jp_fr')
+    const reviews = [
+      { cardKey: CARD_KEY, rating: 'Good' },
+      { cardKey: 'word:25:jp_fr', rating: 'Hard' },
+      { cardKey: CARD_KEY, rating: 'Again' },
+    ] as const
+
+    expect(restoreLastRating([failed, other].map(withoutLastRating), reviews)).toEqual([
+      failed,
+      other,
+    ])
+  })
+
+  it.each([
+    [['Again'], 'Again'],
+    [['Good', 'Again'], 'Again'],
+    [['Again', 'Again'], 'Again'],
+    [['Good'], 'Good'],
+    [['Again', 'Good'], 'Good'],
+    [['Again', 'Hard'], 'Good'],
+    [['Hard'], 'Good'],
+  ] as const)(
+    'infers the last rating of a card without review from its interval: %o gives %s',
+    (ratings, expected) => {
+      const [restored] = restoreLastRating([withoutLastRating(cardAfter(ratings))], [])
+
+      expect(restored?.lastRating).toBe(expected)
+    },
+  )
+
+  it('misses an Again that ts-fsrs scheduled beyond one day, after the interval had grown', () => {
+    const forgotten = cardAfter(['Good', 'Good', 'Again'])
+
+    expect(forgotten.scheduledDays).toBe(2)
+    expect(restoreLastRating([withoutLastRating(forgotten)], [])[0]?.lastRating).toBe('Good')
   })
 })
 

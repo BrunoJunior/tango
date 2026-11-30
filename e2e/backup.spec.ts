@@ -72,6 +72,7 @@ test('a backup restores the answered card and its review, every date a Date', as
       cardKey: `kanji:${answered}:meaning`,
       due: expect.stringMatching(/^Date /u),
       lastReview: expect.stringMatching(/^Date /u),
+      lastRating: 'Again',
     }),
   ])
   expect(saved.reviews).toEqual([
@@ -137,6 +138,8 @@ test('a restore over existing data asks first, and changes nothing when declined
       cardKey: 'kanji:鬱:meaning',
       due: 'Date 2026-12-01T18:30:00.000Z',
       lastReview: 'Date 2026-11-28T18:30:00.000Z',
+      // A version 1 file: the last rating comes from the card's latest review (D58).
+      lastRating: 'Good',
     }),
   ])
   expect(restored.reviews.map((review) => review.answeredAt)).toEqual([
