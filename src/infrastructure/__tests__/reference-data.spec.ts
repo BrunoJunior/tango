@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseKanjiList, parseWordForms } from '../reference-data.ts'
+import { parseKanjiList, parseWords } from '../reference-data.ts'
 
 const VALID = {
   character: '言',
@@ -65,24 +65,38 @@ describe('parseKanjiList', () => {
   })
 })
 
-describe('parseWordForms', () => {
+describe('parseWords', () => {
   const word = {
     rank: 25,
     kanjiForm: '言う',
     reading: 'いう',
     category: 'verbe (godan)',
     translation: 'dire',
+    example: '何と言いますか。',
+    exampleTranslation: 'Comment dit-on ?',
+    remark: null,
+    kanaUsual: false,
+    homograph: false,
+    prerequisiteKanji: ['言'],
+    furigana: [{ text: '言', reading: 'い' }, { text: 'う' }],
+    nonJoyo: false,
+  }
+  const particle = {
+    ...word,
+    rank: 1,
+    kanjiForm: null,
+    reading: 'の',
+    remark: 'Particule',
+    prerequisiteKanji: [],
+    furigana: null,
   }
 
-  it('keeps only the fields the legacy import checks', () => {
-    expect(parseWordForms([word, { ...word, rank: 1, kanjiForm: null, reading: 'の' }])).toEqual([
-      { rank: 25, kanjiForm: '言う', reading: 'いう' },
-      { rank: 1, kanjiForm: null, reading: 'の' },
-    ])
+  it('keeps every field of a word', () => {
+    expect(parseWords([word, particle])).toEqual([word, particle])
   })
 
   it.each([null, {}, []])('rejects anything but a non-empty array (%j)', (data) => {
-    expect(() => parseWordForms(data)).toThrow('expected a non-empty array')
+    expect(() => parseWords(data)).toThrow('expected a non-empty array')
   })
 
   it.each([
@@ -90,8 +104,38 @@ describe('parseWordForms', () => {
     ['a missing rank', { ...word, rank: undefined }, 'rank: expected a positive integer'],
     ['an empty kanji form', { ...word, kanjiForm: '' }, 'kanjiForm: expected a non-empty string'],
     ['a missing reading', { ...word, reading: undefined }, 'reading: expected a non-empty string'],
+    [
+      'a missing category',
+      { ...word, category: undefined },
+      'category: expected a non-empty string',
+    ],
+    ['an empty example', { ...word, example: '' }, 'example: expected a non-empty string'],
+    ['an empty remark', { ...word, remark: '' }, 'remark: expected a non-empty string'],
+    ['a non-boolean kana flag', { ...word, kanaUsual: 'no' }, 'kanaUsual: expected a boolean'],
+    [
+      'a missing homograph flag',
+      { ...word, homograph: undefined },
+      'homograph: expected a boolean',
+    ],
+    ['a missing non-jōyō flag', { ...word, nonJoyo: undefined }, 'nonJoyo: expected a boolean'],
+    [
+      'missing prerequisite kanji',
+      { ...word, prerequisiteKanji: undefined },
+      'prerequisiteKanji: expected an array',
+    ],
+    ['empty furigana', { ...word, furigana: [] }, 'furigana: expected a non-empty array'],
+    [
+      'a non-object furigana segment',
+      { ...word, furigana: ['言'] },
+      'furigana: expected an object',
+    ],
+    [
+      'an empty furigana reading',
+      { ...word, furigana: [{ text: '言', reading: '' }] },
+      'furigana.reading: expected a non-empty string',
+    ],
   ])('rejects %s', (_case, entry, message) => {
-    expect(errorChain(() => parseWordForms([entry]))).toBe(
+    expect(errorChain(() => parseWords([entry]))).toBe(
       `Invalid word reference data at index 0 / ${message}`,
     )
   })
