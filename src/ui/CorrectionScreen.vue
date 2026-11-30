@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Claim, QuizItem } from '../application/session.ts'
+import { formatReading, type Claim, type QuizItem } from '../application/session.ts'
 import FuriganaText from './FuriganaText.vue'
 
 const props = defineProps<{
@@ -17,7 +17,7 @@ const typed = computed(() => props.typedAnswer.trim())
 const choseRight = computed(() => props.chosen === props.item.multipleChoice.answer)
 
 function readings(list: readonly string[]): string {
-  return list.length === 0 ? '—' : list.join('、')
+  return list.length === 0 ? '—' : list.map(formatReading).join('、')
 }
 </script>
 
@@ -36,6 +36,15 @@ function readings(list: readonly string[]): string {
       <dd lang="ja">{{ readings(item.kanji.kunReadings) }}</dd>
       <dt>Traits</dt>
       <dd>{{ item.kanji.strokeCount }}</dd>
+      <template v-if="item.knownWords.length > 0">
+        <dt>Mots connus</dt>
+        <dd class="known-words">
+          <template v-for="(word, position) in item.knownWords" :key="word.rank">
+            <template v-if="position > 0">、</template>
+            <FuriganaText v-if="word.furigana" :segments="word.furigana" />
+          </template>
+        </dd>
+      </template>
       <template v-if="chosen !== null">
         <dt>Ton choix</dt>
         <dd>{{ chosen }}</dd>
