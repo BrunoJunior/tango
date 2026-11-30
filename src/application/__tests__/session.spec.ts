@@ -1,8 +1,8 @@
 // Must stay first: it installs the global indexedDB that Dexie needs when database.ts is imported.
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { SessionRecord } from '../../domain/learning/session-record.ts'
-import { DEFAULT_SETTINGS } from '../../domain/learning/settings.ts'
+import type { SessionRecord } from '../../domain/session/session-record.ts'
+import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
 import { addSession, db, saveReview, saveSettings } from '../../infrastructure/database.ts'
 import { nextSessionSize, resumeSession, settleLatestSession, startSession } from '../session.ts'
 

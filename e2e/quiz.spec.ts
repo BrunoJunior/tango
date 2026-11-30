@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { studyDay } from '../src/domain/learning/study-day.ts'
+import { studyDay } from '../src/domain/card/study-day.ts'
 
 interface StoredReview {
   cardKey: string

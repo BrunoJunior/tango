@@ -1,10 +1,10 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
-import BackupScreen from './BackupScreen.vue'
-import HomeScreen from './HomeScreen.vue'
-import SessionScreen from './SessionScreen.vue'
-import SettingsScreen from './SettingsScreen.vue'
-import StatsScreen from './StatsScreen.vue'
-import { useSession } from './use-session.ts'
+import BackupScreen from './backup/BackupScreen.vue'
+import HomeScreen from './home/HomeScreen.vue'
+import SessionScreen from './session/SessionScreen.vue'
+import SettingsScreen from './settings/SettingsScreen.vue'
+import StatsScreen from './stats/StatsScreen.vue'
+import { useSession } from './session/use-session.ts'
 
 export const router = createRouter({
   // Hash URLs: the server and the service worker only ever serve index.html (D81).

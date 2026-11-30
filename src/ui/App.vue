@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import AppButton from './AppButton.vue'
-import HeaderIconLink from './HeaderIconLink.vue'
+import AppButton from './shared/AppButton.vue'
+import HeaderIconLink from './shared/HeaderIconLink.vue'
 import { goHome } from './router.ts'
-import { useSession } from './use-session.ts'
+import { useSession } from './session/use-session.ts'
 
 const route = useRoute()
 const { error, screen, leaveSession } = useSession()

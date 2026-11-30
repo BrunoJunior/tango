@@ -1,4 +1,4 @@
-import { parseLegacyProgress, type LegacyProgress } from '../domain/learning/legacy-progress.ts'
+import { parseLegacyProgress, type LegacyProgress } from '../domain/backup/legacy-progress.ts'
 import { hasUserData, loadSettings, replaceUserData } from '../infrastructure/database.ts'
 import { loadKanji, loadWords } from '../infrastructure/reference-data.ts'
 import { parseImportedFile } from './imported-file.ts'
