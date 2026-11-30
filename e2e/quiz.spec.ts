@@ -14,7 +14,15 @@ interface StoredCard {
   due: Date
 }
 
-function storedRecords<T>(page: Page, storeName: 'cards' | 'reviews'): Promise<T[]> {
+interface StoredSession {
+  id: string
+  type: string
+  startedAt: Date
+  endedAt?: Date
+  score?: number
+}
+
+function storedRecords<T>(page: Page, storeName: 'cards' | 'reviews' | 'sessions'): Promise<T[]> {
   return page.evaluate(
     (name) =>
       new Promise<T[]>((resolve, reject) => {
@@ -182,11 +190,16 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
     await page.getByRole('button', { name: 'Suivant' }).click()
   }
   await expect(page.getByText('Session terminée.')).toBeVisible()
+  await expect(page.getByText('Note : 0 / 20')).toBeVisible()
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
   await page.getByRole('button', { name: 'Commencer' }).click()
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
   await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
+  // Only the finished session is stored: the empty one never started (D75).
+  expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
+    expect.objectContaining({ score: 0 }),
+  ])
 })
 
 test('the correction of a particle shows its note', async ({ page }) => {
@@ -272,4 +285,85 @@ test('the correction of a kanji shows its seen words and readable kun readings',
   await expect(page.getByText('い（う）、こと')).toBeVisible()
   await expect(page.getByText('Mots vus')).toBeVisible()
   await expect(page.locator('.seen-words')).toHaveText('言いう、言葉ことば')
+})
+
+test('a finished session shows its score out of 20 and is stored with it', async ({ page }) => {
+  const now = new Date(2026, 11, 1, 10, 0)
+  await page.clock.install({ time: now })
+  // Each draw keeps its position: the session stays in priority order (D50) and the right choice
+  // comes first.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  const card = (cardKey: string, due: Date, lastReview: Date) => ({
+    cardKey,
+    state: 'review',
+    due: due.toISOString(),
+    stability: 3,
+    difficulty: 5,
+    scheduledDays: 3,
+    learningSteps: 0,
+    reps: 1,
+    lapses: 0,
+    lastReview: lastReview.toISOString(),
+    lastRating: 'Good',
+  })
+  // The daily quotas are used up by 20 kanji and 10 words answered for the first time this
+  // morning: the session holds only the 3 due kanji, 言 then 人 then 大.
+  const thisMorning = new Date(2026, 11, 1, 8, 0)
+  const later = new Date(2026, 11, 5, 8, 0)
+  const answeredToday = [
+    ...[...'一二三四五六七八九十日月火水木金土山川田'].map((kanji) => `kanji:${kanji}:meaning`),
+    ...Array.from({ length: 10 }, (_, index) => `word:${index + 1}:jp_fr`),
+  ].map((cardKey) => card(cardKey, later, thisMorning))
+  const yesterday = new Date(2026, 10, 28, 9, 0)
+  const due = [...'言人大'].map((kanji, index) =>
+    card(`kanji:${kanji}:meaning`, new Date(2026, 11, 1, 7, index), yesterday),
+  )
+  await page.goto('/')
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 3,
+        exportedAt: thisMorning.toISOString(),
+        cards: [...due, ...answeredToday],
+        reviews: [],
+        notes: [],
+        sessions: [],
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await page.getByRole('button', { name: 'Commencer' }).click()
+
+  await expectQuestion(page, 1, 3)
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+  await expectQuestion(page, 2, 3)
+  await page.getByRole('button', { name: 'Pas sûr' }).click()
+  await page.locator('.choices').getByRole('button').first().click()
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expectQuestion(page, 3, 3)
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+
+  // (2 L+ + 0.5 × 1 Q+) / 3 × 20 = 16.67, shown with one decimal.
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+  await expect(page.getByText('Note : 16,7 / 20')).toBeVisible()
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews.map((review) => review.path)).toEqual(['L+', 'Q+', 'L+'])
+  const [session, ...others] = await storedRecords<StoredSession>(page, 'sessions')
+  expect(others).toEqual([])
+  expect(session).toEqual({
+    id: reviews[0]?.sessionId,
+    type: 'normal',
+    startedAt: expect.any(Date),
+    endedAt: expect.any(Date),
+    score: 50 / 3,
+  })
+  expect(session?.startedAt.getTime()).toBeGreaterThanOrEqual(now.getTime())
+  expect(session?.endedAt?.getTime()).toBeGreaterThanOrEqual(session?.startedAt.getTime() ?? 0)
 })

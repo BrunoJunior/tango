@@ -23,6 +23,7 @@ export async function importLegacyProgress(
     cards: [...progress.kanjiCards, ...progress.wordCards],
     reviews: [],
     notes: progress.notes,
+    sessions: [],
   })
   return {
     kanji: progress.kanjiCards.length,
