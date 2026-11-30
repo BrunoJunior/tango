@@ -15,6 +15,18 @@ const props = defineProps<{
 const emit = defineEmits<{ claim: [claim: Claim]; choose: [choice: string] }>()
 const typedAnswer = defineModel<string>('typedAnswer', { required: true })
 const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props.item.word) : null))
+
+/**
+ * Enter in the answer field is "Je sais" (D100), except on a blank answer, while busy or within
+ * the tap guard of the app shell (its `settling` class, D43), and while an input method converts
+ * kana: that Enter only confirms the conversion (keyCode 229 where `isComposing` is missing).
+ */
+function onEnter(event: KeyboardEvent): void {
+  const composing = event.isComposing || event.keyCode === 229
+  const settling = (event.target as HTMLElement).closest('.settling') !== null
+  if (composing || settling || props.busy || typedAnswer.value.trim() === '') return
+  emit('claim', 'know')
+}
 </script>
 
 <template>
@@ -44,7 +56,14 @@ const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props
   <template v-else>
     <label>
       {{ item.kind === 'kanji' ? 'Sens' : 'Traduction' }} (facultatif)
-      <input v-model="typedAnswer" type="text" autocomplete="off" autocapitalize="off" />
+      <input
+        v-model="typedAnswer"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        enterkeyhint="done"
+        @keydown.enter="onEnter"
+      />
     </label>
     <div class="mt-auto grid grid-cols-3 gap-3 pb-2">
       <AppButton type="button" variant="primary" :disabled="busy" @click="emit('claim', 'know')">

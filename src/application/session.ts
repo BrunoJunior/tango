@@ -4,6 +4,7 @@ import {
   type MultipleChoice,
 } from '../domain/session/multiple-choice.ts'
 import { seenWordsWithKanji } from '../domain/session/seen-words.ts'
+import { matchesMeanings } from '../domain/session/typed-answer.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/card/review.ts'
 import {
   composeSession,
@@ -218,6 +219,14 @@ async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
     seenWords:
       item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
   }))
+}
+
+/** Whether the answer typed on a question is one of its meanings or of its translation (D100). */
+export function typedAnswerMatches(item: QuizItem, typedAnswer: string): boolean {
+  return matchesMeanings(
+    typedAnswer,
+    item.kind === 'kanji' ? item.kanji.meanings : [item.word.translation],
+  )
 }
 
 export interface AnsweredQuestion {

@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import {
   answerQuestion,
   finishSession,
+  typedAnswerMatches,
   type Claim,
   type SelfAssessment,
   type Session,
@@ -15,6 +16,8 @@ const index = ref(0)
 const claim = ref<Claim | null>(null)
 /** The choice picked after "Pas sûr", once saved; null otherwise. */
 const chosen = ref<string | null>(null)
+/** True once "Je sais" found the typed answer right: saved as L+, no self-assessment (D100). */
+const matched = ref(false)
 const typedAnswer = ref('')
 /** Score out of 20, set once the last answer of the session is saved. */
 const score = ref<number | null>(null)
@@ -59,6 +62,10 @@ function leaveSession(): void {
 async function onClaim(choice: Claim): Promise<void> {
   // "Je ne sais pas" already settles the answer path: save it before showing the correction.
   if (choice === 'dontKnow' && !(await save({ claim: 'dontKnow' }))) return
+  if (choice === 'know' && current.value && typedAnswerMatches(current.value, typedAnswer.value)) {
+    if (!(await save({ claim: 'know', wasRight: true }))) return
+    matched.value = true
+  }
   claim.value = choice
 }
 
@@ -79,6 +86,7 @@ function next(): void {
 function showQuestion(): void {
   claim.value = null
   chosen.value = null
+  matched.value = false
   typedAnswer.value = ''
 }
 
@@ -120,6 +128,7 @@ export function useSession() {
     index,
     claim,
     chosen,
+    matched,
     typedAnswer,
     score,
     busy,

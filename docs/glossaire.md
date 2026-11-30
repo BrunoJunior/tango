@@ -47,6 +47,9 @@
 | Session en cours | `useSession()` | Session affichée par l'écran de session, en mémoire : position, premier choix, saisie, note (D83) |
 | En-tête | — | Haut de l'écran : « Tango » et, hors session, les icônes Sauvegarde et Paramètres, « Tango » menant alors à l'accueil (D84) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
+| Saisie reconnue | `matchesMeanings()`, `typedAnswerMatches()`, `matched` | Saisie dont chaque sens est un sens du kanji ou de la traduction du mot, sans casse, accents ni ponctuation autour : « Je sais » l'enregistre en `L+` sans auto-évaluation (D100) |
+| Sens d'un texte | `splitMeanings()` | Les sens d'une liste de sens, d'une traduction ou d'une saisie : précisions entre parenthèses retirées, coupe sur « ; », « , » et « : » (D67, D100) |
+| Saisie japonaise reconnue | `matchesJapanese()` | Saisie égale à la forme kanji ou à la lecture d'un mot, hiragana et katakana confondus : pour `fr_jp` (#56, D100) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
 | Kanji prérequis | `prerequisiteKanji` | Kanji jōyō d'un mot à connaître avant son déblocage. Jamais 々 ni un kanji hors jōyō ; aucun pour un mot en kana |
 | Rang d'introduction | `introductionRank` | Position d'un kanji dans l'ordre d'apprentissage (`regles.md` §6), à partir de 1 |

@@ -10,22 +10,28 @@ const props = defineProps<{
   typedAnswer: string
   /** The choice picked after "Pas sûr", else null. */
   chosen: string | null
+  /** The typed answer was found right on "Je sais" (D100). */
+  matched: boolean
   busy: boolean
 }>()
 const emit = defineEmits<{ checked: [wasRight: boolean]; next: [] }>()
 
 const typed = computed(() => props.typedAnswer.trim())
-const choseRight = computed(() => props.chosen === props.item.multipleChoice.answer)
+/** Right or wrong once known without self-assessment: a choice, or a matched typed answer. */
+const verdict = computed(() => {
+  if (props.chosen !== null) return props.chosen === props.item.multipleChoice.answer
+  return props.matched ? true : null
+})
 </script>
 
 <template>
   <p
-    v-if="chosen !== null"
+    v-if="verdict !== null"
     class="text-center text-xl font-semibold"
-    :class="choseRight ? 'text-success' : 'text-error'"
+    :class="verdict ? 'text-success' : 'text-error'"
     role="status"
   >
-    {{ choseRight ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
+    {{ verdict ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
   </p>
   <ItemDetail :item="item">
     <template v-if="chosen !== null">
@@ -38,7 +44,7 @@ const choseRight = computed(() => props.chosen === props.item.multipleChoice.ans
     </template>
   </ItemDetail>
   <div class="mt-auto grid grid-cols-2 gap-3 pb-2">
-    <template v-if="claim === 'know'">
+    <template v-if="claim === 'know' && !matched">
       <AppButton type="button" variant="primary" :disabled="busy" @click="emit('checked', true)">
         J'avais juste
       </AppButton>

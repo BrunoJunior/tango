@@ -55,7 +55,8 @@ test('each answer is saved with its path, rating and typed answer', async ({ pag
   await page.getByRole('button', { name: 'Suivant' }).click()
 
   await expectQuestion(page, 2)
-  await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('dire')
+  // Never a meaning: the answer is not found right, the learner assesses it (D100).
+  await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('pas une réponse')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(page.getByText('Ta réponse')).toBeVisible()
   await page.getByRole('button', { name: "J'avais juste" }).click()
@@ -77,7 +78,7 @@ test('each answer is saved with its path, rating and typed answer', async ({ pag
       cardKey: expect.stringMatching(CARD_KEY),
       path: 'L+',
       rating: 'Good',
-      typedAnswer: 'dire',
+      typedAnswer: 'pas une réponse',
     }),
     expect.objectContaining({
       cardKey: expect.stringMatching(CARD_KEY),
@@ -88,6 +89,99 @@ test('each answer is saved with its path, rating and typed answer', async ({ pag
   expect(reviews[0]).not.toHaveProperty('typedAnswer')
   expect(new Set(reviews.map((review) => review.cardKey)).size).toBe(3)
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
+})
+
+test('a typed answer found right is saved as L+ without self-assessment, else assessed', async ({
+  page,
+}) => {
+  // Each draw keeps its position: the session is in priority order (言, 人, 良, 見, 日, 一).
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  const answer = page.getByRole('textbox', { name: /\(facultatif\)$/u })
+  const verdict = page.getByText('Bonne réponse !')
+  const right = page.getByRole('button', { name: "J'avais juste" })
+
+  await expectQuestion(page, 1)
+  await answer.fill('  DIRE ')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(verdict).toBeVisible()
+  await expect(page.getByText('Ta réponse')).toBeVisible()
+  await expect(right).toBeHidden()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+
+  await expectQuestion(page, 2)
+  await answer.fill('etre Humain')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(verdict).toBeVisible()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+
+  await expectQuestion(page, 3)
+  await answer.fill('gentil')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(page.getByText('gentil', { exact: true })).toBeVisible()
+  await expect(verdict).toBeHidden()
+  await right.click()
+
+  await expectQuestion(page, 4)
+  await answer.fill('voir, regarder')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(verdict).toBeVisible()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+
+  await expectQuestion(page, 5)
+  await answer.fill('lune')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais faux" }).click()
+
+  // Nothing typed: the learner assesses, as before.
+  await expectQuestion(page, 6)
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(verdict).toBeHidden()
+  await right.click()
+  await expectQuestion(page, 7)
+
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews.map(({ cardKey, path, typedAnswer }) => ({ cardKey, path, typedAnswer }))).toEqual(
+    [
+      { cardKey: 'kanji:言:meaning', path: 'L+', typedAnswer: 'DIRE' },
+      { cardKey: 'kanji:人:meaning', path: 'L+', typedAnswer: 'etre Humain' },
+      { cardKey: 'kanji:良:meaning', path: 'L+', typedAnswer: 'gentil' },
+      { cardKey: 'kanji:見:meaning', path: 'L+', typedAnswer: 'voir, regarder' },
+      { cardKey: 'kanji:日:meaning', path: 'L-', typedAnswer: 'lune' },
+      { cardKey: expect.stringMatching(CARD_KEY), path: 'L+', typedAnswer: undefined },
+    ],
+  )
+})
+
+test('Enter validates a typed answer, never a blank one nor an input method conversion', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  const answer = page.getByRole('textbox', { name: /\(facultatif\)$/u })
+  await expectQuestion(page, 1)
+  await expect(answer).toHaveAttribute('enterkeyhint', 'done')
+  // Past the tap guard (D43), which also holds Enter back.
+  await expect(page.getByRole('main')).not.toContainClass('settling')
+
+  // Each step would remove the field if it validated: the next one would then fail.
+  await answer.press('Enter')
+  await answer.fill('dire')
+  await answer.dispatchEvent('keydown', { key: 'Enter', isComposing: true })
+  await expect(answer).toHaveValue('dire')
+  await answer.press('Enter')
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
+
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews).toEqual([
+    expect.objectContaining({ cardKey: 'kanji:言:meaning', path: 'L+', typedAnswer: 'dire' }),
+  ])
 })
 
 test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ or Q-', async ({

@@ -19,19 +19,20 @@
 
 ## 3. Déroulé d'une question (V1, validé)
 
-Pas d'IA. L'utilisateur s'auto-évalue.
+Pas d'IA. L'utilisateur s'auto-évalue, sauf quand sa saisie est reconnue comme une bonne réponse (§12, D100).
 
 Règle clé : **le QCM n'est jamais proposé après l'affichage de la réponse**, sinon il ne sert à rien.
 
 1. L'appli affiche l'élément (kanji ou mot).
 2. L'utilisateur choisit : **Je sais** / **Pas sûr** / **Je ne sais pas**.
 3. Selon le choix :
-   - **Je sais** : la réponse s'affiche. L'utilisateur choisit **J'avais juste** ou **J'avais faux**. S'il avait faux, c'est un excès de confiance : pas de QCM.
+   - **Je sais** : si la saisie est reconnue (§12), la correction affiche « Bonne réponse ! » et la réponse compte comme un rappel libre réussi, sans auto-évaluation. Sinon (saisie vide ou non reconnue), la réponse s'affiche avec la saisie, et l'utilisateur choisit **J'avais juste** ou **J'avais faux**. S'il avait faux, c'est un excès de confiance : pas de QCM.
    - **Pas sûr** : un QCM à 4 choix est proposé directement, sans afficher la réponse. La bonne réponse est l'un des 4 choix.
    - **Je ne sais pas** : la réponse s'affiche, pour apprendre. Pas de QCM.
 
 | Parcours | Code |
 | --- | --- |
+| Je sais, saisie reconnue | `L+` |
 | Je sais, puis J'avais juste | `L+` |
 | Je sais, puis J'avais faux | `L-` |
 | Pas sûr, puis QCM réussi | `Q+` |
@@ -241,6 +242,9 @@ Validé :
 - Validé : saisie facultative. La réponse saisie est stockée à chaque fois, juste ou fausse (utile pour une future correction par IA).
 - Validé (D68) : avec « Pas sûr », la saisie faite avant est stockée avec la réponse du QCM ; elle disparaît quand les choix s'affichent.
 - En `fr_jp`, la saisie se fait avec le clavier japonais du téléphone.
+- Validé (D100) : vérification automatique. Avec « Je sais », une saisie non vide est comparée aux bonnes réponses : les sens du kanji, ou la traduction du mot `jp_fr`, découpés en sens comme pour le QCM (D67 : précisions entre parenthèses retirées, coupe sur « ; », « , » et « : »). Elle est reconnue si chacun de ses sens, découpés de la même façon (sens vides ignorés), est l'un d'eux : « voir, regarder » est reconnu pour 見, « voir, entendre » ne l'est pas. Comparaison sans la casse, ni les accents, ni les espaces de bord et répétés, ni la ponctuation et les guillemets autour d'un sens ; « œ » vaut « oe », « ’ » vaut « ' », « … » vaut « ... ». Jamais une partie d'un sens : « temps » n'est pas « temps libre ». Les marques de voisement des kana sont gardées (が n'est pas か).
+- Validé (D100) : en `fr_jp` (#56), la saisie sera reconnue si elle est la forme kanji ou la lecture du mot, hiragana et katakana confondus, pleine et demi-largeur confondues.
+- Validé (D100) : dans le champ de saisie, Entrée vaut « Je sais » (le clavier Android montre une touche de validation). Champ vide : Entrée ne fait rien. Pendant une conversion du clavier japonais (kana en kanji), Entrée ne fait que valider la conversion. Entrée est ignorée pendant les 350 ms de garde d'un nouvel écran (D43), comme un tap.
 
 ## 13. Contenu de la correction (V1, validé)
 

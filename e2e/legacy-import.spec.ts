@@ -123,7 +123,8 @@ test('a due imported word is asked without furigana, then corrected in full', as
   await expect(correction).toContainText('この動物は日本語で何と言いますか。')
   await expect(correction).toContainText('Comment dit-on cet animal en japonais ?')
   await expect(page.getByText('synthetic word note')).toBeVisible()
-  await page.getByRole('button', { name: "J'avais juste" }).click()
+  // "dire" is one of the meanings of the translation: saved as L+ without self-assessment (D100).
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
 
   await expect.poll(() => storedWordCard(page)).toMatchObject({ reps: 2, lastRating: 'Good' })
 })
