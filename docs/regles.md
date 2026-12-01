@@ -8,7 +8,7 @@
 | Type | Clé | Facettes testées |
 | --- | --- | --- |
 | Kanji | le caractère | `sens` uniquement (pas encore les lectures) |
-| Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais) pas encore introduit |
+| Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais) : question posée (D101), cartes pas encore créées (#57) |
 
 - Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. `fr_jp` remplace `jp_fr` lors d'une révision.
 - Validé (D101, V1) : la question `fr_jp` (#56) montre la traduction du mot, sous « Français → japonais », et sa catégorie ; le mot japonais est attendu. Elle est posée pour une carte `word:<rang>:fr_jp` due, comme toute révision ; la création de ces cartes viendra avec #57.
