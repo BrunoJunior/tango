@@ -10,7 +10,8 @@
 | 4. Navigation | Des écrans dédiés, le retour arrière qui ne quitte pas l'appli | Reprise d'une session interrompue (rechargement, appli fermée) : « Reprendre la session (n / total) » sur l'accueil. Routes (vue-router ; Pinia n'est pas un routeur et reste exclu, `regles-codage.md` §6). Retour arrière d'Android : revient à l'écran précédent, pendant une session ramène à l'accueil. Icônes dans l'en-tête plutôt qu'un menu burger, tant qu'il y a peu d'écrans. Écran Sauvegarde (export, import de l'existant, restauration, sortis de l'accueil). Écran de paramètres (icône roue dentée, D46). Bouton de l'accueil avec le nombre de questions de la session, et le total dû quand la limite coupe (« Réviser (50 / 112) »). |
 | 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
 | 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre et choix du thème, tuiles « Dernière note » et « Moyenne » (accueil et Stats) avec leur sous-écran de détail, détails des graphiques en sous-écrans, lignes de repère et base des graphiques, Paramètres en tuiles. Tests e2e plus légers. |
-| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; erreur des Paramètres visible près du champ refusé ; jamais les deux facettes d'un mot le même jour ; facette lecture des mots. |
+| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; erreur des Paramètres visible près du champ refusé ; jamais les deux facettes d'un mot le même jour ; facette lecture des mots ; lectures longues des kanji qui ne débordent plus. |
+| 8. Recherche | Retrouver n'importe quel élément | Écran de recherche (icône loupe de l'en-tête) : sens et traductions en alphabet latin, lectures, kanji et formes en kana ou kanji ; fiches complètes parcourues une à une, note modifiable. Complétion JLPT en anneaux concentriques. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
@@ -24,11 +25,13 @@ Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind C
 
 Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité, clair et sombre → #67 choix du thème → #82 tests e2e plus légers → #55 tuile « Dernière note » → #85 détails des graphiques en sous-écrans → #86 tuile « Moyenne » → #89 lignes de repère des graphiques → #90 Paramètres en tuiles → #96 base des graphiques et échelle du taux d'erreur.
 
-Sprints 1 à 6 terminés.
+Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour) → #103 lectures longues des kanji.
 
-Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour).
+Sprints 1 à 7 terminés.
 
-Idées pour plus tard, hors sprint : #61 prononciation des mots ; #91 complétion JLPT en anneaux concentriques (maquettes et couleurs par thème à proposer d'abord).
+Ordre du sprint 8 : #105 écran de recherche → #91 complétion JLPT en anneaux concentriques (maquettes et couleurs par thème à proposer d'abord).
+
+Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
 Pourquoi cet ordre :
 
