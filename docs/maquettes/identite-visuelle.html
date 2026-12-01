@@ -1,0 +1,424 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Identité visuelle Tango</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400&text=%E6%B0%B4%E5%8D%98&display=swap"
+/>
+<style>
+  /* Layout: one section per palette direction; light and dark rows of three phone mock-ups. */
+  :root {
+    --page-bg: #f4f4f6;
+    --page-fg: #1c1d22;
+    --page-muted: #5d6170;
+    --frame: #26272d;
+    --line: #dcdde3;
+    --font-ui: system-ui, sans-serif;
+    --font-ja: 'Noto Sans JP', 'Noto Sans CJK JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --page-bg: #121317;
+      --page-fg: #ececf1;
+      --page-muted: #a4a7b4;
+      --frame: #3a3c45;
+      --line: #2c2e36;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --page-bg: #121317;
+    --page-fg: #ececf1;
+    --page-muted: #a4a7b4;
+    --frame: #3a3c45;
+    --line: #2c2e36;
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--page-bg);
+    color: var(--page-fg);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px;
+  }
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+  }
+  h1 {
+    font-size: 1.75rem;
+    margin: 0;
+    text-wrap: balance;
+  }
+  .intro p {
+    margin: 6px 0 0;
+    max-width: 65ch;
+    color: var(--page-muted);
+  }
+  section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  section h2 {
+    margin: 0;
+    font-size: 1.35rem;
+  }
+  section h2 span {
+    color: var(--page-muted);
+    font-weight: 400;
+    font-size: 1rem;
+  }
+  .mood {
+    margin: 0;
+    max-width: 65ch;
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .sw {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .sw i {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    display: block;
+  }
+  .row-label {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--page-muted);
+    margin: 4px 0 -6px;
+  }
+  .screens {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    padding: 6px 2px 14px;
+  }
+
+  /* Phone mock-ups: each palette sets its own tokens on .light / .dark, independent of the page theme. */
+  .phone {
+    flex: none;
+    width: 214px;
+    padding: 7px;
+    border-radius: 30px;
+    background: var(--frame);
+  }
+  .screen {
+    height: 430px;
+    border-radius: 23px;
+    background: var(--grad);
+    color: var(--ink);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12px;
+    overflow: hidden;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .bar b {
+    font-size: 15px;
+    margin-right: auto;
+  }
+  .bar svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--muted);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .btn {
+    border-radius: 12px;
+    padding: 9px 6px;
+    text-align: center;
+    font-weight: 600;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    font-size: 11px;
+  }
+  .btn.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-size: 14px;
+    padding: 12px;
+  }
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--tile-border);
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border-radius: 16px;
+    padding: 11px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .score {
+    font-size: 24px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .kanji {
+    font-family: var(--font-ja);
+    font-size: 92px;
+    text-align: center;
+    line-height: 1.15;
+    margin: 8px 0;
+  }
+  .field {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    height: 32px;
+  }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .grid3 .btn.primary {
+    font-size: 11px;
+    padding: 9px 6px;
+  }
+  .track {
+    height: 8px;
+    border-radius: 4px;
+    background: var(--track);
+    overflow: hidden;
+  }
+  .track i {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 4px;
+  }
+  .lvl {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 600;
+  }
+  svg.chart rect {
+    fill: var(--accent);
+  }
+  svg.chart text {
+    fill: var(--muted);
+    font-size: 9px;
+    font-family: var(--font-ui);
+  }
+  svg.line polyline {
+    stroke: var(--accent);
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  svg.line circle {
+    fill: var(--accent);
+  }
+
+  .screens {
+    --tile-border: transparent;
+    --blur: none;
+    --track: var(--border);
+  }
+  /* Frosted glass: translucent tiles blurring soft colour patches placed behind them. */
+  .verre.light {
+    --grad:
+      radial-gradient(circle at 15% 62%, #c9defa 0, transparent 42%),
+      radial-gradient(circle at 90% 85%, #e2d6f8 0, transparent 48%),
+      radial-gradient(circle at 80% 15%, #d3eef4 0, transparent 40%), #f2f6fc;
+    --tile: rgb(255 255 255 / 0.55);
+    --tile-border: rgb(255 255 255 / 0.8);
+    --blur: blur(14px) saturate(140%);
+    --surface: rgb(255 255 255 / 0.75);
+    --ink: #172033;
+    --muted: #4b5770;
+    --accent: #1e3a5f;
+    --on-accent: #ffffff;
+    --border: #6b7a95;
+    --track: rgb(30 58 95 / 0.15);
+    --shadow: 0 4px 18px rgb(30 58 95 / 0.12);
+  }
+  .verre.dark {
+    --grad:
+      radial-gradient(circle at 15% 62%, #1e3358 0, transparent 42%),
+      radial-gradient(circle at 90% 85%, #2d2352 0, transparent 48%),
+      radial-gradient(circle at 80% 15%, #143a44 0, transparent 40%), #0f1420;
+    --tile: rgb(255 255 255 / 0.07);
+    --tile-border: rgb(255 255 255 / 0.12);
+    --blur: blur(14px) saturate(140%);
+    --surface: rgb(255 255 255 / 0.06);
+    --ink: #e9eef7;
+    --muted: #b4bfd2;
+    --accent: #a9c8f0;
+    --on-accent: #0f2038;
+    --border: #8593ae;
+    --track: rgb(255 255 255 / 0.12);
+    --shadow: 0 4px 18px rgb(0 0 0 / 0.5);
+  }
+</style>
+
+<main>
+  <div class="intro">
+    <h1>Identité visuelle Tango</h1>
+    <p>
+      Piste retenue (#65, D105) : Ciel d'encre, verre poli. Maquettes de l'accueil (avec la tuile de
+      score de #55), d'une question de kanji et des statistiques, en clair et en sombre. Référence :
+      <code>docs/identite-visuelle.md</code>. Capture : <code>identite-visuelle.png</code>.
+    </p>
+  </div>
+  <div id="dirs"></div>
+</main>
+
+<template id="phones">
+  <div class="phone">
+    <div class="screen">
+      <div class="bar">
+        <b>Tango</b>
+        <svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+        <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z M8 4v5h7V4 M8 20v-6h8v6" /></svg>
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"
+          />
+        </svg>
+      </div>
+      <div class="spacer"></div>
+      <div class="btn primary">Réviser (32 / 80)</div>
+      <div class="tile">
+        <span class="muted">Dernière session</span>
+        <span class="score">16,7 / 20</span>
+        <span class="muted">hier, 21 h 40</span>
+        <svg class="line" viewBox="0 0 170 44" aria-hidden="true">
+          <polyline points="5,30 30,24 55,34 80,20 105,22 130,12 160,16" />
+          <circle cx="160" cy="16" r="3.5" />
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="screen">
+      <p class="muted" style="margin: 0; text-align: right">12 / 32</p>
+      <div class="kanji" lang="ja">水</div>
+      <span>Sens (facultatif)</span>
+      <div class="field"></div>
+      <div class="spacer"></div>
+      <div class="grid3">
+        <div class="btn primary">Je sais</div>
+        <div class="btn">Pas sûr</div>
+        <div class="btn">Je ne sais pas</div>
+      </div>
+    </div>
+  </div>
+  <div class="phone">
+    <div class="screen">
+      <b style="font-size: 15px">Statistiques</b>
+      <div class="tile">
+        <div class="lvl"><span>JLPT N5</span><span>64 %</span></div>
+        <div class="track"><i style="width: 64%"></i></div>
+      </div>
+      <div class="tile">
+        <div class="lvl"><span>JLPT N4</span><span>22 %</span></div>
+        <div class="track"><i style="width: 22%"></i></div>
+      </div>
+      <div class="tile">
+        <span class="muted">Questions par jour</span>
+        <svg class="chart" viewBox="0 0 170 80" aria-hidden="true">
+          <rect x="6" y="38" width="16" height="30" rx="3" />
+          <rect x="30" y="20" width="16" height="48" rx="3" />
+          <rect x="54" y="44" width="16" height="24" rx="3" />
+          <rect x="78" y="10" width="16" height="58" rx="3" />
+          <rect x="102" y="30" width="16" height="38" rx="3" />
+          <rect x="126" y="52" width="16" height="16" rx="3" />
+          <rect x="150" y="26" width="16" height="42" rx="3" />
+          <text x="11" y="78">L</text>
+          <text x="34" y="78">M</text>
+          <text x="58" y="78">M</text>
+          <text x="84" y="78">J</text>
+          <text x="107" y="78">V</text>
+          <text x="131" y="78">S</text>
+          <text x="155" y="78">D</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const dirs = [
+    {
+      id: 'verre',
+      name: "Ciel d'encre, verre poli",
+      sub: 'tuiles translucides',
+      mood: 'Le fond porte quelques taches de couleur floues (ciel, lavande, turquoise pâle). Les tuiles sont en verre dépoli : du blanc translucide qui floute ce qui passe derrière, avec un fin liseré clair. En sombre, un verre fumé sur bleu nuit.',
+      sw: [
+        ['Fond', '#f2f6fc'],
+        ['Tache ciel', '#c9defa'],
+        ['Tache lavande', '#e2d6f8'],
+        ['Tache turquoise', '#d3eef4'],
+        ['Fond sombre', '#0f1420'],
+        ['Tache sombre', '#1e3358'],
+      ],
+    },
+  ]
+  const tpl = document.getElementById('phones')
+  const root = document.getElementById('dirs')
+  root.style.cssText = 'display:flex;flex-direction:column;gap:48px'
+  for (const d of dirs) {
+    const s = document.createElement('section')
+    s.innerHTML = `<h2>${d.name} <span>· ${d.sub}</span></h2><p class="mood">${d.mood}</p>
+    <div class="swatches">${d.sw.map(([n, c]) => `<span class="sw"><i style="background:${c}"></i>${n}</span>`).join('')}</div>`
+    for (const [mode, label] of [
+      ['light', 'Clair'],
+      ['dark', 'Sombre'],
+    ]) {
+      const p = document.createElement('p')
+      p.className = 'row-label'
+      p.textContent = label
+      s.append(p)
+      const row = document.createElement('div')
+      row.className = `screens ${d.id} ${mode}`
+      row.append(tpl.content.cloneNode(true))
+      s.append(row)
+    }
+    root.append(s)
+  }
+</script>

@@ -24,7 +24,7 @@ Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind C
 
 Sprints 1 à 5 terminés.
 
-Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité → #67 mode sombre → #55 tuiles de l'accueil.
+Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité, clair et sombre → #67 choix du thème → #55 tuiles de l'accueil.
 
 Ordre du sprint 7 : #60 modification des notes → #77 une seule facette par mot et par jour.
 

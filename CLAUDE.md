@@ -11,6 +11,7 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 - `docs/technique.md` : pile, modèle de données, architecture
 - `docs/regles-codage.md` : règles de codage (obligatoires)
 - `docs/glossaire.md` : termes FR et noms dans le code
+- `docs/identite-visuelle.md` : couleurs, formes, effets, icônes (D105)
 - `docs/plan.md` : sprints
 
 ## Méthode
