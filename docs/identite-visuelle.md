@@ -94,7 +94,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 - Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Un thème choisi dans les Paramètres pointe leur `media` sur lui (D107). Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
-- Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 % ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
+- Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 %, pleine à la base (D114) ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
 
 ## Contrastes
 

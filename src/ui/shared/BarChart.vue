@@ -7,7 +7,7 @@ const props = defineProps<{
   values: readonly (number | null)[]
   /** Value at the top of the chart; a count chart takes `countChartMax` so each quarter is whole (D112). */
   max: number
-  /** Values are rates, from 0 to 1: the lines read « 100 % », « 75 % »… */
+  /** Values are rates, from 0 to 1: the lines read as percentages (« 80 % », « 60 % »…). */
   percent?: boolean
   tone: 'accent' | 'error'
   /** Study day of each value, `YYYY-MM-DD`: the first and last go under the chart. */
@@ -79,6 +79,15 @@ const range = computed(() =>
         :y2="line.y"
         vector-effect="non-scaling-stroke"
         :stroke-dasharray="line.dashed ? '4 3' : undefined"
+        class="stroke-border/50"
+      />
+      <!-- The base, solid, without a value (D114). -->
+      <line
+        x1="0"
+        :x2="values.length"
+        :y1="HEIGHT"
+        :y2="HEIGHT"
+        vector-effect="non-scaling-stroke"
         class="stroke-border/50"
       />
       <rect
