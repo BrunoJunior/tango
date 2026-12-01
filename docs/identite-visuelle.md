@@ -32,7 +32,7 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-accent` | `#1e3a5f` | `#a9c8f0` | Bouton principal, icônes, barres, liens |
 | `--color-on-accent` | `#ffffff` | `#0f2038` | Texte sur l'accent et sur les rubans |
 | `--color-shadow` (nouveau) | `rgb(30 58 95 / 0.12)` | `rgb(0 0 0 / 0.5)` | Couleur de `--shadow-soft` : le thème sombre ne redéfinit que la couleur |
-| `--color-border` | `#6b7a95` | `#8593ae` | Bordure des champs et des boutons secondaires, barre à zéro |
+| `--color-border` | `#6b7a95` | `#8593ae` | Bordure des champs et des boutons secondaires, barre à zéro ; à 50 % d'opacité, lignes de repère des graphiques (D112) |
 | `--color-selected` | `#dce6f3` | `#24314a` | Icône de l'écran ouvert, piste des barres de progression |
 | `--color-success` | `#155c33` | `#8fd6a6` | Verdict juste |
 | `--color-error` | `#a3261b` | `#ffaca2` | Verdict faux, messages d'erreur, champ invalide |
@@ -94,6 +94,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 - Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Un thème choisi dans les Paramètres pointe leur `media` sur lui (D107). Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
+- Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 % ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
 
 ## Contrastes
 
@@ -111,6 +112,10 @@ Deux vérifications.
 | Texte du bouton principal | 11,5:1 | 9,5:1 |
 | Texte des rubans kanji / mot | 8,6:1 / 7,4:1 | 9,1:1 / 9,7:1 |
 | Bordure des champs (1.4.11) | 3,1:1 | 3,2:1 |
+| Ligne de repère (bordure à 50 %) sur la tuile, D112 | 1,7:1 | 2,2:1 |
+| Barre (accent / erreur) sur une ligne de repère, D112 | 5,0:1 / 3,8:1 | 3,8:1 / 3,6:1 |
+
+Les lignes de repère restent volontairement pâles, sous 3:1 : elles aident à lire les barres sans s'y confondre ; leurs valeurs écrites (texte secondaire) et les sous-écrans portent l'information (D110, D112).
 
 2. Sur le rendu (#66) : captures Playwright à 390 px de large (Chrome), pixels du fond lus dans les zones sans texte (marge intérieure des tuiles des statistiques et des plus ratés, fond de l'accueil et de la question), puis contraste de chaque couleur de texte contre le pixel le plus clair et le plus sombre relevé. Le flou et `saturate(140%)` éclaircissent une tuile sombre posée sur une tache plus que le calcul ne le prévoyait : avec les premières taches sombres (`#1e3358`, `#2d2352`, `#143a44`), le texte secondaire tombait à 4,1:1. Les taches sombres ont été foncées d'environ 20 % et l'erreur sombre éclaircie (`#ff9b8f` → `#ffaca2`). Minimum mesuré ensuite :
 

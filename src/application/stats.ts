@@ -15,6 +15,7 @@ export {
   type AverageScore,
   type MonthlyAverage,
 } from '../domain/stats/average-score.ts'
+export { countChartMax, referenceLines } from '../domain/stats/chart-scale.ts'
 export { completionPercentText, type LevelCompletion } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'

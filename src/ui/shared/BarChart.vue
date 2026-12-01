@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { referenceLines } from '../../application/stats.ts'
 
 const props = defineProps<{
   /** One value per bar, oldest first; null draws no bar (a gap). */
   values: readonly (number | null)[]
-  /** Value at the top of the chart. */
+  /** Value at the top of the chart: a whole number at each quarter (D112). */
   max: number
-  /** Axis hint for `max`: « 42 », « 100 % ». */
-  maxText: string
+  /** Values are rates, from 0 to 1: the lines read « 100 % », « 75 % »… */
+  percent?: boolean
   tone: 'accent' | 'error'
   /** Study day of each value, `YYYY-MM-DD`: the first and last go under the chart. */
   days?: readonly string[]
@@ -31,6 +32,15 @@ const bars = computed(() =>
   ),
 )
 
+// Solid at the top and the middle, dashed at the quarters (D112).
+const lines = computed(() =>
+  referenceLines(props.max, props.percent ? 'percent' : 'count').map(({ share, text }) => ({
+    y: HEIGHT * (1 - share),
+    dashed: share % 0.5 !== 0,
+    text,
+  })),
+)
+
 const axisDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
 /** First and last day under the chart. */
 const range = computed(() =>
@@ -45,13 +55,29 @@ const range = computed(() =>
 <template>
   <!-- The table of the sub-screen the tile opens carries the values: the drawing is hidden from
        screen readers (D110). -->
-  <div aria-hidden="true">
-    <p class="text-axis text-muted">{{ maxText }}</p>
+  <!-- Labels in HTML beside the stretched drawing, which would distort SVG text; each sits on its
+       line, its row a quarter of the drawing's height (D112). -->
+  <div aria-hidden="true" class="grid grid-cols-[max-content_1fr] gap-x-2 pt-2.5">
+    <p class="grid h-24 grid-rows-4 text-right text-axis text-muted tabular-nums">
+      <span v-for="line in lines" :key="line.y" class="-translate-y-1/2">{{ line.text }}</span>
+    </p>
     <svg
       :viewBox="`0 0 ${values.length} ${HEIGHT}`"
       preserveAspectRatio="none"
-      class="block h-24 w-full"
+      class="block h-24 w-full overflow-visible"
     >
+      <!-- Behind the bars; a stroke and dashes in screen pixels, despite the stretched view box. -->
+      <line
+        v-for="line in lines"
+        :key="line.y"
+        x1="0"
+        :x2="values.length"
+        :y1="line.y"
+        :y2="line.y"
+        vector-effect="non-scaling-stroke"
+        :stroke-dasharray="line.dashed ? '4 3' : undefined"
+        class="stroke-border/50"
+      />
       <rect
         v-for="bar in bars"
         :key="bar.x"
@@ -62,7 +88,7 @@ const range = computed(() =>
         :class="bar.zero ? 'fill-border' : tone === 'error' ? 'fill-error' : 'fill-accent'"
       />
     </svg>
-    <p v-if="range" class="flex justify-between text-axis text-muted">
+    <p v-if="range" class="col-start-2 flex justify-between text-axis text-muted">
       <span v-for="(text, index) in range" :key="index">{{ text }}</span>
     </p>
   </div>

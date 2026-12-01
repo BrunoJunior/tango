@@ -5,6 +5,7 @@ import { loadMostFailed } from '../../application/session.ts'
 import {
   CHART_DAYS,
   completionPercentText,
+  countChartMax,
   loadAverageScore,
   loadDailyActivity,
   loadJlptCompletion,
@@ -47,11 +48,10 @@ const rows = computed(() =>
 const charts = computed(() => {
   if (!daily.value) return null
   const days = daily.value.map(({ day }) => day)
-  const maxAnswers = Math.max(1, ...daily.value.map(({ answers }) => answers))
   return {
     days,
     answers: daily.value.map(({ answers }) => answers),
-    maxAnswers,
+    maxAnswers: countChartMax(Math.max(...daily.value.map(({ answers }) => answers))),
     errorRates: daily.value.map(({ errorRate }) => errorRate),
   }
 })
@@ -144,7 +144,6 @@ onMounted(async () => {
             :days="charts.days"
             :values="charts.answers"
             :max="charts.maxAnswers"
-            :max-text="String(charts.maxAnswers)"
             tone="accent"
           />
         </AppTile>
@@ -163,13 +162,7 @@ onMounted(async () => {
             Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
             jours sans réponse.
           </p>
-          <BarChart
-            :days="charts.days"
-            :values="charts.errorRates"
-            :max="1"
-            :max-text="'100\u00a0%'"
-            tone="error"
-          />
+          <BarChart :days="charts.days" :values="charts.errorRates" :max="1" percent tone="error" />
         </AppTile>
       </section>
     </template>

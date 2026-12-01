@@ -43,12 +43,7 @@ const averageState = subScreenState()
         Moyenne de chacun des {{ AVERAGE_MONTHS }} derniers mois, le mois en cours à droite. Pas de
         barre les mois sans session terminée.
       </p>
-      <BarChart
-        :values="average.months.map(({ score }) => score)"
-        :max="20"
-        max-text="20"
-        tone="accent"
-      />
+      <BarChart :values="average.months.map(({ score }) => score)" :max="20" tone="accent" />
     </AppTile>
   </section>
 </template>
