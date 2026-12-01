@@ -42,15 +42,21 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await page.getByRole('button', { name: 'Réviser' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   const asked = await page.getByRole('heading', { level: 2 }).textContent()
+  // No note yet: the field is folded away, so that the buttons stay in view.
+  await expect(noteField(page)).toBeHidden()
+  await page.getByText('Ajouter une note').click()
   await expect(noteField(page)).toHaveValue('')
 
-  // Taken for an imported history once saved: refused, the typed text kept.
+  // Taken for an imported history once saved: refused on the way out, the correction kept.
   await noteField(page).fill('Historique : sens')
-  await page.getByRole('button', { name: 'Enregistrer la note' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
   await expect(page.getByRole('alert')).toHaveText(
     'Note : « Historique : » est réservé à l’historique importé. Rien n’a été enregistré.',
   )
   await expect(noteField(page)).toHaveValue('Historique : sens')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(noteField(page)).toBeFocused()
+  await expect(noteField(page)).toHaveAttribute('aria-invalid', 'true')
 
   await noteField(page).fill('  confondu avec 二 ')
   await page.getByRole('button', { name: 'Enregistrer la note' }).click()
@@ -60,8 +66,9 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await expect(noteField(page)).toHaveValue('confondu avec 二')
   await expect(page.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
-  const [note] = await storedNotes(page)
-  expect(note?.text).toBe('confondu avec 二')
+  expect(await storedNotes(page)).toEqual([
+    { cardKey: expect.any(String), text: 'confondu avec 二' },
+  ])
 
   await page.reload()
   await openBackupScreen(page)
@@ -89,6 +96,8 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await freshPage.getByRole('button', { name: 'Réviser' }).click()
   await freshPage.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(freshPage.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  // A card with a note: the field is open and filled.
+  await expect(noteField(freshPage)).toBeVisible()
   await expect(noteField(freshPage)).toHaveValue('confondu avec 二')
 
   // Cleared, then left by "Suivant" before saving: saved on the way, so deleted.
