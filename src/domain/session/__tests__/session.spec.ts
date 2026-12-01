@@ -48,6 +48,10 @@ function wordCard(rank: number, fields: Partial<Card> = {}): Card {
   return card(`word:${rank}:jp_fr`, fields)
 }
 
+function frJpCard(rank: number, fields: Partial<Card> = {}): Card {
+  return card(`word:${rank}:fr_jp`, fields)
+}
+
 /** Words of ranks 1 to `count`, in CSV order; kana words unless prerequisite kanji are given. */
 function wordList(
   count: number,
@@ -276,7 +280,7 @@ describe('composeSession with words', () => {
     const word = { rank: 1, prerequisiteKanji: [] }
 
     expect(composeSession([], [word], [], DEFAULT_SETTINGS, NOW)).toEqual([
-      { kind: 'word', cardKey: 'word:1:jp_fr', word },
+      { kind: 'word', facet: 'jp_fr', cardKey: 'word:1:jp_fr', word },
     ])
   })
 
@@ -368,12 +372,48 @@ describe('composeSession with words', () => {
     ])
   })
 
-  it('leaves the fr_jp cards out of the session and of the word quota', () => {
-    const cards = [card('word:1:fr_jp', { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) })]
+  it('leaves a fr_jp card answered today out of the word quota', () => {
+    const cards = [frJpCard(1, { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) })]
 
     expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
       ...kanjiKeys(0, 20),
       ...wordKeys(1, 10),
+    ])
+  })
+
+  it('asks a due fr_jp card among the due reviews, with its facet', () => {
+    const word = { rank: 1, prerequisiteKanji: [] }
+    const cards = [wordCard(1), frJpCard(1, { due: YESTERDAY })]
+
+    expect(composeSession([], [word], cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      { kind: 'word', facet: 'fr_jp', cardKey: 'word:1:fr_jp', word },
+    ])
+  })
+
+  it('never asks both facets of a word: a due fr_jp card replaces its due jp_fr card', () => {
+    const cards = [
+      wordCard(1, { due: new Date(2026, 10, 25, 9, 0) }),
+      frJpCard(1, { due: new Date(2026, 10, 27, 9, 0) }),
+      wordCard(2, { due: YESTERDAY }),
+    ]
+
+    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:fr_jp',
+      'word:2:jp_fr',
+      ...wordKeys(3, 12),
+    ])
+    expect(sessionSize([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual({
+      questions: 12,
+      available: 12,
+    })
+  })
+
+  it('never offers a word as new while its fr_jp card is due', () => {
+    const cards = [frJpCard(1, { due: YESTERDAY })]
+
+    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:fr_jp',
+      ...wordKeys(2, 11),
     ])
   })
 
@@ -518,7 +558,14 @@ describe('mostFailedItems', () => {
         lapses: 2,
         status: 'seen',
       },
-      { kind: 'word', cardKey: 'word:2:jp_fr', word: WORDS[1], lapses: 1, status: 'inProgress' },
+      {
+        kind: 'word',
+        facet: 'jp_fr',
+        cardKey: 'word:2:jp_fr',
+        word: WORDS[1],
+        lapses: 1,
+        status: 'inProgress',
+      },
     ])
   })
 
@@ -556,10 +603,18 @@ describe('mostFailedItems', () => {
     expect(failedKeys(cards, 10)).toEqual(kanjiKeys(0, 10))
   })
 
-  it('ignores fr_jp cards and cards of items missing from the reference', () => {
-    const cards = [card('word:1:fr_jp', { lapses: 4 }), wordCard(999, { lapses: 4 })]
+  it('keeps the fr_jp cards, never both facets of a word: the fr_jp card replaces the other', () => {
+    const cards = [
+      frJpCard(1, { lapses: 2 }),
+      wordCard(1, { lapses: 4 }),
+      wordCard(2, { lapses: 1 }),
+    ]
 
-    expect(failedKeys(cards)).toEqual([])
+    expect(failedKeys(cards)).toEqual(['word:1:fr_jp', 'word:2:jp_fr'])
+  })
+
+  it('ignores the cards of items missing from the reference', () => {
+    expect(failedKeys([wordCard(999, { lapses: 4 }), frJpCard(999, { lapses: 4 })])).toEqual([])
   })
 })
 
@@ -570,11 +625,13 @@ describe('resumedItems', () => {
     const questions = [
       { cardKey: 'word:2:jp_fr', multipleChoice: multipleChoice('deux') },
       { cardKey: `kanji:${character(1)}:meaning`, multipleChoice: multipleChoice('un') },
+      { cardKey: 'word:3:fr_jp', multipleChoice: multipleChoice('三') },
     ]
 
     expect(resumedItems(questions, KANJI, WORDS)).toEqual([
       {
         kind: 'word',
+        facet: 'jp_fr',
         cardKey: 'word:2:jp_fr',
         word: WORDS[1],
         multipleChoice: multipleChoice('deux'),
@@ -584,6 +641,13 @@ describe('resumedItems', () => {
         cardKey: `kanji:${character(1)}:meaning`,
         kanji: KANJI[1],
         multipleChoice: multipleChoice('un'),
+      },
+      {
+        kind: 'word',
+        facet: 'fr_jp',
+        cardKey: 'word:3:fr_jp',
+        word: WORDS[2],
+        multipleChoice: multipleChoice('三'),
       },
     ])
   })

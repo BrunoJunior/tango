@@ -11,6 +11,7 @@
 | Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais) pas encore introduit |
 
 - Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. `fr_jp` remplace `jp_fr` lors d'une révision.
+- Validé (D101, V1) : la question `fr_jp` (#56) montre la traduction du mot, sous « Français → japonais », et sa catégorie ; le mot japonais est attendu. Elle est posée pour une carte `word:<rang>:fr_jp` due, comme toute révision ; la création de ces cartes viendra avec #57.
 
 ## 2. Composition d'un quiz (existant)
 
@@ -47,6 +48,7 @@ Mauvaises réponses du QCM (validé) :
 - Kanji : en priorité, sens de kanji qui partagent un composant avec le kanji testé (champ `parts`). Ce sont les confusions réelles observées (持 / 寺, 聞 / 耳). Repli : kanji de même niveau JLPT, puis n'importe quel kanji.
 - Mot (`jp_fr`) : en priorité, traductions de mots de la même catégorie grammaticale. Repli : n'importe quel mot (certaines catégories ont moins de 4 mots).
 - Mot (`fr_jp`) : mêmes règles, les choix sont des mots japonais.
+- Validé (D101) : en `fr_jp`, un choix est le mot écrit comme dans la question `jp_fr`, sans furigana : forme kanji, kana d'un mot écrit en kana ; la lecture suit entre parenthèses pour un homographe ou un mot hors jōyō (« 方（かた） », « 嘘（うそ） »). Le recoupement se fait sur les traductions (D67) : un mot qui partage un sens avec le mot demandé n'est jamais proposé, il serait aussi une bonne réponse (子供 n'est pas proposé pour 子, « enfant »). Deux choix ne s'écrivent jamais pareil.
 - Exclusion : un choix dont un sens recoupe un sens de la bonne réponse est écarté (pas de synonyme piège).
 - Validé (D66) : les kanji qui partagent le plus de composants passent en premier, puis ceux du même niveau JLPT (les kanji sans niveau forment un niveau), puis les autres ; les 3 mauvaises réponses sont tirées au hasard parmi les 10 premiers candidats valides, pour qu'elles varient d'une fois à l'autre. Tous les sens et toutes les traductions sont en français (D69) : pas de règle de langue.
 - Validé (D67) : un choix de kanji montre tous ses sens, comme la correction ; un choix de mot montre sa traduction. Deux sens se recoupent s'ils sont égaux, à la casse près, une fois retirées les précisions entre parenthèses ; une traduction se découpe en sens sur « ; », « , » et « : » (« copule : être » donne « copule » et « être »). Deux choix n'ont jamais de sens commun, même deux mauvaises réponses.
@@ -178,6 +180,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Nouveautés limitées **par jour** : 20 kanji + 10 mots par défaut, réglables (§16). Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte, créée quand le `jp_fr` du mot atteint le statut `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
+- Validé (D101) : une carte `fr_jp` due est une révision due comme une autre (elle compte dans le bouton de l'accueil, D87), hors quota. Si elle est due, la carte `jp_fr` du même mot n'entre pas dans la session, même due : elle attend la suivante. La session « plus ratés » garde de même une seule facette par mot, la `fr_jp`.
 - Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (§16, D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
 - Validé (D62) : révisions dues de kanji et de mots triées ensemble ; à date égale, les kanji avant les mots. La place restante est partagée entre nouveaux kanji et nouveaux mots au prorata de ce que chacun offre (reste du quota, parmi les éléments disponibles) : 15 places pour 20 kanji et 10 mots donnent 10 kanji et 5 mots.
 - Validé (D63) : le déblocage se calcule sur les cartes lues au lancement de la session.
@@ -232,6 +235,7 @@ Validé :
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
 - L'écran des plus ratés montre ces éléments et un bouton qui lance une session sur eux. Les révisions de cette session mettent FSRS à jour normalement.
 - Validé (D96) : l'écran Statistiques a une tuile « Les plus ratés » avec leur nombre (« 14 éléments »). Ce sont les kanji et les mots oubliés au moins une fois, les plus oubliés d'abord ; à égalité, la date de révision la plus proche d'abord, puis les kanji avant les mots ; au plus la taille maximale de session (50 par défaut, §16). Aucun élément oublié : « Aucun élément oublié pour l'instant. », la tuile n'ouvre rien.
+- Validé (D101) : une carte `fr_jp` oubliée est un élément le plus raté comme une autre ; sa fiche porte la ligne « Question : Français → japonais ». Un mot n'y figure qu'une fois : sa carte `fr_jp` si elle a été oubliée, sinon sa carte `jp_fr`.
 - Validé (D98) : la tuile ouvre l'écran de parcours, une fiche à la fois, dans cet ordre : glisser vers la gauche pour la suivante, vers la droite pour la précédente, ou « Précédent » / « Suivant », avec la position (« 3 / 14 »). La fiche montre ce que montre la correction, plus le nombre d'oublis et le statut. Un bandeau dans le coin dit « Kanji » ou « Vocabulaire », sur la fiche comme sur la correction. Le retour arrière ramène à Statistiques.
 - Validé (D96, D97) : le bouton « Réviser les plus ratés (N) » de l'écran de parcours lance une session sur exactement ces éléments, dans cet ordre, sans nouveauté. Les cartes ne sont pas forcément dues : elles sont révisées en avance. La session est enregistrée avec le type `mostFailed`, notée sur 20, et reprise depuis l'accueil comme une session normale (une seule session à la fois). Elle s'ouvre juste au-dessus de l'accueil : le retour arrière pendant la session mène à l'accueil. Tant qu'une session peut être reprise, aucune autre ne démarre : l'écran de parcours affiche « Une session est en cours : reprends-la depuis l'accueil. » à la place du bouton. Le nombre du bouton de l'accueil (D87) ne compte que la session normale.
 
@@ -243,7 +247,8 @@ Validé :
 - Validé (D68) : avec « Pas sûr », la saisie faite avant est stockée avec la réponse du QCM ; elle disparaît quand les choix s'affichent.
 - En `fr_jp`, la saisie se fait avec le clavier japonais du téléphone.
 - Validé (D100) : vérification automatique. Avec « Je sais », une saisie non vide est comparée aux bonnes réponses : les sens du kanji, ou la traduction du mot `jp_fr`, découpés en sens comme pour le QCM (D67 : précisions entre parenthèses retirées, coupe sur « ; », « , » et « : »). Elle est reconnue si chacun de ses sens, découpés de la même façon (sens vides ignorés), est l'un d'eux : « voir, regarder » est reconnu pour 見, « voir, entendre » ne l'est pas. Comparaison sans la casse, ni les accents, ni les espaces de bord et répétés, ni la ponctuation et les guillemets autour d'un sens ; « œ » vaut « oe », « ’ » vaut « ' », « … » vaut « ... ». Jamais une partie d'un sens : « temps » n'est pas « temps libre ». Les marques de voisement des kana sont gardées (が n'est pas か).
-- Validé (D100) : en `fr_jp` (#56), la saisie sera reconnue si elle est la forme kanji ou la lecture du mot, hiragana et katakana confondus, pleine et demi-largeur confondues.
+- Validé (D100, D101) : en `fr_jp`, la saisie est reconnue si elle est la forme kanji ou la lecture du mot, hiragana et katakana confondus, pleine et demi-largeur confondues (« コドモ » est reconnu pour 子供, こども). Un autre mot de même sens n'est pas reconnu (« 子 » pour 子供) : l'utilisateur s'auto-évalue, comme pour toute saisie non reconnue.
+- Validé (D101) : la question `fr_jp` ne montre jamais le japonais : ni furigana, ni exemple (il contient le mot), et les précisions en japonais de la traduction sont retirées (« regarde (voir ごらん) » devient « regarde »). Elle montre toute la traduction (tous les sens du mot) et la catégorie, qui distinguent la plupart des mots de sens proche. Quand un autre mot a exactement la même traduction et la même catégorie (13 paires, ex. 子 et 子供 : « enfant », nom), la question l'écarte : « Autre mot que 子 ».
 - Validé (D100) : dans le champ de saisie, Entrée vaut « Je sais » (le clavier Android montre une touche de validation). Champ vide : Entrée ne fait rien. Pendant une conversion du clavier japonais (kana en kanji), Entrée ne fait que valider la conversion. Entrée est ignorée pendant les 350 ms de garde d'un nouvel écran (D43), comme un tap.
 
 ## 13. Contenu de la correction (V1, validé)
@@ -261,6 +266,8 @@ Validé :
 - Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 
 **Les deux** : notes d'erreurs éventuelles.
+
+**Mot en `fr_jp`** (D101) : même correction qu'en `jp_fr`, plus la ligne « Question : Français → japonais » ; le bandeau reste « Vocabulaire ».
 
 ## 14. Type de mot et particules (V1, validé)
 

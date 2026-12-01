@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { KanjiEntry } from '../../reference/kanji.ts'
 import type { Word } from '../../reference/word.ts'
-import { kanjiChoices, wordChoices } from '../multiple-choice.ts'
+import { japaneseChoices, kanjiChoices, wordChoices } from '../multiple-choice.ts'
 
 type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
+type JapaneseWord = Pick<
+  Word,
+  'translation' | 'category' | 'kanjiForm' | 'reading' | 'kanaUsual' | 'homograph' | 'nonJoyo'
+>
 
 // Each draw keeps its position: the pool stays in its order, the right answer comes first.
 const KEEP_ORDER = () => 0.999
@@ -217,5 +221,64 @@ describe('wordChoices', () => {
       'chien',
       'maison',
     ])
+  })
+})
+
+describe('japaneseChoices', () => {
+  function japanese(
+    kanjiForm: string | null,
+    reading: string,
+    translation: string,
+    category = 'nom',
+  ): JapaneseWord {
+    return {
+      kanjiForm,
+      reading,
+      translation,
+      category,
+      kanaUsual: kanjiForm === null,
+      homograph: false,
+      nonJoyo: false,
+    }
+  }
+
+  it('offers the written word and 3 other words, those of the same category first', () => {
+    const answer = japanese('見る', 'みる', 'voir, regarder', 'verbe (ichidan)')
+    const pool = [
+      japanese('家', 'いえ', 'maison'),
+      japanese('出る', 'でる', 'sortir', 'verbe (ichidan)'),
+      answer,
+      japanese('猫', 'ねこ', 'chat'),
+      japanese('居る', 'いる', 'être', 'verbe (ichidan)'),
+    ]
+
+    expect(japaneseChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: '見る',
+      choices: ['見る', '出る', '居る', '家'],
+    })
+  })
+
+  it('leaves out a word sharing a meaning with the answer, which would be right too', () => {
+    const answer = japanese('子', 'こ', 'enfant')
+    const pool = [
+      japanese('子供', 'こども', 'enfant'),
+      japanese('犬', 'いぬ', 'chien'),
+      japanese('猫', 'ねこ', 'chat'),
+      japanese('家', 'いえ', 'maison'),
+    ]
+
+    expect(japaneseChoices(answer, pool, KEEP_ORDER).choices).toEqual(['子', '犬', '猫', '家'])
+  })
+
+  it('never offers two choices written the same', () => {
+    const answer = japanese(null, 'かける', 'accrocher')
+    const pool = [
+      japanese(null, 'かける', 'manquer'),
+      japanese('犬', 'いぬ', 'chien'),
+      japanese('猫', 'ねこ', 'chat'),
+      japanese('家', 'いえ', 'maison'),
+    ]
+
+    expect(japaneseChoices(answer, pool, KEEP_ORDER).choices).toEqual(['かける', '犬', '猫', '家'])
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isCardKey, kanjiMeaningCardKey, wordJpFrCardKey } from '../card-key.ts'
+import { isCardKey, kanjiMeaningCardKey, wordFrJpCardKey, wordJpFrCardKey } from '../card-key.ts'
 
 describe('kanjiMeaningCardKey', () => {
   it('identifies the meaning card of a kanji', () => {
@@ -10,6 +10,12 @@ describe('kanjiMeaningCardKey', () => {
 describe('wordJpFrCardKey', () => {
   it('identifies the Japanese to French card of a word by its rank', () => {
     expect(wordJpFrCardKey(25)).toBe('word:25:jp_fr')
+  })
+})
+
+describe('wordFrJpCardKey', () => {
+  it('identifies the French to Japanese card of a word by its rank', () => {
+    expect(wordFrJpCardKey(25)).toBe('word:25:fr_jp')
   })
 })
 

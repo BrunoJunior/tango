@@ -14,7 +14,15 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ claim: [claim: Claim]; choose: [choice: string] }>()
 const typedAnswer = defineModel<string>('typedAnswer', { required: true })
-const wordForm = computed(() => (props.item.kind === 'word' ? questionForm(props.item.word) : null))
+const wordForm = computed(() =>
+  props.item.kind === 'word' && props.item.facet === 'jp_fr' ? questionForm(props.item.word) : null,
+)
+/** Asked from French to Japanese: the answer, typed or chosen, is Japanese (D101). */
+const answerLang = computed(() => (props.item.frenchQuestion ? 'ja' : undefined))
+const answerLabel = computed(() => {
+  if (props.item.kind === 'kanji') return 'Sens'
+  return props.item.frenchQuestion ? 'Mot japonais' : 'Traduction'
+})
 
 /**
  * Enter in the answer field is "Je sais" (D100), except on a blank answer, while busy or within
@@ -34,6 +42,19 @@ function onEnter(event: KeyboardEvent): void {
   <h2 v-if="item.kind === 'kanji'" class="text-center text-kanji font-normal" lang="ja">
     {{ item.kanji.character }}
   </h2>
+  <!-- Never the Japanese: no furigana, no example sentence, which holds the word (D101). -->
+  <template v-else-if="item.frenchQuestion">
+    <p class="text-center text-muted">
+      <span aria-hidden="true">Français → japonais</span>
+      <span class="sr-only">Question du français vers le japonais</span>
+    </p>
+    <h2 class="text-center text-2xl font-semibold">{{ item.frenchQuestion.translation }}</h2>
+    <p class="text-center text-muted">{{ item.frenchQuestion.category }}</p>
+    <p v-if="item.frenchQuestion.otherWords.length > 0" class="text-center">
+      Autre mot que
+      <span lang="ja">{{ item.frenchQuestion.otherWords.join('、') }}</span>
+    </p>
+  </template>
   <template v-else-if="wordForm">
     <h2 class="text-center text-word font-normal">
       <FuriganaText :segments="wordForm.segments" />
@@ -47,6 +68,7 @@ function onEnter(event: KeyboardEvent): void {
       :key="choice"
       type="button"
       variant="choice"
+      :lang="answerLang"
       :disabled="busy"
       @click="emit('choose', choice)"
     >
@@ -55,10 +77,11 @@ function onEnter(event: KeyboardEvent): void {
   </div>
   <template v-else>
     <label>
-      {{ item.kind === 'kanji' ? 'Sens' : 'Traduction' }} (facultatif)
+      {{ answerLabel }} (facultatif)
       <input
         v-model="typedAnswer"
         type="text"
+        :lang="answerLang"
         autocomplete="off"
         autocapitalize="off"
         enterkeyhint="done"

@@ -186,3 +186,27 @@ test('an invalid file is rejected with its reason, before any question, and writ
   expect(questions).toEqual([])
   expect(await storedCardKeys(page)).toEqual([answered])
 })
+
+test('a word with a fr_jp history is rejected: the facet was never tested on Claude.ai', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await openBackupScreen(page)
+  await legacyFileInput(page).setInputFiles({
+    name: 'suivi_japonais.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 5,
+        kanji: {},
+        vocab: { '1': { m: 'の', jp_fr: ['vu', 1, 2, '1:?'], fr_jp: ['vu', 1, 2, '1:?'] } },
+        notes: {},
+      }),
+    ),
+  })
+
+  await expect(page.getByRole('alert')).toHaveText(
+    'Fichier de suivi invalide : mot n° 1 : clé inattendue « fr_jp ». Rien n’a été importé.',
+  )
+  expect(await storedCardKeys(page)).toEqual([])
+})
