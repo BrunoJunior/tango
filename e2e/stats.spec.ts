@@ -40,7 +40,7 @@ const BACKUP = {
   notes: [],
 }
 
-test('the stats screen shows the JLPT completion of the kanji, back leads home', async ({
+test('the JLPT tile shows a ring per level and opens their table, back leads home', async ({
   page,
 }) => {
   await page.goto('/')
@@ -53,23 +53,36 @@ test('the stats screen shows the JLPT completion of the kanji, back leads home',
   await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
 
   await page.getByRole('link', { name: 'Statistiques' }).click()
-  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  const stats = page.getByRole('heading', { name: 'Statistiques', level: 2 })
+  await expect(stats).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 3 })).toBeVisible()
-  const rows = page.getByRole('region', { name: 'Complétion JLPT' }).getByRole('listitem')
-  await expect(rows).toHaveText([
+  // The whole tile is a link named by its title; the rings and the legend are hidden (D119).
+  const tile = page.getByRole('link', { name: 'Complétion JLPT', exact: true })
+  // The one-line legend, no number.
+  await expect(tile).toHaveText(/^Complétion JLPT\s*N5\s*N4\s*N3\s*N2\s*N1\s*Extra$/)
+  // Six pale rings; only N5 filled: one kanji without a level is under 1 %, nothing to fill.
+  await expect(tile.locator('circle[stroke-opacity]')).toHaveCount(6)
+  const filled = tile.locator('circle[stroke-dasharray]')
+  await expect(filled).toHaveCount(1)
+  await expect(filled).toHaveAttribute('stroke-dasharray', `${Math.floor(200 / total('N5'))} 100`)
+
+  await tile.click()
+  await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
+  await expect(page.getByRole('row')).toHaveText([
+    /^Niveau\s*Kanji complétés$/,
     new RegExp(`^N5\\s*2 / ${total('N5')} \\(`),
     new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
     new RegExp(`^N3\\s*0 / ${total('N3')} \\(`),
     new RegExp(`^N2\\s*0 / ${total('N2')} \\(`),
     new RegExp(`^N1\\s*0 / ${total('N1')} \\(`),
     // Over 100 kanji without a level: one completed is under 1 %.
-    new RegExp(`^Hors JLPT\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
+    new RegExp(`^Extra\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
   ])
-  const n5 = page.getByRole('progressbar', { name: 'N5' })
-  await expect(n5).toHaveAttribute('value', '2')
-  await expect(n5).toHaveAttribute('max', String(total('N5')))
 
-  // Opened from another header screen, it replaced it: back leads home (D82).
+  // A sub-screen stacked once above Stats (D110); opened from another header screen, Stats
+  // replaced it: back leads home (D82).
+  await page.goBack()
+  await expect(stats).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })

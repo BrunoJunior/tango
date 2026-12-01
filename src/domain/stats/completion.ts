@@ -28,11 +28,26 @@ export function jlptCompletion(
   })
 }
 
+/** Name of a level in the legend and the table; the kanji without a level are « Extra » (D119). */
+export function jlptLevelName(
+  level: KanjiEntry['jlpt'],
+): NonNullable<KanjiEntry['jlpt']> | 'Extra' {
+  return level ?? 'Extra'
+}
+
+/**
+ * Percent of completed kanji, rounded down: 100 only once every kanji is completed (D95); the
+ * share filled on a level's ring (D119). 0 for a level without kanji.
+ */
+export function completionPercent(completed: number, total: number): number {
+  return total === 0 ? 0 : Math.floor((completed * 100) / total)
+}
+
 /**
  * Share of completed kanji, rounded down: 100 % only once every kanji is completed, and « < 1 % »
  * rather than 0 % once one is (D95).
  */
 export function completionPercentText(completed: number, total: number): string {
-  const percent = total === 0 ? 0 : Math.floor((completed * 100) / total)
+  const percent = completionPercent(completed, total)
   return percent === 0 && completed > 0 ? '<\u00a01\u00a0%' : `${percent}\u00a0%`
 }
