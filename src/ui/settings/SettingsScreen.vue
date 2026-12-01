@@ -10,11 +10,24 @@ import {
   type Settings,
 } from '../../application/settings.ts'
 import AppButton from '../shared/AppButton.vue'
+import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
 
-/** The number settings; the theme has its own choice below them. */
-const KEYS = Object.keys(SETTING_BOUNDS) as (keyof typeof SETTING_BOUNDS)[]
+type NumberKey = keyof typeof SETTING_BOUNDS
+/** Tile titles of the number settings, in screen order; the theme has its own tile below (D113). */
+const GROUPS = ['Nouveautés', 'Révisions'] as const
+/** The tile of each number setting: a new setting does not compile until it has one. */
+const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
+  dailyNewKanji: 'Nouveautés',
+  dailyNewWords: 'Nouveautés',
+  dailyNewFrJp: 'Nouveautés',
+  maxSessionQuestions: 'Révisions',
+  targetRetention: 'Révisions',
+}
+/** The number settings of a tile, in the order of `SETTING_BOUNDS`. */
+const keysOf = (title: (typeof GROUPS)[number]) =>
+  (Object.keys(SETTING_BOUNDS) as NumberKey[]).filter((key) => GROUP_OF[key] === title)
 const ERROR_ID = 'settings-error'
 
 /** The form as typed: an empty or unreadable number input gives back a string. */
@@ -82,26 +95,39 @@ async function onSave(): Promise<void> {
       @input="onInput"
       @submit.prevent="onSave"
     >
-      <label v-for="key in KEYS" :key="key">
-        {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
-        }}{{ SETTING_BOUNDS[key].unit }})
-        <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
-        <input
-          :id="key"
-          v-model.number="values[key]"
-          type="number"
-          inputmode="numeric"
-          step="1"
-          :min="SETTING_BOUNDS[key].min"
-          :max="SETTING_BOUNDS[key].max"
-          required
-          class="aria-invalid:border-error aria-invalid:outline-offset-2"
-          :aria-invalid="invalidKey === key ? 'true' : undefined"
-          :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
-        />
-      </label>
-      <fieldset>
-        <legend>Thème</legend>
+      <!-- A fieldset per group (D113): its legend names the group, its h3 lists it with the headings. -->
+      <!-- Floated legend: laid out inside the tile, not over its border. -->
+      <AppTile v-for="title in GROUPS" :key="title" as="fieldset" class="flex flex-col gap-3">
+        <legend class="float-left">
+          <h3 class="text-lg font-bold">{{ title }}</h3>
+        </legend>
+        <label v-for="key in keysOf(title)" :key="key">
+          {{ SETTING_BOUNDS[key].label }}
+          <!-- Bounds kept on one line at 320 px. -->
+          <span class="whitespace-nowrap"
+            >({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
+            }}{{ SETTING_BOUNDS[key].unit }})</span
+          >
+          <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
+          <input
+            :id="key"
+            v-model.number="values[key]"
+            type="number"
+            inputmode="numeric"
+            step="1"
+            :min="SETTING_BOUNDS[key].min"
+            :max="SETTING_BOUNDS[key].max"
+            required
+            class="aria-invalid:border-error aria-invalid:outline-offset-2"
+            :aria-invalid="invalidKey === key ? 'true' : undefined"
+            :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
+          />
+        </label>
+      </AppTile>
+      <AppTile as="fieldset" class="flex flex-col">
+        <legend class="float-left">
+          <h3 class="text-lg font-bold">Thème</h3>
+        </legend>
         <label
           v-for="(label, theme) in THEME_LABELS"
           :key="theme"
@@ -116,7 +142,7 @@ async function onSave(): Promise<void> {
           />
           {{ label }}
         </label>
-      </fieldset>
+      </AppTile>
       <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
     <p v-if="status" role="status">{{ status }}</p>

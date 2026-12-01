@@ -9,7 +9,8 @@
 | Élément | `Item` | Un kanji ou un mot |
 | Facette | `Facet` | Ce qu'on teste sur un élément : `meaning` (sens d'un kanji), `jp_fr`, `fr_jp` |
 | Carte | `Card` | Un élément + une facette, avec son état FSRS |
-| Révision | `Review` | Une réponse donnée sur une carte |
+| Révision | `Review` | Une réponse donnée sur une carte. Ne pas confondre avec la tuile « Révisions » des Paramètres |
+| Révisions (tuile) | `GROUP_OF` (`SettingsScreen.vue`) | Tuile des Paramètres : taille maximale de session et rétention cible (D113) |
 | Chemin de réponse | `AnswerPath` | `L+`, `L-`, `Q+`, `Q-`, `?` |
 | Premier choix | `Claim` | Ce que l'utilisateur choisit sur la question : Je sais (`know`), Pas sûr (`unsure`) ou Je ne sais pas (`dontKnow`) |
 | Auto-évaluation | `SelfAssessment` | Ce que l'utilisateur déclare : Je sais (`know`) puis juste ou faux, Pas sûr (`unsure`) puis bon ou mauvais choix (`wasRight`), ou Je ne sais pas (`dontKnow`). Donne le chemin de réponse |
@@ -27,7 +28,7 @@
 | Valeurs d'un graphique par jour | `DailyValuesScreen`, `dailyAnswers`, `dailyErrors` (routes) | Sous-écrans de Statistiques ouverts par la tuile de chaque graphique par jour : le tableau de ses 30 valeurs, son alternative textuelle (D110) |
 | Tableau des valeurs | `ValuesTable` | Tableau à deux colonnes (libellé, valeur) d'un sous-écran : les valeurs d'un graphique, une ligne chacune (D110) |
 | Thème | `Theme`, `theme`, `THEME_LABELS`, `applyTheme()`, `data-theme` | Clair ou sombre : celui du téléphone (« Système », `system`, par défaut) ou celui choisi dans les Paramètres (« Clair », `light` ; « Sombre », `dark`), qui l'emporte (D107) |
-| Tuile | `AppTile` | Bloc en verre dépoli posé sur le fond (statistiques, plus ratés, question, correction, « Dernière note », « Moyenne »), opaque si la transparence est réduite (D105, D106) |
+| Tuile | `AppTile` | Bloc en verre dépoli posé sur le fond (statistiques, plus ratés, question, correction, « Dernière note », « Moyenne », groupes des Paramètres), opaque si la transparence est réduite (D105, D106) |
 | Détail d'un élément | `ItemDetail`, `DetailedItem` | Tout ce que montre la correction d'un kanji ou d'un mot (sens, lectures, exemple, notes, mots vus…), avec son bandeau « Kanji » ou « Vocabulaire » ; repris par les fiches des plus ratés (D98) |
 | Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête ou depuis l'accueil, empilé une fois au-dessus de lui (D82 amendée, D98, D109, D111) |
 | Oubli | `lapses` | Nombre de fois où une carte révisée a été notée Again (compté par FSRS) |
