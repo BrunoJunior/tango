@@ -9,8 +9,8 @@
 | 3. Vocabulaire | Le quiz complet | Mots `jp_fr`, règles de déblocage, catégorie, homographes, furigana, notes des particules, « Pas sûr » + QCM, statuts calculés (déblocage), table `sessions` et note sur 20 en fin de session. |
 | 4. Navigation | Des écrans dédiés, le retour arrière qui ne quitte pas l'appli | Reprise d'une session interrompue (rechargement, appli fermée) : « Reprendre la session (n / total) » sur l'accueil. Routes (vue-router ; Pinia n'est pas un routeur et reste exclu, `regles-codage.md` §6). Retour arrière d'Android : revient à l'écran précédent, pendant une session ramène à l'accueil. Icônes dans l'en-tête plutôt qu'un menu burger, tant qu'il y a peu d'écrans. Écran Sauvegarde (export, import de l'existant, restauration, sortis de l'accueil). Écran de paramètres (icône roue dentée, D46). Bouton de l'accueil avec le nombre de questions de la session, et le total dû quand la limite coupe (« Réviser (50 / 112) »). |
 | 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
-| 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre, tuiles de l'accueil (note de la dernière session, graphique des dernières notes). |
-| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; jamais les deux facettes d'un mot le même jour. |
+| 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre et choix du thème, tuiles « Dernière note » et « Moyenne » (accueil et Stats) avec leur sous-écran de détail, détails des graphiques en sous-écrans, lignes de repère et base des graphiques, Paramètres en tuiles. Tests e2e plus légers. |
+| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; erreur des Paramètres visible près du champ refusé ; jamais les deux facettes d'un mot le même jour ; facette lecture des mots. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
@@ -22,13 +22,13 @@ Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 é
 
 Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind CSS → #53 écran Stats et complétion JLPT → #70 regroupement de `ui` et du domaine par fonctionnalité → #54 plus ratés et leur session → #64 graphiques par jour → #59 vérification automatique de la saisie → #56 question `fr_jp` → #57 cartes `fr_jp` et leur quota.
 
-Sprints 1 à 5 terminés.
+Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité, clair et sombre → #67 choix du thème → #82 tests e2e plus légers → #55 tuile « Dernière note » → #85 détails des graphiques en sous-écrans → #86 tuile « Moyenne » → #89 lignes de repère des graphiques → #90 Paramètres en tuiles → #96 base des graphiques et échelle du taux d'erreur.
 
-Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité, clair et sombre → #67 choix du thème → #55 tuiles de l'accueil.
+Sprints 1 à 6 terminés.
 
-Ordre du sprint 7 : #60 modification des notes → #77 une seule facette par mot et par jour.
+Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour).
 
-Idée pour plus tard, hors sprint : #61 prononciation des mots.
+Idées pour plus tard, hors sprint : #61 prononciation des mots ; #91 complétion JLPT en anneaux concentriques (maquettes et couleurs par thème à proposer d'abord).
 
 Pourquoi cet ordre :
 
