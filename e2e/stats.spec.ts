@@ -148,4 +148,10 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   await expect(rows.last()).toHaveText(/30 nov\.\s*67\s%\s\(2 \/ 3\)$/)
   await page.goBack()
   await expect(stats).toBeVisible()
+  // From a sub-screen, the title goes back two entries, to home: back from home still leaves (D82).
+  await errors.click()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
 })

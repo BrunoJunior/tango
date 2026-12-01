@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { loadMostFailed } from '../../application/session.ts'
 import {
+  CHART_DAYS,
   completionPercentText,
   loadDailyActivity,
   loadJlptCompletion,
@@ -126,7 +127,9 @@ onMounted(async () => {
             <h3 id="daily-answers" class="flex-1 text-lg font-bold">Réponses par jour</h3>
             <TileChevron />
           </div>
-          <p aria-hidden="true">Les 30 derniers jours d’étude, aujourd’hui compris.</p>
+          <p aria-hidden="true">
+            Les {{ CHART_DAYS }} derniers jours d’étude, aujourd’hui compris.
+          </p>
           <BarChart
             :days="charts.days"
             :values="charts.answers"

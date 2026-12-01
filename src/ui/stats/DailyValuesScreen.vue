@@ -22,7 +22,7 @@ function valueText({ answers, errors, errorRate }: DailyActivity): string {
   if (props.chart === 'answers') return String(answers)
   return errorRate === null
     ? 'aucune réponse'
-    : `${Math.round(errorRate * 100)} % (${errors} / ${answers})`
+    : `${Math.round(errorRate * 100)}\u00a0% (${errors} / ${answers})`
 }
 
 const rows = computed(() =>
