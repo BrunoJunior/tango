@@ -6,12 +6,15 @@ import {
   loadSettings,
   saveSettings,
   SETTING_BOUNDS,
+  THEME_LABELS,
   type Settings,
 } from '../../application/settings.ts'
 import AppButton from '../shared/AppButton.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import { applyTheme } from '../shared/apply-theme.ts'
 
-const KEYS = Object.keys(SETTING_BOUNDS) as (keyof Settings)[]
+/** The number settings; the theme has its own choice below them. */
+const KEYS = Object.keys(SETTING_BOUNDS) as (keyof typeof SETTING_BOUNDS)[]
 const ERROR_ID = 'settings-error'
 
 /** The form as typed: an empty or unreadable number input gives back a string. */
@@ -57,6 +60,7 @@ async function onSave(): Promise<void> {
   saving.value = true
   try {
     await saveSettings(settings)
+    applyTheme(settings.theme)
     status.value = 'Paramètres enregistrés.'
   } catch (cause) {
     console.error(cause)
@@ -96,6 +100,23 @@ async function onSave(): Promise<void> {
           :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
         />
       </label>
+      <fieldset>
+        <legend>Thème</legend>
+        <label
+          v-for="(label, theme) in THEME_LABELS"
+          :key="theme"
+          class="flex min-h-12 items-center gap-3"
+        >
+          <input
+            v-model="values.theme"
+            type="radio"
+            name="theme"
+            :value="theme"
+            class="size-5 accent-accent"
+          />
+          {{ label }}
+        </label>
+      </fieldset>
       <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
     <p v-if="status" role="status">{{ status }}</p>

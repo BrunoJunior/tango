@@ -45,7 +45,7 @@ const USER_DATA: UserData = {
     // Interrupted: no end, no score (D75).
     { id: 'session-2', type: 'mostFailed', startedAt: new Date(2026, 10, 29, 8, 15) },
   ],
-  settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85 },
+  settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85, theme: 'dark' },
 }
 
 // What a file from before the settings gives back: no settings, so the stored ones stay (D91).
@@ -94,7 +94,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 5,
+      version: 6,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -196,17 +196,18 @@ describe('parseBackup', () => {
     expect(parseBackup(file)).toStrictEqual(WITHOUT_SETTINGS)
   })
 
-  it('reads a version 4 file, which has no fr_jp quota, as leaving the stored one as it is', () => {
+  it('reads a version 4 file, which has no fr_jp quota nor theme, as leaving the stored ones', () => {
     const file = backupFile({ root: { version: 4 } })
-    const { dailyNewFrJp, ...versionFourSettings } = USER_DATA.settings
+    const { dailyNewFrJp, theme, ...versionFourSettings } = USER_DATA.settings
     file.settings = versionFourSettings
 
-    expect(dailyNewFrJp).toBe(10)
+    expect([dailyNewFrJp, theme]).toEqual([10, 'dark'])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFourSettings })
   })
 
   it('rejects a fr_jp quota in a version 4 file', () => {
     const file = backupFile({ root: { version: 4 } })
+    delete (file.settings as Record<string, unknown>).theme
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : clé inattendue « dailyNewFrJp »'),
@@ -216,6 +217,31 @@ describe('parseBackup', () => {
   it('checks the other settings of a version 4 file', () => {
     const file = backupFile({ root: { version: 4 }, settings: { targetRetention: 0.9 } })
     delete (file.settings as Record<string, unknown>).dailyNewFrJp
+    delete (file.settings as Record<string, unknown>).theme
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
+    )
+  })
+
+  it('reads a version 5 file, which has no theme, as leaving the stored one as it is (D107)', () => {
+    const file = backupFile({ root: { version: 5 } })
+    const { theme, ...versionFiveSettings } = USER_DATA.settings
+    file.settings = versionFiveSettings
+
+    expect(theme).toBe('dark')
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFiveSettings })
+  })
+
+  it('rejects a theme in a version 5 file', () => {
+    const file = backupFile({ root: { version: 5 } })
+
+    expect(() => parseBackup(file)).toThrow(new Error('« settings » : clé inattendue « theme »'))
+  })
+
+  it('checks the other settings of a version 5 file', () => {
+    const file = backupFile({ root: { version: 5 }, settings: { targetRetention: 0.9 } })
+    delete (file.settings as Record<string, unknown>).theme
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
@@ -290,10 +316,10 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 6 }, 'version 1, 2, 3, 4 ou 5 attendue, trouvée « 6 »'],
+    [{ ...backupFile(), version: 7 }, 'version 1, 2, 3, 4, 5 ou 6 attendue, trouvée « 7 »'],
     [
       { ...backupFile(), version: undefined },
-      'version 1, 2, 3, 4 ou 5 attendue, trouvée « undefined »',
+      'version 1, 2, 3, 4, 5 ou 6 attendue, trouvée « undefined »',
     ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
@@ -417,7 +443,8 @@ describe('parseBackup', () => {
       { dailyNewFrJp: undefined },
       'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
     ],
-    [{ theme: 'dark' }, 'clé inattendue « theme »'],
+    [{ theme: 'blue' }, 'Thème : system, light ou dark attendu'],
+    [{ language: 'fr' }, 'clé inattendue « language »'],
   ])('rejects settings with %o', (settings, message) => {
     expect(() => parseBackup(backupFile({ settings }))).toThrow(
       new Error(`« settings » : ${message}`),

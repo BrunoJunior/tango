@@ -6,6 +6,7 @@ import { InvalidFileError } from '../../application/imported-file.ts'
 import { importLegacyProgress } from '../../application/legacy-import.ts'
 import AppButton from '../shared/AppButton.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import { applyTheme } from '../shared/apply-theme.ts'
 
 /** Local: no session runs while this screen shows, so nothing else needs to know (D85). */
 const busy = ref(false)
@@ -35,12 +36,14 @@ function onBackupFile(event: Event): Promise<void> {
     async (content, confirmOverwrite) => {
       const restored = await importBackup(content, confirmOverwrite)
       if (!restored) return null
+      // A version 4 or 5 file has no theme: the stored one, shown, stays (D107).
+      if (restored.settings?.theme) applyTheme(restored.settings.theme)
       const parts = [
         count(restored.cards.length, 'carte'),
         count(restored.reviews.length, 'révision'),
         count(restored.notes.length, 'note'),
         count(restored.sessions.length, 'session'),
-        // Only a version 4 or 5 file carries settings; an older one leaves them as they are (D91).
+        // Only a version 4, 5 or 6 file carries settings; an older one leaves them as they are (D91).
         ...(restored.settings ? ['les paramètres'] : []),
       ]
       return `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`

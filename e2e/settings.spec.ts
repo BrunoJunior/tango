@@ -18,6 +18,25 @@ async function saveSettings(page: Page, values: Record<string, string>): Promise
   await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
 }
 
+// Background of the screen in each theme (--color-surface, D105).
+const LIGHT_BACKGROUND = 'rgb(242, 246, 252)'
+const DARK_BACKGROUND = 'rgb(15, 20, 32)'
+
+/** The colour of the browser bar: that of the theme-color meta whose media applies. */
+function browserBarColour(page: Page): Promise<string | undefined> {
+  return page.evaluate(
+    () =>
+      [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')].find(
+        (meta) => matchMedia(meta.media).matches,
+      )?.content,
+  )
+}
+
+async function saveTheme(page: Page, label: string): Promise<void> {
+  await page.getByLabel(label).check()
+  await saveSettings(page, {})
+}
+
 async function openBackupScreen(page: Page): Promise<void> {
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
@@ -65,12 +84,37 @@ test('an out-of-bounds setting is refused with its reason, and nothing is saved'
   await expect(sessionSizeInput(page)).toHaveValue('50')
 })
 
+test('the chosen theme wins over the phone’s and survives a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/#/settings')
+  await expect(page.getByLabel('Système')).toBeChecked()
+  await expect(page.locator('html')).toHaveCSS('background-color', LIGHT_BACKGROUND)
+
+  await saveTheme(page, 'Sombre')
+  await expect(page.locator('html')).toHaveCSS('background-color', DARK_BACKGROUND)
+  expect(await browserBarColour(page)).toBe('#0f1420')
+  await page.reload()
+  await expect(page.getByLabel('Sombre')).toBeChecked()
+  await expect(page.locator('html')).toHaveCSS('background-color', DARK_BACKGROUND)
+  expect(await browserBarColour(page)).toBe('#0f1420')
+
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await saveTheme(page, 'Clair')
+  await expect(page.locator('html')).toHaveCSS('background-color', LIGHT_BACKGROUND)
+  expect(await browserBarColour(page)).toBe('#f2f6fc')
+  // Back to the phone's theme, dark by now.
+  await saveTheme(page, 'Système')
+  await expect(page.locator('html')).toHaveCSS('background-color', DARK_BACKGROUND)
+  expect(await browserBarColour(page)).toBe('#0f1420')
+})
+
 test('the settings survive a backup export and restore', async ({
   page,
   browser,
   baseURL,
 }, testInfo) => {
   await page.goto('/#/settings')
+  await page.getByLabel('Sombre').check()
   await saveSettings(page, {
     'Nouveaux mots français → japonais par jour': '7',
     'Taille maximale de session': '12',
@@ -97,6 +141,8 @@ test('the settings survive a backup export and restore', async ({
   await expect(freshPage.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('7')
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
   await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
+  await expect(freshPage.getByLabel('Sombre')).toBeChecked()
+  await expect(freshPage.locator('html')).toHaveCSS('background-color', DARK_BACKGROUND)
   await freshContext.close()
 })
 

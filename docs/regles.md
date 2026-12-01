@@ -285,13 +285,13 @@ Validé :
 - Une sauvegarde exportée avant l'enregistrement de la dernière note (format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
 - Validé (D80) : la liste des questions d'une session interrompue n'est pas sauvegardée ; une session restaurée n'est donc pas reprise.
-- Validé (D91) : la restauration d'une sauvegarde au format version 4 ou 5 remplace aussi les paramètres, et son message le dit : « Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres. » Une sauvegarde exportée avant les paramètres (format version 1 à 3) les laisse tels quels, comme l'import de l'ancien suivi. Une sauvegarde en version 4, exportée avant le quota `fr_jp`, remplace les quatre autres et garde le quota `fr_jp` actuel (D104). Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
+- Validé (D91) : la restauration d'une sauvegarde au format version 4, 5 ou 6 remplace aussi les paramètres, et son message le dit : « Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres. » Une sauvegarde exportée avant les paramètres (format version 1 à 3) les laisse tels quels, comme l'import de l'ancien suivi. Une sauvegarde en version 4, exportée avant le quota `fr_jp`, remplace les quatre autres et garde le quota `fr_jp` actuel (D104). Une sauvegarde en version 4 ou 5, exportée avant le choix du thème, garde le thème actuel (D107). Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
 - Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).
 
 ## 16. Paramètres (V1, validé)
 
-- L'écran Paramètres (icône roue dentée de l'en-tête, D84) règle cinq valeurs. Défauts inchangés depuis la V1 (D46). Bornes comprises, nombres entiers seulement (D88) :
+- L'écran Paramètres (icône roue dentée de l'en-tête, D84) règle cinq valeurs et le thème. Défauts inchangés depuis la V1 (D46). Bornes comprises, nombres entiers seulement (D88) :
 
 | Réglage | Défaut | Bornes |
 | --- | --- | --- |
@@ -301,7 +301,8 @@ Validé :
 | Taille maximale de session | 50 | 10 à 200 |
 | Rétention cible | 90 % | 70 à 97 % |
 
-- Un bouton « Enregistrer » enregistre les cinq valeurs ensemble : « Paramètres enregistrés. » Une valeur hors bornes, vide ou décimale est refusée avec un message qui la nomme (« Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n'a été enregistré. ») ; rien n'est enregistré, et le champ fautif est signalé et reçoit le focus. « Paramètres enregistrés. » disparaît dès qu'on modifie un champ. Quitter l'écran sans enregistrer abandonne les changements (D92).
+- Validé (D107) : « Thème » propose « Système » (par défaut : le réglage clair ou sombre du téléphone), « Clair » ou « Sombre ». Un thème choisi l'emporte sur celui du téléphone, couleur de la barre du navigateur comprise, dès l'enregistrement et à chaque ouverture de l'appli.
+- Un bouton « Enregistrer » enregistre les cinq valeurs et le thème ensemble : « Paramètres enregistrés. » Une valeur hors bornes, vide ou décimale est refusée avec un message qui la nomme (« Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n'a été enregistré. ») ; rien n'est enregistré, et le champ fautif est signalé et reçoit le focus. « Paramètres enregistrés. » disparaît dès qu'on modifie un champ. Quitter l'écran sans enregistrer abandonne les changements (D92).
 - Les quotas et la taille s'appliquent dès la session suivante, et au nombre du bouton de l'accueil, toujours égal à la taille de la session qui démarrerait (D87).
 - En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
 - La rétention cible est la part des cartes que FSRS vise à faire retrouver à leur date de révision : plus basse, des intervalles plus longs ; plus haute, plus courts. Un changement ne vaut que pour les réponses suivantes : les dates de révision déjà calculées ne bougent pas (D89).

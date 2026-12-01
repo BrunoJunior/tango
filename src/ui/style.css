@@ -6,7 +6,7 @@
  */
 @theme {
   --color-*: initial;
-  /* Visual identity: docs/identite-visuelle.md (D105). Dark values below, in the media query. */
+  /* Visual identity: docs/identite-visuelle.md (D105). Dark values below, in two blocks (D107). */
   --color-accent: #1e3a5f;
   --color-border: #6b7a95;
   --color-error: #a3261b;
@@ -65,9 +65,9 @@
   --text-kanji--line-height: 1.2;
 }
 
-/* Dedicated dark palette, not an inversion (D105). */
+/* Dedicated dark palette, not an inversion (D105): the phone's, unless the settings choose light. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     color-scheme: dark;
     --color-accent: #a9c8f0;
     --color-border: #8593ae;
@@ -89,6 +89,30 @@
     --color-tile-edge: rgb(255 255 255 / 0.12);
     --color-tile-solid: #1b2234;
   }
+}
+
+/* The same, chosen in the settings over the phone's theme (D107). Keep both blocks in step. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-accent: #a9c8f0;
+  --color-border: #8593ae;
+  --color-error: #ffaca2;
+  --color-field: #182031;
+  --color-glow-lavender: #251d44;
+  --color-glow-sky: #19294a;
+  --color-glow-teal: #102e37;
+  --color-ink: #e9eef7;
+  --color-muted: #b4bfd2;
+  --color-on-accent: #0f2038;
+  --color-ribbon-kanji: #cdb8f2;
+  --color-ribbon-word: #8fd3d9;
+  --color-selected: #24314a;
+  --color-shadow: rgb(0 0 0 / 0.5);
+  --color-success: #8fd6a6;
+  --color-surface: #0f1420;
+  --color-tile: rgb(255 255 255 / 0.07);
+  --color-tile-edge: rgb(255 255 255 / 0.12);
+  --color-tile-solid: #1b2234;
 }
 
 @custom-variant transparency-reduce (@media (prefers-reduced-transparency: reduce));
@@ -119,7 +143,7 @@
   }
 
   /* Every input has the same field look; a screen adds only what differs (dashed, invalid). */
-  input {
+  input:not([type='radio']) {
     @apply mt-1 block min-h-12 w-full rounded-control border-2 border-border bg-field px-3 py-2 text-lg;
     /* The browser's field text colour, greyed out when disabled. */
     color: revert;

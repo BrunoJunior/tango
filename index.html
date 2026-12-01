@@ -8,8 +8,19 @@
       content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
     />
     <!-- Browser bar in the background colour of each theme (D105); the manifest keeps the icon's indigo. -->
-    <meta name="theme-color" content="#f2f6fc" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0f1420" media="(prefers-color-scheme: dark)" />
+    <!-- data-scheme: applyTheme points `media` at the chosen theme (D107). -->
+    <meta
+      name="theme-color"
+      content="#f2f6fc"
+      media="(prefers-color-scheme: light)"
+      data-scheme="light"
+    />
+    <meta
+      name="theme-color"
+      content="#0f1420"
+      media="(prefers-color-scheme: dark)"
+      data-scheme="dark"
+    />
     <title>Tango</title>
   </head>
   <body>
