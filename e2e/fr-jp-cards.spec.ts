@@ -104,6 +104,8 @@ test('a word with both cards due is asked in the facet reviewed least recently, 
   await page.clock.setSystemTime(new Date(2026, 11, 21, 10, 0))
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
+  // Home and its score tiles gone first: they have headings too (D109).
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
   await answerDontKnow(page)
 
@@ -111,6 +113,7 @@ test('a word with both cards due is asked in the facet reviewed least recently, 
   await page.clock.setSystemTime(new Date(2026, 11, 22, 10, 0))
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
   await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
 })

@@ -13,6 +13,7 @@ import {
   hasUserData,
   loadSessionReviews,
   loadCards,
+  loadFinishedSessions,
   loadLatestSession,
   loadNotes,
   loadSettings,
@@ -185,6 +186,25 @@ describe('database', () => {
       'kanji:一:meaning',
       'kanji:三:meaning',
     ])
+  })
+
+  it('loads the last finished sessions, latest first, interrupted ones left out', async () => {
+    expect(await loadFinishedSessions(2)).toEqual([])
+    const finished = (id: string, hour: number, score: number) =>
+      ({
+        id,
+        type: 'normal',
+        startedAt: new Date(2026, 10, 29, hour, 0),
+        endedAt: new Date(2026, 10, 29, hour, 5),
+        score,
+      }) as const
+    // Added out of order: only their start orders them.
+    await addSession(finished('a', 9, 10))
+    await addSession(finished('c', 11, 12))
+    await addSession({ id: 'd', type: 'normal', startedAt: new Date(2026, 10, 29, 12, 0) })
+    await addSession(finished('b', 10, 20))
+
+    expect(await loadFinishedSessions(2)).toEqual([finished('c', 11, 12), finished('b', 10, 20)])
   })
 
   it('refuses to finish a session that was never stored', async () => {

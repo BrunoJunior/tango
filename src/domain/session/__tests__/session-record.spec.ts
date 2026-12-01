@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { AnswerPath } from '../../card/review.ts'
-import { interruptedSession, sessionScore, type SessionRecord } from '../session-record.ts'
+import {
+  interruptedSession,
+  isFinished,
+  scoreText,
+  sessionScore,
+  type SessionRecord,
+} from '../session-record.ts'
 
 describe('sessionScore', () => {
   it.each<[readonly AnswerPath[], number]>([
@@ -105,5 +111,28 @@ describe('interruptedSession', () => {
     const afterMidnight = new Date(2026, 10, 30, 1, 0)
 
     expect(interruptedSession(interrupted, [], afterMidnight)?.kind).toBe('resumable')
+  })
+})
+
+describe('scoreText', () => {
+  it.each([
+    [50 / 3, '16,7 / 20'],
+    [20, '20 / 20'],
+    [7.5, '7,5 / 20'],
+    [0, '0 / 20'],
+  ])('shows %d with one decimal at most, French style: %s', (score, text) => {
+    expect(scoreText(score)).toBe(text)
+  })
+})
+
+describe('isFinished', () => {
+  const started: SessionRecord = { id: 's', type: 'normal', startedAt: new Date(2026, 10, 30, 9) }
+
+  it('holds for a session with its end and score', () => {
+    expect(isFinished({ ...started, endedAt: new Date(2026, 10, 30, 9, 5), score: 0 })).toBe(true)
+  })
+
+  it('leaves out an interrupted session, without score', () => {
+    expect(isFinished(started)).toBe(false)
   })
 })

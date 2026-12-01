@@ -10,8 +10,8 @@ import {
   type LevelCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
+import BarChart from '../shared/BarChart.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
-import DailyBarChart from './DailyBarChart.vue'
 import { subScreenState } from '../router.ts'
 
 const completion = ref<readonly LevelCompletion[] | null>(null)
@@ -31,13 +31,22 @@ const rows = computed(() =>
   })),
 )
 
+const axisDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
+const tableDate = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+})
+
 /** Values of the two daily charts and the texts of their tables (D99). */
 const charts = computed(() => {
   if (!daily.value) return null
-  const days = daily.value.map(({ day }) => day)
+  const days = daily.value.map(({ day }) => new Date(`${day}T12:00`))
   const maxAnswers = Math.max(1, ...daily.value.map(({ answers }) => answers))
   return {
-    days,
+    // First and last day under the charts, each day in the tables.
+    range: [days[0], days.at(-1)].map((day) => (day ? axisDate.format(day) : '')),
+    days: days.map((day) => tableDate.format(day)),
     answers: daily.value.map(({ answers }) => answers),
     maxAnswers,
     answerTexts: daily.value.map(({ answers }) => String(answers)),
@@ -124,8 +133,10 @@ onMounted(async () => {
       <AppTile aria-labelledby="daily-answers" class="flex flex-col gap-3">
         <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
         <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
-        <DailyBarChart
-          :days="charts.days"
+        <BarChart
+          :range="charts.range"
+          label-column="Jour"
+          :labels="charts.days"
           :values="charts.answers"
           :max="charts.maxAnswers"
           :max-text="String(charts.maxAnswers)"
@@ -140,8 +151,10 @@ onMounted(async () => {
           Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
           jours sans réponse.
         </p>
-        <DailyBarChart
-          :days="charts.days"
+        <BarChart
+          :range="charts.range"
+          label-column="Jour"
+          :labels="charts.days"
           :values="charts.errorRates"
           :max="1"
           :max-text="'100\u00a0%'"

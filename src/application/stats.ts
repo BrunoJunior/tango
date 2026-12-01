@@ -1,10 +1,15 @@
 import { jlptCompletion, type LevelCompletion } from '../domain/stats/completion.ts'
 import { chartDays, dailyActivity, type DailyActivity } from '../domain/stats/daily-activity.ts'
-import { loadCards, loadReviewsOn } from '../infrastructure/database.ts'
+import type { FinishedSession } from '../domain/session/session-record.ts'
+import { loadCards, loadFinishedSessions, loadReviewsOn } from '../infrastructure/database.ts'
 import { loadKanji } from '../infrastructure/reference-data.ts'
 
 export { completionPercentText, type LevelCompletion } from '../domain/stats/completion.ts'
 export type { DailyActivity } from '../domain/stats/daily-activity.ts'
+export { scoreText, type FinishedSession } from '../domain/session/session-record.ts'
+
+/** Finished sessions in the score chart of the home screen (D109). */
+export const SCORE_CHART_SESSIONS = 10
 
 /** Completion of each JLPT level from the stored cards; reads only. */
 export async function loadJlptCompletion(): Promise<readonly LevelCompletion[]> {
@@ -15,4 +20,9 @@ export async function loadJlptCompletion(): Promise<readonly LevelCompletion[]> 
 /** Answers and error rate of each of the last study days; reads only the reviews of those days. */
 export async function loadDailyActivity(now: Date): Promise<readonly DailyActivity[]> {
   return dailyActivity(await loadReviewsOn(chartDays(now)), now)
+}
+
+/** The last SCORE_CHART_SESSIONS finished sessions, of any type, oldest first; reads only. */
+export async function loadLatestScores(): Promise<readonly FinishedSession[]> {
+  return (await loadFinishedSessions(SCORE_CHART_SESSIONS)).reverse()
 }

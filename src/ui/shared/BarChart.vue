@@ -2,15 +2,21 @@
 import { computed } from 'vue'
 
 const props = defineProps<{
-  /** Study days, `YYYY-MM-DD`, oldest first. */
-  days: readonly string[]
-  /** One value per day; null draws no bar (a gap). */
+  /** One value per bar, oldest first; null draws no bar (a gap). */
   values: readonly (number | null)[]
+  /** Bar places across the chart, the values filling the last ones; one per value by default. */
+  places?: number
   /** Value at the top of the chart. */
   max: number
   /** Axis hint for `max`: « 42 », « 100 % ». */
   maxText: string
   tone: 'accent' | 'error'
+  /** Hints under the chart, spread from its left to its right end: « 1 nov. », « 30 nov. ». */
+  range: readonly string[]
+  /** Header of the label column of the table: « Jour ». */
+  labelColumn: string
+  /** Label of each value in the table: « lun. 30 nov. ». */
+  labels: readonly string[]
   /** Header of the value column of the table. */
   column: string
   /** Text of each value in the table. */
@@ -21,35 +27,22 @@ const props = defineProps<{
 const HEIGHT = 100
 const STUB = 2
 
-const bars = computed(() =>
-  props.values.flatMap((value, index) =>
+const width = computed(() => props.places ?? props.values.length)
+
+const bars = computed(() => {
+  const first = width.value - props.values.length
+  return props.values.flatMap((value, index) =>
     value === null
       ? []
       : [
           {
-            x: index + 0.15,
+            x: first + index + 0.15,
             height: Math.max(STUB, (value / props.max) * HEIGHT),
             zero: value === 0,
           },
         ],
-  ),
-)
-
-const axisDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
-const tableDate = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
+  )
 })
-
-function date(day: string): Date {
-  return new Date(`${day}T12:00`)
-}
-
-/** First and last day under the chart. */
-const range = computed(() =>
-  [props.days[0], props.days.at(-1)].map((day) => (day ? axisDate.format(date(day)) : '')),
-)
 </script>
 
 <template>
@@ -57,11 +50,7 @@ const range = computed(() =>
     <!-- The table below carries the values: the drawing is hidden from screen readers. -->
     <div aria-hidden="true">
       <p class="text-axis text-muted">{{ maxText }}</p>
-      <svg
-        :viewBox="`0 0 ${days.length} ${HEIGHT}`"
-        preserveAspectRatio="none"
-        class="block h-24 w-full"
-      >
+      <svg :viewBox="`0 0 ${width} ${HEIGHT}`" preserveAspectRatio="none" class="block h-24 w-full">
         <rect
           v-for="bar in bars"
           :key="bar.x"
@@ -81,13 +70,13 @@ const range = computed(() =>
       <table class="mt-2 w-full">
         <thead>
           <tr>
-            <th scope="col" class="text-left">Jour</th>
+            <th scope="col" class="text-left">{{ labelColumn }}</th>
             <th scope="col" class="text-right">{{ column }}</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(day, index) in days" :key="day">
-            <th scope="row" class="text-left font-normal">{{ tableDate.format(date(day)) }}</th>
+          <tr v-for="(label, index) in labels" :key="index">
+            <th scope="row" class="text-left font-normal">{{ label }}</th>
             <td class="text-right">{{ texts[index] }}</td>
           </tr>
         </tbody>
