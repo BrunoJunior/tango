@@ -29,6 +29,7 @@ test('the next session and the home button follow the maximum session size', asy
   await openSettingsScreen(page)
   await expect(page.getByLabel('Nouveaux kanji par jour')).toHaveValue('20')
   await expect(page.getByLabel('Nouveaux mots par jour')).toHaveValue('10')
+  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('10')
   await expect(sessionSizeInput(page)).toHaveValue('50')
   await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
 
@@ -70,7 +71,11 @@ test('the settings survive a backup export and restore', async ({
   baseURL,
 }, testInfo) => {
   await page.goto('/#/settings')
-  await saveSettings(page, { 'Taille maximale de session': '12', 'Rétention cible': '85' })
+  await saveSettings(page, {
+    'Nouveaux mots fr_jp par jour': '7',
+    'Taille maximale de session': '12',
+    'Rétention cible': '85',
+  })
   await openBackupScreen(page)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -89,6 +94,7 @@ test('the settings survive a backup export and restore', async ({
   )
   await openSettingsScreen(freshPage)
 
+  await expect(freshPage.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('7')
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
   await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
   await freshContext.close()
@@ -107,4 +113,40 @@ test('a backup from before the settings keeps the current ones', async ({ page }
   await openSettingsScreen(page)
 
   await expect(sessionSizeInput(page)).toHaveValue('12')
+})
+
+test('a version 4 backup restores its settings and keeps the current fr_jp quota', async ({
+  page,
+}) => {
+  await page.goto('/#/settings')
+  await saveSettings(page, { 'Nouveaux mots fr_jp par jour': '4' })
+  await openBackupScreen(page)
+
+  // Exported before the fr_jp quota (D104).
+  const versionFour = {
+    version: 4,
+    exportedAt: '2026-11-29T20:00:00.000Z',
+    cards: [],
+    reviews: [],
+    notes: [],
+    sessions: [],
+    settings: {
+      dailyNewKanji: 20,
+      dailyNewWords: 10,
+      maxSessionQuestions: 12,
+      targetRetention: 90,
+    },
+  }
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-11-29.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(versionFour)),
+  })
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+  )
+  await openSettingsScreen(page)
+
+  await expect(sessionSizeInput(page)).toHaveValue('12')
+  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('4')
 })

@@ -6,6 +6,7 @@ describe('DEFAULT_SETTINGS', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       dailyNewKanji: 20,
       dailyNewWords: 10,
+      dailyNewFrJp: 10,
       maxSessionQuestions: 50,
       targetRetention: 90,
     })
@@ -17,12 +18,14 @@ describe('checkSettings', () => {
     const lowest = {
       dailyNewKanji: 0,
       dailyNewWords: 0,
+      dailyNewFrJp: 0,
       maxSessionQuestions: 10,
       targetRetention: 70,
     }
     const highest = {
       dailyNewKanji: 100,
       dailyNewWords: 100,
+      dailyNewFrJp: 100,
       maxSessionQuestions: 200,
       targetRetention: 97,
     }
@@ -43,6 +46,11 @@ describe('checkSettings', () => {
     [{ dailyNewWords: 2.5 }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
     // An empty or unreadable number input gives back a string.
     [{ dailyNewWords: '' }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewFrJp: 101 }, 'Nouveaux mots fr_jp par jour : nombre entier de 0 à 100 attendu'],
+    [
+      { dailyNewFrJp: undefined },
+      'Nouveaux mots fr_jp par jour : nombre entier de 0 à 100 attendu',
+    ],
     [{ maxSessionQuestions: 9 }, 'Taille maximale de session : nombre entier de 10 à 200 attendu'],
     [
       { maxSessionQuestions: 201 },

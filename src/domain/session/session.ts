@@ -2,14 +2,17 @@ import type { Kanji } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
 import { isDue, type Card } from '../card/card.ts'
 import { kanjiMeaningCardKey, wordFrJpCardKey, wordJpFrCardKey } from '../card/card-key.ts'
-import { cardStatus, type Status } from '../card/status.ts'
+import { cardStatus, isKnownOrBetter, type Status } from '../card/status.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
 import type { SessionQuestion } from './session-record.ts'
 import { studyDay } from '../card/study-day.ts'
 import type { Settings } from '../settings/settings.ts'
 import { isWordAvailable } from './unlock.ts'
 
-type SessionSettings = Pick<Settings, 'dailyNewKanji' | 'dailyNewWords' | 'maxSessionQuestions'>
+type SessionSettings = Pick<
+  Settings,
+  'dailyNewKanji' | 'dailyNewWords' | 'dailyNewFrJp' | 'maxSessionQuestions'
+>
 
 type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
 type UnlockableWord = Pick<Word, 'rank' | 'prerequisiteKanji'>
@@ -35,12 +38,12 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
 
 /**
  * Items of a new session, in priority order: the due kanji and word cards together, most overdue
- * first, then the new kanji (introduction order) and the new words (CSV order, unlocked by the
- * given cards: the statuses at session start), each within what is left of its daily quota.
- * Capped at the maximum session size: the due cards fill it first, the new items share what is
- * left (D62). Quotas and cap come from the settings (D88). A due fr_jp card is a due review, outside
- * the quotas, and replaces the jp_fr card of its word: never both facets of a word (regles.md §9,
- * D101). Cards of unknown items are ignored.
+ * first, then the new kanji (introduction order), the new words (CSV order, unlocked by the given
+ * cards: the statuses at session start) and the new fr_jp items (CSV order, words whose jp_fr card
+ * is known or better, D102), each within what is left of its daily quota. Capped at the maximum
+ * session size: the due cards fill it first, the new items share what is left (D62). Quotas and cap
+ * come from the settings (D88). Once a word has a fr_jp card, its jp_fr card is no longer asked
+ * (D103). Cards of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -70,7 +73,11 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
   const offered = onOffer(kanji, words, cards, settings, now)
   return {
     questions: capped(offered, settings.maxSessionQuestions).length,
-    available: offered.due.length + offered.newKanji.length + offered.newWords.length,
+    available:
+      offered.due.length +
+      offered.newKanji.length +
+      offered.newWords.length +
+      offered.newFrJp.length,
   }
 }
 
@@ -79,6 +86,7 @@ interface OnOffer<T> {
   readonly due: readonly T[]
   readonly newKanji: readonly T[]
   readonly newWords: readonly T[]
+  readonly newFrJp: readonly T[]
 }
 
 /** What a session is composed from, before the cap. */
@@ -86,32 +94,44 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
-  { dailyNewKanji, dailyNewWords }: SessionSettings,
+  { dailyNewKanji, dailyNewWords, dailyNewFrJp }: SessionSettings,
   now: Date,
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = kanjiInLearningOrder(kanji)
-  const wordItems = wordsInCsvOrder(words, 'jp_fr')
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  const due = dueItems<SessionItem<K, W>>(
-    [...kanjiItems, ...wordItems, ...wordsInCsvOrder(words, 'fr_jp')],
-    cards,
-    now,
-  )
-  const askedOnce = oneFacetPerWord(due)
+  const asked = oneFacetPerWord(cardsByKey)
+  const wordItems = wordsInCsvOrder(words, 'jp_fr')
+  const frJpItems = wordsInCsvOrder(words, 'fr_jp')
+  const isNew = (item: SessionItem<K, W>) => !cardsByKey.has(item.cardKey)
   return {
-    due: due.filter(askedOnce),
+    due: dueItems<SessionItem<K, W>>(
+      [...kanjiItems, ...wordItems.filter(asked), ...frJpItems],
+      cards,
+      now,
+    ),
     newKanji: kanjiItems
-      .filter((item) => !cardsByKey.has(item.cardKey))
+      .filter(isNew)
       .slice(0, remainingQuota(dailyNewKanji, kanjiItems, cardsByKey, now)),
     newWords: wordItems
-      .filter(
-        (item) =>
-          !cardsByKey.has(item.cardKey) &&
-          isWordAvailable(item.word, cardsByKey) &&
-          askedOnce(item),
-      )
+      .filter((item) => isNew(item) && isWordAvailable(item.word, cardsByKey) && asked(item))
       .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
+    newFrJp: frJpItems
+      .filter((item) => isNew(item) && isFrJpUnlocked(item.word, cardsByKey, now))
+      .slice(0, remainingQuota(dailyNewFrJp, frJpItems, cardsByKey, now)),
   }
+}
+
+/**
+ * Whether a word may get its fr_jp card: its jp_fr card is known or better (D16), and not due, or
+ * the session would ask both facets of the word (regles.md §1, D102).
+ */
+function isFrJpUnlocked(
+  word: { readonly rank: number },
+  cardsByKey: ReadonlyMap<string, Card>,
+  now: Date,
+): boolean {
+  const jpFr = cardsByKey.get(wordJpFrCardKey(word.rank))
+  return jpFr !== undefined && isKnownOrBetter(cardStatus(jpFr)) && !isDue(jpFr, now)
 }
 
 /** A session item with what the most failed list shows of its card. */
@@ -124,8 +144,8 @@ export type FailedItem<K, W> = SessionItem<K, W> & {
  * The items forgotten at least once, most lapses first, at most `max` (the maximum session size):
  * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
  * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
- * early. No new item: an item without a card has no lapse. A fr_jp card replaces the jp_fr card
- * of its word, as in `composeSession`. Cards of unknown items are ignored.
+ * early. No new item: an item without a card has no lapse. Once a word has a fr_jp card, its
+ * jp_fr card is left out, as in `composeSession` (D103). Cards of unknown items are ignored.
  */
 export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -133,43 +153,42 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
   cards: readonly Card[],
   max: number,
 ): FailedItem<K, W>[] {
+  const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   const items: SessionItem<K, W>[] = [
     ...kanjiInLearningOrder(kanji),
-    ...wordsInCsvOrder(words, 'jp_fr'),
+    ...wordsInCsvOrder(words, 'jp_fr').filter(oneFacetPerWord(cardsByKey)),
     ...wordsInCsvOrder(words, 'fr_jp'),
   ]
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
-  const failed = cards
+  return cards
     .filter((card) => card.lapses > 0 && position.has(card.cardKey))
     .sort((a, b) => b.lapses - a.lapses || a.due.getTime() - b.due.getTime() || order(a) - order(b))
+    .slice(0, max)
     .flatMap((card) => {
       const item = items[order(card)]
       return item ? [{ ...item, lapses: card.lapses, status: cardStatus(card) }] : []
     })
-  return failed.filter(oneFacetPerWord(failed)).slice(0, max)
 }
 
 /**
- * Whether an item may be asked along `items`: not the jp_fr item of a word whose fr_jp item is
- * among them, since a session never asks both facets of a word and fr_jp replaces jp_fr (regles.md
- * §1, D101).
+ * Whether the item may be asked: not the jp_fr item of a word that has a fr_jp card. Producing a
+ * word implies recognizing it, so fr_jp replaces jp_fr for good (regles.md §1, D103): a session
+ * never asks both facets of a word, whatever the cut at the maximum session size.
  */
-function oneFacetPerWord<K, W extends { readonly rank: number }>(
-  items: readonly SessionItem<K, W>[],
-): (item: SessionItem<K, W>) => boolean {
-  const frJpRanks = new Set(
-    items.flatMap((item) =>
-      item.kind === 'word' && item.facet === 'fr_jp' ? [item.word.rank] : [],
-    ),
-  )
-  return (item) => item.kind !== 'word' || item.facet === 'fr_jp' || !frJpRanks.has(item.word.rank)
+function oneFacetPerWord(
+  cardsByKey: ReadonlyMap<string, Card>,
+): <K, W extends { readonly rank: number }>(item: SessionItem<K, W>) => boolean {
+  return (item) =>
+    item.kind !== 'word' ||
+    item.facet === 'fr_jp' ||
+    !cardsByKey.has(wordFrJpCardKey(item.word.rank))
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */
-function capped<T>({ due, newKanji, newWords }: OnOffer<T>, max: number): T[] {
+function capped<T>({ due, newKanji, newWords, newFrJp }: OnOffer<T>, max: number): T[] {
   const kept = due.slice(0, max)
-  return [...kept, ...shareRoom(max - kept.length, newKanji, newWords)]
+  return [...kept, ...shareRoom(max - kept.length, [newKanji, newWords, newFrJp])]
 }
 
 /**
@@ -254,12 +273,14 @@ function isFirstAnsweredToday(card: Card, now: Date): boolean {
   return card.reps === 1 && studyDay(card.lastReview) === studyDay(now)
 }
 
-// In proportion to what each kind offers, so that neither starves when room is short (D62).
-function shareRoom<T>(room: number, newKanji: readonly T[], newWords: readonly T[]): T[] {
-  const offered = newKanji.length + newWords.length
-  if (offered <= room) return [...newKanji, ...newWords]
-  const kanjiCount = Math.round((room * newKanji.length) / offered)
-  return [...newKanji.slice(0, kanjiCount), ...newWords.slice(0, room - kanjiCount)]
+// In proportion to what each kind offers, so that none starves when room is short (D62): the first
+// kind takes its share rounded to the nearest, the others share the rest the same way.
+function shareRoom<T>(room: number, kinds: readonly (readonly T[])[]): T[] {
+  const offered = kinds.reduce((sum, kind) => sum + kind.length, 0)
+  if (offered <= room) return kinds.flat()
+  const [first = [], ...others] = kinds
+  const count = Math.round((room * first.length) / offered)
+  return [...first.slice(0, count), ...shareRoom(room - count, others)]
 }
 
 /** Fisher-Yates shuffle into a new array; `random` returns a number in [0, 1), like Math.random. */

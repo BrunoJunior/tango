@@ -124,9 +124,12 @@ export async function abandonSession(sessionId: string): Promise<void> {
   })
 }
 
-/** The saved settings, or the defaults until the first save (D90). */
+/**
+ * The saved settings, or the defaults until the first save (D90); a setting added since the last
+ * save gets its default (D104).
+ */
 export async function loadSettings(): Promise<Settings> {
-  return (await db.settings.get(SETTINGS_KEY)) ?? DEFAULT_SETTINGS
+  return { ...DEFAULT_SETTINGS, ...(await db.settings.get(SETTINGS_KEY)) }
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
@@ -187,8 +190,9 @@ export function loadUserData(): Promise<UserData> {
 
 /**
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
- * study day of each review is derived as when it was first saved (D39). The settings are replaced
- * only when given: the legacy import and a backup from before them have none and keep them (D91).
+ * study day of each review is derived as when it was first saved (D39). The settings given replace
+ * the saved ones; the others stay: the legacy import and a backup from before the settings have
+ * none (D91), a version 4 backup has no fr_jp quota (D104).
  */
 export async function replaceUserData({
   cards,
@@ -206,7 +210,7 @@ export async function replaceUserData({
     )
     await db.notes.bulkAdd(notes)
     await db.sessions.bulkAdd(sessions)
-    if (settings) await saveSettings(settings)
+    if (settings) await saveSettings({ ...(await loadSettings()), ...settings })
   })
 }
 

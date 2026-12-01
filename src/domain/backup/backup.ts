@@ -11,7 +11,7 @@ import { isCardKey } from '../card/card-key.ts'
 import type { CardNote } from '../card/card-note.ts'
 import type { AnswerPath, Rating, Review } from '../card/review.ts'
 import type { SessionRecord, SessionType } from '../session/session-record.ts'
-import { checkSettings, type Settings } from '../settings/settings.ts'
+import { checkSettings, DEFAULT_SETTINGS, type Settings } from '../settings/settings.ts'
 import { studyDay } from '../card/study-day.ts'
 import { isRecord, withEntryName } from './validation.ts'
 
@@ -24,16 +24,21 @@ export interface UserData {
   readonly settings: Settings
 }
 
-/** What a backup file restores: no settings in a file from before them, the stored ones stay (D91). */
-export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Settings }
+/**
+ * What a backup file restores: the settings it holds, the stored ones stay for the others; none in
+ * a file from before them (D91), no fr_jp quota in a version 4 file (D104).
+ */
+export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Partial<Settings> }
 
-const BACKUP_VERSION = 4
+const BACKUP_VERSION = 5
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
 const VERSION_WITHOUT_LAST_RATING = 1
 // Versions 1 and 2 predate stored sessions: they restore none (D77).
 const VERSION_WITHOUT_SESSIONS = 2
 // Versions 1 to 3 predate the settings: they leave the stored ones as they are (D91).
 const VERSION_WITHOUT_SETTINGS = 3
+// Version 4 predates the fr_jp quota: the stored one stays (D104).
+const VERSION_WITHOUT_FR_JP_QUOTA = 4
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
 const SESSION_TYPES: readonly SessionType[] = ['normal', 'mostFailed']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
@@ -67,13 +72,14 @@ export function parseBackup(data: unknown): RestoredData {
     version !== VERSION_WITHOUT_LAST_RATING &&
     version !== VERSION_WITHOUT_SESSIONS &&
     version !== VERSION_WITHOUT_SETTINGS &&
+    version !== VERSION_WITHOUT_FR_JP_QUOTA &&
     version !== BACKUP_VERSION
   ) {
-    throw new Error(`version 1, 2, 3 ou 4 attendue, trouvée « ${String(version)} »`)
+    throw new Error(`version 1, 2, 3, 4 ou 5 attendue, trouvée « ${String(version)} »`)
   }
   field(data, 'exportedAt', isoDate)
-  const withSessions = version === VERSION_WITHOUT_SETTINGS || version === BACKUP_VERSION
-  const withSettings = version === BACKUP_VERSION
+  const withSettings = version === VERSION_WITHOUT_FR_JP_QUOTA || version === BACKUP_VERSION
+  const withSessions = version === VERSION_WITHOUT_SETTINGS || withSettings
   rejectUnexpectedKey(data, [
     ...ROOT_KEYS,
     ...(withSessions ? ['sessions'] : []),
@@ -94,12 +100,30 @@ export function parseBackup(data: unknown): RestoredData {
     sessions.map((session) => session.id),
   )
   const restored = { cards, reviews, notes: entries(data, 'notes', 'note', parseNote), sessions }
-  return withSettings ? { ...restored, settings: field(data, 'settings', parseSettings) } : restored
+  if (!withSettings) return restored
+  const settings = field(data, 'settings', (value) =>
+    version === VERSION_WITHOUT_FR_JP_QUOTA
+      ? parseSettingsWithoutFrJpQuota(value)
+      : parseSettings(value),
+  )
+  return { ...restored, settings }
 }
 
 function parseSettings(value: unknown): Settings {
   if (!isRecord(value)) throw new Error('objet attendu')
   const settings = checkSettings(value)
+  rejectUnexpectedKey(value, Object.keys(settings))
+  return settings
+}
+
+// The quota is filled in only to check the other settings, then dropped: the stored one stays.
+function parseSettingsWithoutFrJpQuota(value: unknown): Omit<Settings, 'dailyNewFrJp'> {
+  if (!isRecord(value)) throw new Error('objet attendu')
+  const { dailyNewKanji, dailyNewWords, maxSessionQuestions, targetRetention } = checkSettings({
+    ...value,
+    dailyNewFrJp: DEFAULT_SETTINGS.dailyNewFrJp,
+  })
+  const settings = { dailyNewKanji, dailyNewWords, maxSessionQuestions, targetRetention }
   rejectUnexpectedKey(value, Object.keys(settings))
   return settings
 }

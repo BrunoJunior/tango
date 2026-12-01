@@ -1,0 +1,111 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/** A jp_fr card known (stability of 7 days or more), due long after the test day. */
+function knownWordCard(rank: number) {
+  return {
+    cardKey: `word:${rank}:jp_fr`,
+    state: 'review',
+    due: '2026-12-20T09:00:00.000Z',
+    stability: 10,
+    difficulty: 5,
+    scheduledDays: 10,
+    learningSteps: 0,
+    reps: 4,
+    lapses: 0,
+    lastReview: '2026-11-20T09:00:00.000Z',
+    lastRating: 'Good',
+  }
+}
+
+/** Known words only, no new kanji or word: the session holds only the new fr_jp items. */
+function backup(ranks: readonly number[]) {
+  return {
+    version: 5,
+    exportedAt: '2026-11-29T20:00:00.000Z',
+    cards: ranks.map(knownWordCard),
+    reviews: [],
+    notes: [],
+    sessions: [],
+    settings: {
+      dailyNewKanji: 0,
+      dailyNewWords: 0,
+      dailyNewFrJp: 10,
+      maxSessionQuestions: 50,
+      targetRetention: 90,
+    },
+  }
+}
+
+async function restore(page: Page, ranks: readonly number[]): Promise<void> {
+  await page.clock.install({ time: new Date(2026, 10, 30, 10, 0) })
+  await page.goto('/#/backup')
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-11-29.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup(ranks))),
+  })
+  await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+}
+
+function storedCardKeys(page: Page): Promise<string[]> {
+  return page.evaluate(
+    () =>
+      new Promise<string[]>((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const request = open.result.transaction('cards').objectStore('cards').getAllKeys()
+          request.onerror = () => reject(request.error)
+          request.onsuccess = () => resolve(request.result as string[])
+        }
+      }),
+  )
+}
+
+test('known words get their fr_jp question, at most the daily fr_jp quota', async ({ page }) => {
+  await restore(
+    page,
+    Array.from({ length: 15 }, (_, index) => index + 1),
+  )
+
+  // 15 eligible words, a quota of 10: the home count is the session size (D87).
+  await page.getByRole('button', { name: 'Réviser (10)', exact: true }).click()
+  await expect(page.getByText('1 / 10', { exact: true })).toBeVisible()
+  await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
+})
+
+test('the fr_jp quota follows the settings', async ({ page }) => {
+  await restore(
+    page,
+    Array.from({ length: 15 }, (_, index) => index + 1),
+  )
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('10')
+  await page.getByLabel('Nouveaux mots fr_jp par jour').fill('3')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+
+  await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeVisible()
+})
+
+test('once its fr_jp card exists, a word is no longer asked from Japanese to French', async ({
+  page,
+}) => {
+  // 子供 (rank 224, « enfant »).
+  await restore(page, [224])
+  await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+  expect((await storedCardKeys(page)).sort()).toEqual(['word:224:fr_jp', 'word:224:jp_fr'])
+
+  // Both cards due: only the fr_jp one is asked (D103).
+  await page.clock.setSystemTime(new Date(2026, 11, 21, 10, 0))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
+})

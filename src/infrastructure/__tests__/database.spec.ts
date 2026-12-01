@@ -204,6 +204,13 @@ describe('database', () => {
     expect(await loadSettings()).toEqual(settings)
   })
 
+  it('gives a setting missing from the saved ones its default (#57)', async () => {
+    const { dailyNewFrJp, ...savedBeforeFrJp } = { ...DEFAULT_SETTINGS, dailyNewKanji: 5 }
+    await db.settings.put(savedBeforeFrJp as typeof DEFAULT_SETTINGS, 'settings')
+
+    expect(await loadSettings()).toEqual({ ...savedBeforeFrJp, dailyNewFrJp })
+  })
+
   it('schedules an answer with the saved target retention', async () => {
     const answeredAt = new Date(2026, 10, 29, 14, 30)
     await saveSettings({ ...DEFAULT_SETTINGS, targetRetention: 80 })
@@ -297,6 +304,16 @@ describe('user data replacement', () => {
 
     await replaceUserData({ ...noData, settings: restored })
     expect(await loadSettings()).toEqual(restored)
+  })
+
+  it('keeps the saved settings a backup file does not hold (#57)', async () => {
+    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    await saveSettings({ ...DEFAULT_SETTINGS, dailyNewFrJp: 4 })
+
+    // A version 4 file predates the fr_jp quota.
+    await replaceUserData({ ...noData, settings: { dailyNewKanji: 5 } })
+
+    expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, dailyNewKanji: 5, dailyNewFrJp: 4 })
   })
 
   it('does not count saved settings alone as user data', async () => {
