@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import BackupScreen from './backup/BackupScreen.vue'
+import DailyValuesScreen from './stats/DailyValuesScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
 import ScoresScreen from './stats/ScoresScreen.vue'
@@ -23,6 +24,19 @@ export const router = createRouter({
     { path: '/stats', name: 'stats', component: StatsScreen },
     // A sub-screen of Stats, pushed above it: back leads to Stats (D82, D98).
     { path: '/stats/most-failed', name: 'mostFailed', component: MostFailedScreen },
+    // The values of each daily chart, sub-screens of Stats too (D110).
+    {
+      path: '/stats/answers',
+      name: 'dailyAnswers',
+      component: DailyValuesScreen,
+      props: { chart: 'answers' },
+    },
+    {
+      path: '/stats/error-rate',
+      name: 'dailyErrors',
+      component: DailyValuesScreen,
+      props: { chart: 'errors' },
+    },
     // A sub-screen of home or Stats, pushed above the screen whose tile opened it (D82, D109).
     { path: '/scores', name: 'scores', component: ScoresScreen },
     { path: '/backup', name: 'backup', component: BackupScreen },

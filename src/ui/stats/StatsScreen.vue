@@ -37,7 +37,7 @@ const rows = computed(() =>
   })),
 )
 
-/** Values of the two daily charts and the texts of their tables (D99). */
+/** Values of the two daily charts (D99); their tables are on the sub-screens (D110). */
 const charts = computed(() => {
   if (!daily.value) return null
   const days = daily.value.map(({ day }) => day)
@@ -46,18 +46,12 @@ const charts = computed(() => {
     days,
     answers: daily.value.map(({ answers }) => answers),
     maxAnswers,
-    answerTexts: daily.value.map(({ answers }) => String(answers)),
     errorRates: daily.value.map(({ errorRate }) => errorRate),
-    errorTexts: daily.value.map(({ answers, errors, errorRate }) =>
-      errorRate === null
-        ? 'aucune réponse'
-        : `${Math.round(errorRate * 100)}\u00a0% (${errors} / ${answers})`,
-    ),
   }
 })
 
-// Read when Stats shows: its own history entry (D98).
-const browseState = subScreenState()
+// Read when Stats shows: its own history entry, under each of its sub-screens (D98).
+const subScreen = subScreenState()
 
 onMounted(async () => {
   try {
@@ -103,7 +97,7 @@ onMounted(async () => {
     <section v-if="mostFailedCount !== null" aria-labelledby="most-failed">
       <AppTile
         :as="mostFailedCount > 0 ? RouterLink : 'div'"
-        :to="mostFailedCount > 0 ? { name: 'mostFailed', state: browseState } : undefined"
+        :to="mostFailedCount > 0 ? { name: 'mostFailed', state: subScreen } : undefined"
         class="flex items-center gap-3 text-ink no-underline"
       >
         <div class="flex-1">
@@ -118,37 +112,53 @@ onMounted(async () => {
     </section>
     <!-- Home's tile, below the most failed one; none without a finished session (D109). -->
     <LastScoreTile v-if="scores" :scores="scores" heading="h3" />
-    <!-- Daily charts last, below the tiles (D99). -->
+    <!-- Daily charts last, below the tiles (D99); each tile opens its values, a sub-screen of
+         Stats whose table is the chart's text alternative (D110). The sentences describe the
+         hidden drawing: kept out of the link's name, like the chart. -->
     <template v-if="charts">
-      <AppTile aria-labelledby="daily-answers" class="flex flex-col gap-3">
-        <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
-        <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
-        <BarChart
-          :days="charts.days"
-          :values="charts.answers"
-          :max="charts.maxAnswers"
-          :max-text="String(charts.maxAnswers)"
-          tone="accent"
-          column="Réponses"
-          :texts="charts.answerTexts"
-        />
-      </AppTile>
-      <AppTile aria-labelledby="daily-errors" class="flex flex-col gap-3">
-        <h3 id="daily-errors" class="text-lg font-bold">Taux d’erreur par jour</h3>
-        <p>
-          Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
-          jours sans réponse.
-        </p>
-        <BarChart
-          :days="charts.days"
-          :values="charts.errorRates"
-          :max="1"
-          :max-text="'100\u00a0%'"
-          tone="error"
-          column="Taux d’erreur"
-          :texts="charts.errorTexts"
-        />
-      </AppTile>
+      <section aria-labelledby="daily-answers">
+        <AppTile
+          :as="RouterLink"
+          :to="{ name: 'dailyAnswers', state: subScreen }"
+          class="flex flex-col gap-3 text-ink no-underline"
+        >
+          <div class="flex items-center gap-3">
+            <h3 id="daily-answers" class="flex-1 text-lg font-bold">Réponses par jour</h3>
+            <TileChevron />
+          </div>
+          <p aria-hidden="true">Les 30 derniers jours d’étude, aujourd’hui compris.</p>
+          <BarChart
+            :days="charts.days"
+            :values="charts.answers"
+            :max="charts.maxAnswers"
+            :max-text="String(charts.maxAnswers)"
+            tone="accent"
+          />
+        </AppTile>
+      </section>
+      <section aria-labelledby="daily-errors">
+        <AppTile
+          :as="RouterLink"
+          :to="{ name: 'dailyErrors', state: subScreen }"
+          class="flex flex-col gap-3 text-ink no-underline"
+        >
+          <div class="flex items-center gap-3">
+            <h3 id="daily-errors" class="flex-1 text-lg font-bold">Taux d’erreur par jour</h3>
+            <TileChevron />
+          </div>
+          <p aria-hidden="true">
+            Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
+            jours sans réponse.
+          </p>
+          <BarChart
+            :days="charts.days"
+            :values="charts.errorRates"
+            :max="1"
+            :max-text="'100\u00a0%'"
+            tone="error"
+          />
+        </AppTile>
+      </section>
     </template>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
