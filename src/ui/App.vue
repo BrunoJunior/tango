@@ -81,7 +81,7 @@ watch(shown, () => {
     </nav>
   </header>
   <main
-    class="flex flex-1 flex-col gap-4 [&.settling_button]:pointer-events-none"
+    class="flex flex-1 flex-col gap-4 [&.settling]:animate-fade-in motion-reduce:[&.settling]:animate-none [&.settling_button]:pointer-events-none"
     :class="{ settling }"
   >
     <template v-if="error !== null">

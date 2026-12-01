@@ -10,6 +10,7 @@ import {
   type Status,
 } from '../../application/session.ts'
 import AppButton from '../shared/AppButton.vue'
+import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import ItemDetail from '../shared/ItemDetail.vue'
 import { openSessionAboveHome } from '../router.ts'
@@ -119,18 +120,20 @@ async function start(): Promise<void> {
         class="flex snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain"
         @scrollend="onScrollEnd"
       >
-        <ItemDetail
+        <!-- The tile is the item itself: its ribbon sits in the tile's corner. -->
+        <AppTile
           v-for="item in items"
           :key="item.cardKey"
+          :as="ItemDetail"
           :item="item"
           heading="h3"
-          class="w-full shrink-0 snap-start rounded-lg border-2 border-border px-3 py-4"
+          class="w-full shrink-0 snap-start px-3 py-4"
         >
           <dt>Oublis</dt>
           <dd>{{ item.lapses }}</dd>
           <dt>Statut</dt>
           <dd>{{ STATUS_LABELS[item.status] }}</dd>
-        </ItemDetail>
+        </AppTile>
       </div>
     </template>
     <p v-else-if="items">Aucun élément oublié pour l’instant.</p>
