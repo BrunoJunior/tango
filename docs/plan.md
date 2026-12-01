@@ -11,7 +11,7 @@
 | 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
 | 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre et choix du thème, tuiles « Dernière note » et « Moyenne » (accueil et Stats) avec leur sous-écran de détail, détails des graphiques en sous-écrans, lignes de repère et base des graphiques, Paramètres en tuiles. Tests e2e plus légers. |
 | 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; erreur des Paramètres visible près du champ refusé ; jamais les deux facettes d'un mot le même jour ; facette lecture des mots ; lectures longues des kanji qui ne débordent plus. |
-| 8. Recherche | Retrouver n'importe quel élément | Écran de recherche (icône loupe de l'en-tête) : sens et traductions en alphabet latin, lectures, kanji et formes en kana ou kanji ; fiches complètes parcourues une à une, note modifiable. Complétion JLPT en anneaux concentriques. |
+| 8. JLPT & Recherche | Voir sa progression JLPT d'un coup d'œil, retrouver n'importe quel élément | Complétion JLPT en anneaux concentriques (N5 au centre, hors JLPT à l'extérieur). Écran de recherche (icône loupe de l'en-tête) : sens et traductions en alphabet latin, lectures, kanji et formes en kana ou kanji ; fiches complètes parcourues une à une, note modifiable. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
