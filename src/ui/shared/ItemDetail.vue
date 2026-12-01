@@ -9,11 +9,23 @@ import ItemRibbon from './ItemRibbon.vue'
  * corner ribbon telling a kanji from a word (D98). Rows of the caller's own go in the slot, at the
  * end of the list.
  */
-const props = withDefaults(defineProps<{ item: DetailedItem; heading?: 'h2' | 'h3' }>(), {
-  heading: 'h2',
-})
+const props = withDefaults(
+  defineProps<{
+    item: DetailedItem
+    heading?: 'h2' | 'h3'
+    /** Its personal note is left out: the correction shows it in its own field (D115). */
+    hidePersonalNote?: boolean
+  }>(),
+  { heading: 'h2' },
+)
 /** The headings of its sections, one level below the item's. */
 const subheading = computed(() => (props.heading === 'h2' ? 'h3' : 'h4'))
+/** The personal note first, then the history ones. */
+const notes = computed(() =>
+  props.item.personalNote && !props.hidePersonalNote
+    ? [props.item.personalNote, ...props.item.notes]
+    : props.item.notes,
+)
 
 function readings(list: readonly string[]): readonly string[] {
   return list.length === 0 ? ['—'] : list.map(formatReading)
@@ -112,10 +124,13 @@ function readings(list: readonly string[]): readonly string[] {
         </li>
       </ul>
     </section>
-    <section v-if="item.notes.length > 0">
+    <section v-if="notes.length > 0">
       <component :is="subheading" class="text-lg font-bold text-muted">Notes</component>
+      <!-- A personal note keeps its line breaks. -->
       <ul class="mt-1 list-disc pl-5">
-        <li v-for="(note, position) in item.notes" :key="position">{{ note }}</li>
+        <li v-for="(note, position) in notes" :key="position" class="whitespace-pre-line">
+          {{ note }}
+        </li>
       </ul>
     </section>
   </div>

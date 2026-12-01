@@ -20,6 +20,7 @@ import {
   loadUserData,
   loadWeightedScores,
   replaceUserData,
+  savePersonalNote,
   saveReview,
   saveSettings,
 } from '../database.ts'
@@ -450,6 +451,39 @@ describe('user data replacement', () => {
       expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'second' }),
       expect.objectContaining({ cardKey: 'kanji:人:meaning', text: 'third card' }),
     ])
+  })
+
+  it('replaces the personal notes of a card, its history and other cards untouched', async () => {
+    const history = { cardKey: 'kanji:持:meaning', text: 'Historique : 5:L- sens' }
+    const otherCard = { cardKey: 'kanji:言:meaning', text: 'other card' }
+    await replaceUserData({
+      cards: [],
+      reviews: [],
+      sessions: [],
+      notes: [
+        { cardKey: 'kanji:持:meaning', text: 'first' },
+        history,
+        otherCard,
+        { cardKey: 'kanji:持:meaning', text: 'second' },
+      ],
+    })
+
+    await savePersonalNote('kanji:持:meaning', 'confondu avec 寺')
+
+    expect(await loadNotes(['kanji:持:meaning', 'kanji:言:meaning'])).toEqual([
+      expect.objectContaining(history),
+      expect.objectContaining(otherCard),
+      expect.objectContaining({ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }),
+    ])
+  })
+
+  it('deletes the personal note of a card on an empty text, and adds one where none was', async () => {
+    await savePersonalNote('kanji:持:meaning', 'confondu avec 寺')
+    expect(await db.notes.count()).toBe(1)
+
+    await savePersonalNote('kanji:持:meaning', '')
+
+    expect(await db.notes.count()).toBe(0)
   })
 })
 

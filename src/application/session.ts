@@ -23,6 +23,7 @@ import {
   type SessionType,
 } from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
+import { isHistoryNote, personalNote } from '../domain/card/card-note.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
 import {
@@ -45,16 +46,20 @@ export { formatReading } from '../domain/reference/reading.ts'
 export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export type { Status } from '../domain/card/status.ts'
-export { finishSession } from '../infrastructure/database.ts'
+export { finishSession, savePersonalNote } from '../infrastructure/database.ts'
+export { NOTE_MAX_LENGTH, personalNoteText } from '../domain/card/card-note.ts'
 
 /**
- * A kanji or a word with what its detail shows besides the reference: the notes of its card and,
- * for a kanji, the seen words that use it (D73); for a fr_jp word, what its question shows (D101).
+ * A kanji or a word with what its detail shows besides the reference: the notes of its card (D115)
+ * and, for a kanji, the seen words that use it (D73); for a fr_jp word, what its question shows (D101).
  */
 export type DetailedItem = SessionItem<QuizKanji, Word> & ItemDetails
 
 interface ItemDetails {
+  /** The history notes of the card, never edited (D54). */
   readonly notes: readonly string[]
+  /** Empty without one. */
+  readonly personalNote: string
   /** Empty for a word. */
   readonly seenWords: readonly Word[]
   /** Null but for a fr_jp word. */
@@ -225,7 +230,8 @@ async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   return items.map((item) => ({
     ...item,
-    notes: cardNotes(item.cardKey),
+    notes: cardNotes(item.cardKey).filter(isHistoryNote),
+    personalNote: personalNote(cardNotes(item.cardKey)),
     seenWords:
       item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
     frenchQuestion:
