@@ -52,7 +52,14 @@ function frJpCard(rank: number, fields: Partial<Card> = {}): Card {
   return card(`word:${rank}:fr_jp`, fields)
 }
 
-/** Words of ranks 1 to `count`, in CSV order; kana words unless prerequisite kanji are given. */
+function readingCard(rank: number, fields: Partial<Card> = {}): Card {
+  return card(`word:${rank}:reading`, fields)
+}
+
+/**
+ * Words of ranks 1 to `count`, in CSV order; kana words, without reading facet, unless prerequisite
+ * kanji are given.
+ */
 function wordList(
   count: number,
   prerequisiteKanji: readonly string[] = [],
@@ -680,6 +687,143 @@ describe('composeSession with fr_jp cards', () => {
   })
 })
 
+describe('composeSession with reading cards', () => {
+  /** Words written in kanji, each with a reading facet (D117). */
+  const READING_WORDS = wordList(30, [character(0)])
+
+  function readingKeys(from: number, to: number): string[] {
+    return Array.from({ length: to - from + 1 }, (_, index) => `word:${from + index}:reading`)
+  }
+
+  /** jp_fr cards of ranks 1 to `count`, first answered yesterday, not due today. */
+  const seenWords = (count: number) =>
+    Array.from({ length: count }, (_, index) => wordCard(index + 1, { reps: 1 }))
+
+  it('offers a new reading item for each word written in kanji, from the study day after its first jp_fr answer', () => {
+    const due = new Date(2026, 11, 9, 20, 0)
+    const cards = [wordCard(1, { reps: 1, due }), wordCard(2, { reps: 1, lastReview: NOW, due })]
+
+    expect(composeSession([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      { kind: 'word', facet: 'reading', cardKey: 'word:1:reading', word: READING_WORDS[0] },
+    ])
+    expect(
+      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+    ).toEqual(readingKeys(1, 2))
+  })
+
+  it('offers no reading item for a word without reading facet', () => {
+    expect(sessionKeys([], wordList(1), [wordCard(1)], DEFAULT_SETTINGS, NOW)).toEqual([])
+  })
+
+  it('introduces the words in CSV order, at most the daily reading quota of the settings', () => {
+    const cards = seenWords(12)
+
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual(readingKeys(1, 10))
+    expect(
+      sessionKeys([], READING_WORDS, cards, { ...DEFAULT_SETTINGS, dailyNewReading: 3 }, NOW),
+    ).toEqual(readingKeys(1, 3))
+  })
+
+  it('deducts the reading cards first answered today from the reading quota only', () => {
+    // Word 1: its reading answered this evening; word 30, kana, a new jp_fr word.
+    const words = [...READING_WORDS.slice(0, 12), { rank: 30, prerequisiteKanji: [] }]
+    const cards = [...seenWords(12), readingCard(1, { reps: 1, lastReview: NOW })]
+    const settings = { ...DEFAULT_SETTINGS, dailyNewWords: 1 }
+
+    expect(sessionKeys([], words, cards, settings, NOW)).toEqual([
+      'word:30:jp_fr',
+      ...readingKeys(2, 10),
+    ])
+  })
+
+  it('waits for the other facets of a word: no new reading while one is due', () => {
+    const cards = [
+      wordCard(1, { due: YESTERDAY }),
+      wordCard(2),
+      frJpCard(2, { due: YESTERDAY }),
+      wordCard(3),
+    ]
+
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:jp_fr',
+      'word:2:fr_jp',
+      'word:3:reading',
+    ])
+  })
+
+  it('offers one new facet of a word per session: its fr_jp item, then its reading', () => {
+    // Words 1 and 2 known: their new fr_jp items take the quota; word 3 gets its reading.
+    const known = { stability: 7, due: new Date(2026, 11, 9, 20, 0) }
+    const cards = [wordCard(1, known), wordCard(2, known), wordCard(3)]
+    const settings = { ...DEFAULT_SETTINGS, dailyNewFrJp: 1 }
+
+    expect(sessionKeys([], READING_WORDS, cards, settings, NOW)).toEqual([
+      'word:1:fr_jp',
+      'word:2:reading',
+      'word:3:reading',
+    ])
+  })
+
+  it('asks the facet reviewed least recently of three due facets; on a tie fr_jp, then reading', () => {
+    const facets = (jpFrReview: Date, frJpReview: Date, readingReview: Date) => [
+      wordCard(1, { due: YESTERDAY, lastReview: jpFrReview }),
+      frJpCard(1, { due: YESTERDAY, lastReview: frJpReview }),
+      readingCard(1, { due: YESTERDAY, lastReview: readingReview }),
+    ]
+    const early = new Date(2026, 10, 20, 9, 0)
+    const late = new Date(2026, 10, 22, 9, 0)
+    const keys = (cards: Card[]) => sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)
+
+    expect(keys(facets(early, late, late))).toEqual(['word:1:jp_fr'])
+    expect(keys(facets(late, early, late))).toEqual(['word:1:fr_jp'])
+    expect(keys(facets(late, late, early))).toEqual(['word:1:reading'])
+    expect(keys(facets(early, early, early))).toEqual(['word:1:fr_jp'])
+    expect(keys(facets(early, late, early))).toEqual(['word:1:reading'])
+  })
+
+  it('never asks a facet on the study day another facet of the word was reviewed', () => {
+    const cards = [
+      wordCard(1),
+      frJpCard(1, { lastReview: NOW, due: new Date(2026, 11, 9, 20, 0) }),
+      readingCard(1, { due: YESTERDAY }),
+    ]
+
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(
+      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+    ).toEqual(['word:1:reading'])
+  })
+
+  it('shares the room left between the four kinds of new items in proportion', () => {
+    // Ranks 1 to 10: kana words known, new fr_jp items; 11 to 20: words in kanji seen, new
+    // readings; 21 to 30: new kana words.
+    const words = [...wordList(10), ...READING_WORDS.slice(10, 20), ...wordList(30).slice(20)]
+    const cards = [
+      ...Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY)),
+      ...wordList(10).map(({ rank }) => wordCard(rank, { stability: 7 })),
+      ...wordList(20)
+        .slice(10)
+        .map(({ rank }) => wordCard(rank)),
+    ]
+
+    // 20 places for 20 kanji, 10 words, 10 fr_jp and 10 readings: 8, 4, 4 and 4 (D62).
+    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      ...kanjiKeys(0, 30),
+      ...kanjiKeys(30, 38),
+      ...wordKeys(21, 24),
+      'word:1:fr_jp',
+      'word:2:fr_jp',
+      'word:3:fr_jp',
+      'word:4:fr_jp',
+      ...readingKeys(11, 14),
+    ])
+    expect(sessionSize(KANJI, words, cards, DEFAULT_SETTINGS, NOW)).toEqual({
+      questions: 50,
+      available: 30 + 20 + 10 + 10 + 10,
+    })
+  })
+})
+
 describe('sessionSize', () => {
   const dueCards = (count: number) =>
     Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
@@ -872,8 +1016,32 @@ describe('mostFailedItems', () => {
     ])
   })
 
+  it('keeps one facet per word of three, the most lapses first, then fr_jp, reading, jp_fr on a tie', () => {
+    const words = wordList(2, [character(0)])
+    const cards = [
+      wordCard(1, { lapses: 2 }),
+      frJpCard(1, { lapses: 1 }),
+      readingCard(1, { lapses: 3 }),
+      wordCard(2, { lapses: 2 }),
+      frJpCard(2, { lapses: 1 }),
+      readingCard(2, { lapses: 2 }),
+    ]
+
+    expect(mostFailedItems([], words, cards, 50, NOW).map((item) => item.cardKey)).toEqual([
+      'word:1:reading',
+      'word:2:reading',
+    ])
+  })
+
   it('ignores the cards of items missing from the reference', () => {
-    expect(failedKeys([wordCard(999, { lapses: 4 }), frJpCard(999, { lapses: 4 })])).toEqual([])
+    expect(
+      failedKeys([
+        wordCard(999, { lapses: 4 }),
+        frJpCard(999, { lapses: 4 }),
+        // Word 1 is written in kana: no reading facet.
+        readingCard(1, { lapses: 4 }),
+      ]),
+    ).toEqual([])
   })
 })
 
@@ -909,6 +1077,29 @@ describe('resumedItems', () => {
         multipleChoice: multipleChoice('三'),
       },
     ])
+  })
+
+  it('turns a stored reading question back into its item', () => {
+    const words = wordList(1, [character(0)])
+    const questions = [{ cardKey: 'word:1:reading', multipleChoice: multipleChoice('よみ') }]
+
+    expect(resumedItems(questions, KANJI, words)).toEqual([
+      {
+        kind: 'word',
+        facet: 'reading',
+        cardKey: 'word:1:reading',
+        word: words[0],
+        multipleChoice: multipleChoice('よみ'),
+      },
+    ])
+  })
+
+  it('refuses the reading question of a word without reading facet', () => {
+    const questions = [{ cardKey: 'word:1:reading', multipleChoice: multipleChoice('よみ') }]
+
+    expect(() => resumedItems(questions, KANJI, WORDS)).toThrow(
+      'No kanji or word for card word:1:reading',
+    )
   })
 
   it('refuses a card key of no kanji or word of the reference', () => {

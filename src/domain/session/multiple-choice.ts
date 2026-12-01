@@ -1,5 +1,5 @@
 import type { KanjiEntry } from '../reference/kanji.ts'
-import type { Word } from '../reference/word.ts'
+import { hasReadingFacet, type Word } from '../reference/word.ts'
 import { writtenForm } from '../reference/question-form.ts'
 import { shuffle } from './session.ts'
 import { splitMeanings } from './typed-answer.ts'
@@ -18,6 +18,7 @@ type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
 type JapaneseChoiceWord = ChoiceWord &
   Pick<Word, 'kanjiForm' | 'reading' | 'kanaUsual' | 'homograph' | 'nonJoyo'>
+type ReadingChoiceWord = Pick<Word, 'reading' | 'prerequisiteKanji'>
 
 /**
  * The meanings of the kanji and of 3 other kanji, drawn among the 10 closest: those sharing
@@ -66,6 +67,33 @@ export function japaneseChoices<W extends JapaneseChoiceWord>(
   return multipleChoice(word, byCategory(word, allWords, random), writtenForm, translation, random)
 }
 
+/**
+ * The reading choices (D117): the reading of the word and of 3 other words that have a reading
+ * facet, drawn among the 10 closest: those whose reading has as many kana first, so that the
+ * answer is not told by its length, those sharing the most kanji first among them. Never a reading
+ * the same as the word's, which would be right too; a homograph's other reading is a fair wrong
+ * choice, its question shows the translation.
+ */
+export function readingChoices<W extends ReadingChoiceWord>(
+  word: W,
+  allWords: readonly W[],
+  random: () => number,
+): MultipleChoice {
+  const sharedKanji = (other: W) =>
+    other.prerequisiteKanji.filter((kanji) => word.prerequisiteKanji.includes(kanji)).length
+  const length = [...word.reading].length
+  const ranked = shuffle(allWords.filter(hasReadingFacet), random)
+    .map((other) => ({
+      other,
+      sameLength: [...other.reading].length === length ? 1 : 0,
+      kanji: sharedKanji(other),
+    }))
+    .sort((a, b) => b.sameLength - a.sameLength || b.kanji - a.kanji)
+    .map(({ other }) => other)
+  const reading = (other: W) => other.reading
+  return multipleChoice(word, ranked, reading, reading, random)
+}
+
 function byCategory<W extends ChoiceWord>(word: W, allWords: readonly W[], random: () => number) {
   const shuffled = shuffle(allWords, random)
   const sameCategory = (other: W) => other.category === word.category
@@ -80,8 +108,8 @@ function meaningText(kanji: ChoiceKanji): string {
  * Draws 3 of the 10 closest candidates sharing no meaning with the answer, none sharing a meaning
  * with another nor written the same; further candidates, in order, only make up for those left
  * out. A choice shows `text`, its meanings come from `meaningText` (the same text, except for
- * fr_jp). The texts of a candidate are only built when it is reached: the pool holds the whole
- * reference.
+ * fr_jp; a reading is its own meaning). The texts of a candidate are only built when it is
+ * reached: the pool holds the whole reference.
  */
 function multipleChoice<T>(
   item: T,

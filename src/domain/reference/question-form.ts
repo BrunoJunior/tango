@@ -58,3 +58,24 @@ export function frenchQuestion(word: Word, words: readonly Word[]): FrenchQuesti
 function frenchTranslation(word: Pick<Word, 'translation'>): string {
   return word.translation.replace(JAPANESE_PRECISION, '').trim()
 }
+
+/** What the reading question shows of a word (D117). */
+export interface ReadingQuestion {
+  /** Without furigana: the reading is the answer. */
+  readonly kanjiForm: string
+  readonly category: string
+  /** The translation of a homograph, without its precisions in Japanese, else null. */
+  readonly translation: string | null
+}
+
+export function readingQuestion(
+  word: Pick<Word, 'kanjiForm' | 'category' | 'translation' | 'homograph'>,
+): ReadingQuestion {
+  if (word.kanjiForm === null) throw new Error('A word without kanji form has no reading question')
+  return {
+    kanjiForm: word.kanjiForm,
+    category: word.category,
+    // 人 is ひと or にん: the translation tells which reading is expected.
+    translation: word.homograph ? frenchTranslation(word) : null,
+  }
+}

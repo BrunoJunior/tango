@@ -80,8 +80,8 @@ test('known words get their fr_jp question, at most the daily fr_jp quota', asyn
 test('the fr_jp quota follows the settings', async ({ page }) => {
   await restore(page, knownWordCards(15))
   await page.getByRole('link', { name: 'Paramètres' }).click()
-  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('10')
-  await page.getByLabel('Nouveaux mots français → japonais par jour').fill('3')
+  await expect(page.getByLabel('Vocabulaire Fr - Jp')).toHaveValue('10')
+  await page.getByLabel('Vocabulaire Fr - Jp').fill('3')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
   await page.getByRole('link', { name: 'Tango, accueil' }).click()

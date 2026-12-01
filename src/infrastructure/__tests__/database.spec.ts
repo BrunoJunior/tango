@@ -248,6 +248,15 @@ describe('database', () => {
     expect(await loadSettings()).toEqual({ ...savedBeforeFrJp, dailyNewFrJp })
   })
 
+  it('starts the reading quota saved before it at the saved words quota (#92)', async () => {
+    const { dailyNewReading, ...savedBefore } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
+    await db.settings.put(savedBefore as typeof DEFAULT_SETTINGS, 'settings')
+
+    // The default is 10: the stored words quota, 4, wins.
+    expect(dailyNewReading).toBe(10)
+    expect(await loadSettings()).toEqual({ ...savedBefore, dailyNewReading: 4 })
+  })
+
   it('schedules an answer with the saved target retention', async () => {
     const answeredAt = new Date(2026, 10, 29, 14, 30)
     await saveSettings({ ...DEFAULT_SETTINGS, targetRetention: 80 })
@@ -351,6 +360,33 @@ describe('user data replacement', () => {
     await replaceUserData({ ...noData, settings: { dailyNewKanji: 5 } })
 
     expect(await loadSettings()).toEqual({ ...DEFAULT_SETTINGS, dailyNewKanji: 5, dailyNewFrJp: 4 })
+  })
+
+  it('starts the reading quota a backup file does not hold at its words quota (#92)', async () => {
+    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const { dailyNewReading, ...versionSix } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
+
+    // A version 6 file predates the reading quota; nothing saved yet.
+    await replaceUserData({ ...noData, settings: versionSix })
+
+    expect(dailyNewReading).toBe(10)
+    expect(await loadSettings()).toEqual({ ...versionSix, dailyNewReading: 4 })
+  })
+
+  it('takes the words quota of the backup for a reading quota never saved (#92)', async () => {
+    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const { dailyNewReading, ...savedBefore } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
+    await db.settings.put(savedBefore as typeof DEFAULT_SETTINGS, 'settings')
+    const versionSix = { ...savedBefore, dailyNewWords: 15 }
+
+    await replaceUserData({ ...noData, settings: versionSix })
+    expect(dailyNewReading).toBe(10)
+    expect(await loadSettings()).toEqual({ ...versionSix, dailyNewReading: 15 })
+
+    // A reading quota saved since stays.
+    await saveSettings({ ...versionSix, dailyNewReading: 7 })
+    await replaceUserData({ ...noData, settings: { ...versionSix, dailyNewWords: 3 } })
+    expect(await loadSettings()).toEqual({ ...versionSix, dailyNewWords: 3, dailyNewReading: 7 })
   })
 
   it('does not count saved settings alone as user data', async () => {

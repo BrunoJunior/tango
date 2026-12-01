@@ -1,7 +1,12 @@
 import type { Kanji } from '../reference/kanji.ts'
-import type { Word } from '../reference/word.ts'
+import { hasReadingFacet, type Word } from '../reference/word.ts'
 import { isDue, type Card } from '../card/card.ts'
-import { kanjiMeaningCardKey, wordFrJpCardKey, wordJpFrCardKey } from '../card/card-key.ts'
+import {
+  kanjiMeaningCardKey,
+  wordFrJpCardKey,
+  wordJpFrCardKey,
+  wordReadingCardKey,
+} from '../card/card-key.ts'
 import { cardStatus, isKnownOrBetter, type Status } from '../card/status.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
 import type { SessionQuestion } from './session-record.ts'
@@ -11,7 +16,7 @@ import { isWordAvailable } from './unlock.ts'
 
 type SessionSettings = Pick<
   Settings,
-  'dailyNewKanji' | 'dailyNewWords' | 'dailyNewFrJp' | 'maxSessionQuestions'
+  'dailyNewKanji' | 'dailyNewWords' | 'dailyNewFrJp' | 'dailyNewReading' | 'maxSessionQuestions'
 >
 
 type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
@@ -23,8 +28,21 @@ interface KanjiItem<K> {
   readonly kanji: K
 }
 
-/** The way a word is asked: from Japanese to French, or from French to Japanese (D16). */
-export type WordFacet = 'jp_fr' | 'fr_jp'
+/**
+ * The way a word is asked: from Japanese to French, from French to Japanese (D16), or its reading
+ * from its kanji form (D117).
+ */
+export type WordFacet = 'jp_fr' | 'fr_jp' | 'reading'
+
+const WORD_CARD_KEY: Readonly<Record<WordFacet, (rank: number) => string>> = {
+  jp_fr: wordJpFrCardKey,
+  fr_jp: wordFrJpCardKey,
+  reading: wordReadingCardKey,
+}
+
+// Of due facets reviewed at the same time, the hardest first: producing the word, then its reading,
+// then recognising it (D103, D117).
+const TIE_ORDER: Readonly<Record<WordFacet, number>> = { fr_jp: 0, reading: 1, jp_fr: 2 }
 
 interface WordItem<W> {
   readonly kind: 'word'
@@ -33,18 +51,22 @@ interface WordItem<W> {
   readonly word: W
 }
 
-/** A question of a session: a kanji (meaning card) or a word (jp_fr or fr_jp card), with its card key. */
+/**
+ * A question of a session: a kanji (meaning card) or a word (jp_fr, fr_jp or reading card), with
+ * its card key.
+ */
 export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
 
 /**
  * Items of a new session, in priority order: the due kanji and word cards together, most overdue
  * first, then the new kanji (introduction order), the new words (CSV order, unlocked by the given
- * cards: the statuses at session start) and the new fr_jp items (CSV order, words whose jp_fr card
- * is known or better, D102), each within what is left of its daily quota. Capped at the maximum
- * session size: the due cards fill it first, the new items share what is left (D62). Quotas and cap
- * come from the settings (D88). One facet per word: of two due facets, the one reviewed least
- * recently (D103), and none on the study day another facet of the word was reviewed (D116). Cards
- * of unknown items are ignored.
+ * cards: the statuses at session start), the new fr_jp items (CSV order, words whose jp_fr card
+ * is known or better, D102) and the new reading items (CSV order, words in kanji with a jp_fr card,
+ * D117), each within what is left of its daily quota. Capped at the maximum session size: the
+ * due cards fill it first, the new items share what is left (D62). Quotas and cap come from the
+ * settings (D88). One facet per word: of several due facets, the one reviewed least recently
+ * (D103), and none on the study day another facet of the word was reviewed (D116). Cards of
+ * unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -78,7 +100,8 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
       offered.due.length +
       offered.newKanji.length +
       offered.newWords.length +
-      offered.newFrJp.length,
+      offered.newFrJp.length +
+      offered.newReading.length,
   }
 }
 
@@ -88,6 +111,7 @@ interface OnOffer<T> {
   readonly newKanji: readonly T[]
   readonly newWords: readonly T[]
   readonly newFrJp: readonly T[]
+  readonly newReading: readonly T[]
 }
 
 /** What a session is composed from, before the cap. */
@@ -95,7 +119,7 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
-  { dailyNewKanji, dailyNewWords, dailyNewFrJp }: SessionSettings,
+  { dailyNewKanji, dailyNewWords, dailyNewFrJp, dailyNewReading }: SessionSettings,
   now: Date,
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = kanjiInLearningOrder(kanji)
@@ -103,10 +127,16 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   const asked = oneFacetPerWord(cardsByKey, now, (card) => isDue(card, now), reviewedFirst)
   const wordItems = wordsInCsvOrder(words, 'jp_fr')
   const frJpItems = wordsInCsvOrder(words, 'fr_jp')
+  const readingItems = wordsInCsvOrder(words, 'reading')
   const isNew = (item: SessionItem<K, W>) => !cardsByKey.has(item.cardKey)
+  const newFrJp = frJpItems
+    .filter((item) => isNew(item) && isFrJpUnlocked(item.word, cardsByKey) && asked(item))
+    .slice(0, remainingQuota(dailyNewFrJp, frJpItems, cardsByKey, now))
+  // Both new facets of a word would be asked on the same day: the fr_jp one first (D117).
+  const withNewFrJp = new Set(newFrJp.map((item) => item.word.rank))
   return {
     due: dueItems<SessionItem<K, W>>(
-      [...kanjiItems, ...wordItems, ...frJpItems].filter(asked),
+      [...kanjiItems, ...wordItems, ...frJpItems, ...readingItems].filter(asked),
       cards,
       now,
     ),
@@ -116,9 +146,16 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
     newWords: wordItems
       .filter((item) => isNew(item) && isWordAvailable(item.word, cardsByKey) && asked(item))
       .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
-    newFrJp: frJpItems
-      .filter((item) => isNew(item) && isFrJpUnlocked(item.word, cardsByKey) && asked(item))
-      .slice(0, remainingQuota(dailyNewFrJp, frJpItems, cardsByKey, now)),
+    newFrJp,
+    newReading: readingItems
+      .filter(
+        (item) =>
+          isNew(item) &&
+          cardsByKey.has(wordJpFrCardKey(item.word.rank)) &&
+          !withNewFrJp.has(item.word.rank) &&
+          asked(item),
+      )
+      .slice(0, remainingQuota(dailyNewReading, readingItems, cardsByKey, now)),
   }
 }
 
@@ -160,6 +197,7 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
     ...kanjiInLearningOrder(kanji),
     ...wordsInCsvOrder(words, 'jp_fr'),
     ...wordsInCsvOrder(words, 'fr_jp'),
+    ...wordsInCsvOrder(words, 'reading'),
   ].filter(oneFacetPerWord(cardsByKey, now, (card) => card.lapses > 0, failedMore))
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
@@ -173,52 +211,60 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
     })
 }
 
+/** A card of a word with the facet it tests. */
+interface FacetCard {
+  readonly card: Card
+  readonly facet: WordFacet
+}
+
 /**
  * Whether the item may be asked: a word is asked in one facet per study day (regles.md §1, D103,
- * D116). The item is left out on the study day another facet of the word was reviewed. Otherwise,
- * when the card of the other facet competes (`competes`), the item is kept only if its own card
- * exists and is `preferred` to the other, or was reviewed today. Decided from the cards before any
- * sort or cut, so the cut at the maximum session size never drops a word because of its other
- * facet.
+ * D116, D117). The item is left out on the study day another facet of the word was reviewed.
+ * Otherwise, when the cards of other facets compete (`competes`), the item is kept only if its own
+ * card exists and is `preferred` to each of them, or was reviewed today. Decided from the cards
+ * before any sort or cut, so the cut at the maximum session size never drops a word because of its
+ * other facets.
  */
 function oneFacetPerWord(
   cardsByKey: ReadonlyMap<string, Card>,
   now: Date,
   competes: (card: Card) => boolean,
-  preferred: (card: Card, other: Card, facet: WordFacet) => boolean,
+  preferred: (own: FacetCard, other: FacetCard) => boolean,
 ): <K, W extends { readonly rank: number }>(item: SessionItem<K, W>) => boolean {
   return (item) => {
     if (item.kind !== 'word') return true
-    const { rank } = item.word
-    const other = cardsByKey.get(
-      item.facet === 'jp_fr' ? wordFrJpCardKey(rank) : wordJpFrCardKey(rank),
-    )
-    if (other === undefined) return true
-    if (reviewedToday(other, now)) return false
+    const others = (Object.keys(WORD_CARD_KEY) as WordFacet[])
+      .filter((facet) => facet !== item.facet)
+      .flatMap((facet) => {
+        const card = cardsByKey.get(WORD_CARD_KEY[facet](item.word.rank))
+        return card ? [{ card, facet }] : []
+      })
+    if (others.some((other) => reviewedToday(other.card, now))) return false
     const card = cardsByKey.get(item.cardKey)
-    // Reviewed today, this facet leaves the other out: the other no longer competes.
-    if (!competes(other) || (card !== undefined && reviewedToday(card, now))) return true
-    return card !== undefined && preferred(card, other, item.facet)
+    // Reviewed today, this facet leaves the others out: they no longer compete.
+    if (card !== undefined && reviewedToday(card, now)) return true
+    const competing = others.filter((other) => competes(other.card))
+    if (competing.length === 0) return true
+    const own = card && { card, facet: item.facet }
+    return own !== undefined && competing.every((other) => preferred(own, other))
   }
 }
 
-// The facets take turns: the one reviewed least recently first, fr_jp on a tie (D103).
-function reviewedFirst(card: Card, other: Card, facet: WordFacet): boolean {
-  const gap = card.lastReview.getTime() - other.lastReview.getTime()
-  return gap < 0 || (gap === 0 && facet === 'fr_jp')
+// The facets take turns: the one reviewed least recently first, in TIE_ORDER on a tie (D103).
+function reviewedFirst(own: FacetCard, other: FacetCard): boolean {
+  const gap = own.card.lastReview.getTime() - other.card.lastReview.getTime()
+  return gap < 0 || (gap === 0 && TIE_ORDER[own.facet] < TIE_ORDER[other.facet])
 }
 
-function failedMore(card: Card, other: Card, facet: WordFacet): boolean {
-  return (
-    card.lapses > other.lapses ||
-    (card.lapses === other.lapses && reviewedFirst(card, other, facet))
-  )
+function failedMore(own: FacetCard, other: FacetCard): boolean {
+  const gap = own.card.lapses - other.card.lapses
+  return gap > 0 || (gap === 0 && reviewedFirst(own, other))
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */
-function capped<T>({ due, newKanji, newWords, newFrJp }: OnOffer<T>, max: number): T[] {
+function capped<T>({ due, newKanji, newWords, newFrJp, newReading }: OnOffer<T>, max: number): T[] {
   const kept = due.slice(0, max)
-  return [...kept, ...shareRoom(max - kept.length, [newKanji, newWords, newFrJp])]
+  return [...kept, ...shareRoom(max - kept.length, [newKanji, newWords, newFrJp, newReading])]
 }
 
 /**
@@ -234,6 +280,7 @@ export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
     [
       ...kanji.map((entry) => kanjiItem(entry)),
       ...words.flatMap((word) => [wordItem(word, 'jp_fr'), wordItem(word, 'fr_jp')]),
+      ...wordsInCsvOrder(words, 'reading'),
     ].map((item) => [item.cardKey, item]),
   )
   return questions.map(({ cardKey, multipleChoice }) => {
@@ -249,11 +296,15 @@ function kanjiInLearningOrder<K extends RankedKanji>(kanji: readonly K[]): Kanji
     .map((entry) => kanjiItem(entry))
 }
 
+/** The words asked in the facet, in CSV order: only those written in kanji for the reading. */
 function wordsInCsvOrder<W extends UnlockableWord>(
   words: readonly W[],
   facet: WordFacet,
 ): WordItem<W>[] {
-  return [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word, facet))
+  return words
+    .filter((word) => facet !== 'reading' || hasReadingFacet(word))
+    .sort((a, b) => a.rank - b.rank)
+    .map((word) => wordItem(word, facet))
 }
 
 function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
@@ -261,8 +312,7 @@ function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
 }
 
 function wordItem<W extends UnlockableWord>(word: W, facet: WordFacet): WordItem<W> {
-  const cardKey = facet === 'jp_fr' ? wordJpFrCardKey(word.rank) : wordFrJpCardKey(word.rank)
-  return { kind: 'word', facet, cardKey, word }
+  return { kind: 'word', facet, cardKey: WORD_CARD_KEY[facet](word.rank), word }
 }
 
 /**

@@ -47,6 +47,16 @@ export function isParticle(row: WordRow): boolean {
   return row.category === PARTICLE_CATEGORY
 }
 
+/**
+ * Whether the word has a reading to ask (D117): written in jōyō kanji and not usually in kana,
+ * whose jp_fr question shows the reading (D65). Exactly the words with prerequisite kanji: a kana
+ * word, a non-jōyō word and a word without kanji form have none, and the build refuses a mix of
+ * jōyō and non-jōyō kanji.
+ */
+export function hasReadingFacet(word: Pick<Word, 'prerequisiteKanji'>): boolean {
+  return word.prerequisiteKanji.length > 0
+}
+
 export function buildWords(
   rows: readonly WordRow[],
   joyo: ReadonlySet<string>,

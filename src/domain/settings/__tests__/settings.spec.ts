@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkSettings, DEFAULT_SETTINGS, InvalidSettingError } from '../settings.ts'
+import { checkSettings, DEFAULT_SETTINGS, InvalidSettingError, withDefaults } from '../settings.ts'
 
 describe('DEFAULT_SETTINGS', () => {
   it('keeps the values used before the settings screen (D46)', () => {
@@ -7,10 +7,46 @@ describe('DEFAULT_SETTINGS', () => {
       dailyNewKanji: 20,
       dailyNewWords: 10,
       dailyNewFrJp: 10,
+      dailyNewReading: 10,
       maxSessionQuestions: 50,
       targetRetention: 90,
       theme: 'system',
     })
+  })
+
+  it('starts the reading quota at the words quota (D117)', () => {
+    expect(DEFAULT_SETTINGS.dailyNewReading).toBe(DEFAULT_SETTINGS.dailyNewWords)
+  })
+})
+
+describe('withDefaults', () => {
+  it('gives the defaults before the first save (D90)', () => {
+    expect(withDefaults(undefined)).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('keeps every stored setting', () => {
+    const stored = {
+      ...DEFAULT_SETTINGS,
+      dailyNewWords: 4,
+      dailyNewReading: 7,
+      theme: 'dark' as const,
+    }
+
+    expect(withDefaults(stored)).toEqual(stored)
+  })
+
+  it('gives a setting added since the last save its default (D104)', () => {
+    const { theme, ...stored } = { ...DEFAULT_SETTINGS, dailyNewKanji: 3 }
+
+    expect(withDefaults(stored)).toEqual({ ...stored, theme })
+  })
+
+  it('starts the reading quota stored before it at the stored words quota (D117)', () => {
+    const { dailyNewReading, ...stored } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
+
+    // The default is 10: the stored words quota, 4, wins.
+    expect(dailyNewReading).toBe(10)
+    expect(withDefaults(stored)).toEqual({ ...stored, dailyNewReading: 4 })
   })
 })
 
@@ -20,6 +56,7 @@ describe('checkSettings', () => {
       dailyNewKanji: 0,
       dailyNewWords: 0,
       dailyNewFrJp: 0,
+      dailyNewReading: 0,
       maxSessionQuestions: 10,
       targetRetention: 70,
       theme: 'system',
@@ -28,6 +65,7 @@ describe('checkSettings', () => {
       dailyNewKanji: 100,
       dailyNewWords: 100,
       dailyNewFrJp: 100,
+      dailyNewReading: 100,
       maxSessionQuestions: 200,
       targetRetention: 97,
       theme: 'dark',
@@ -48,19 +86,26 @@ describe('checkSettings', () => {
   })
 
   it.each([
-    [{ dailyNewKanji: -1 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
-    [{ dailyNewKanji: 101 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
-    [{ dailyNewWords: 2.5 }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewKanji: -1 }, 'Kanji (nouveautés par jour) : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewKanji: 101 }, 'Kanji (nouveautés par jour) : nombre entier de 0 à 100 attendu'],
+    [
+      { dailyNewWords: 2.5 },
+      'Vocabulaire Jp - Fr (nouveautés par jour) : nombre entier de 0 à 100 attendu',
+    ],
     // An empty or unreadable number input gives back a string.
-    [{ dailyNewWords: '' }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
+    [
+      { dailyNewWords: '' },
+      'Vocabulaire Jp - Fr (nouveautés par jour) : nombre entier de 0 à 100 attendu',
+    ],
     [
       { dailyNewFrJp: 101 },
-      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
+      'Vocabulaire Fr - Jp (nouveautés par jour) : nombre entier de 0 à 100 attendu',
     ],
     [
       { dailyNewFrJp: undefined },
-      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
+      'Vocabulaire Fr - Jp (nouveautés par jour) : nombre entier de 0 à 100 attendu',
     ],
+    [{ dailyNewReading: -1 }, 'Lectures (nouveautés par jour) : nombre entier de 0 à 100 attendu'],
     [{ maxSessionQuestions: 9 }, 'Taille maximale de session : nombre entier de 10 à 200 attendu'],
     [
       { maxSessionQuestions: 201 },

@@ -97,7 +97,8 @@ function parseWordItems(
         if (!word) throw new Error('absent du référentiel')
         if (!isRecord(entry)) throw new Error('objet attendu')
         const unexpected = Object.keys(entry).find((field) => field !== 'm' && field !== 'jp_fr')
-        // fr_jp included: it is absent until tested, and words were never tested that way.
+        // fr_jp included: it is absent until tested, and words were never tested that way; nor
+        // were readings (D117).
         if (unexpected !== undefined) throw new Error(`clé inattendue « ${unexpected} »`)
         // The displayed word guards against a shifted rank: the card would test another word.
         if (

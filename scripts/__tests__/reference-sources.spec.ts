@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import {
   japaneseChoices,
   kanjiChoices,
+  readingChoices,
   wordChoices,
 } from '../../src/domain/session/multiple-choice.ts'
-import { buildWords } from '../../src/domain/reference/word.ts'
+import { buildWords, hasReadingFacet } from '../../src/domain/reference/word.ts'
 import {
   addFrenchMeanings,
   parseFrenchMeanings,
@@ -347,5 +348,20 @@ describe('the real sources', () => {
       expect(new Set(wordChoices(word, words, Math.random).choices).size).toBe(4)
       expect(new Set(japaneseChoices(word, words, Math.random).choices).size).toBe(4)
     }
+    for (const word of words.filter(hasReadingFacet)) {
+      expect(new Set(readingChoices(word, words, Math.random).choices).size).toBe(4)
+    }
+  })
+
+  // The reading question of a homograph shows its translation (D117): an affix in rōmaji, such
+  // as « hito- » or « -sho », would give the reading away. Hyphenated French words are not affixes.
+  it('never gives the reading of a homograph away in its translation', () => {
+    const romajiAffix = /(?:^|[\s(])-[a-z]+|[a-z]+-(?:$|[\s),])/iu
+    const leaking = words
+      .filter((word) => word.homograph && hasReadingFacet(word))
+      .filter((word) => romajiAffix.test(word.translation))
+      .map((word) => `${word.rank} ${word.translation}`)
+
+    expect(leaking).toEqual([])
   })
 })

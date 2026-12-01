@@ -1,6 +1,7 @@
 import {
   japaneseChoices,
   kanjiChoices,
+  readingChoices,
   wordChoices,
   type MultipleChoice,
 } from '../domain/session/multiple-choice.ts'
@@ -41,7 +42,7 @@ import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/referenc
 
 export type { FrenchQuestion, MultipleChoice, QuizKanji, ResumableSession, SessionSize, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
-export { questionForm } from '../domain/reference/question-form.ts'
+export { questionForm, readingQuestion } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
 export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
@@ -78,9 +79,10 @@ export interface Session {
 }
 
 /**
- * Due reviews and new kanji, words and fr_jp items, shuffled together, within the saved quotas and
- * session size (D88, D102); empty when nothing is due and the quotas are used up. The cards are read once here: the statuses that unlock words are those at
- * session start (D63), and so are the seen words shown with a kanji (D73).
+ * Due reviews and new kanji, words, fr_jp and reading items, shuffled together, within the saved
+ * quotas and session size (D88, D102, D117); empty when nothing is due and the quotas are used up.
+ * The cards are read once here: the statuses that unlock words are those at session start (D63),
+ * and so are the seen words shown with a kanji (D73).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards, settings] = await Promise.all([
@@ -160,7 +162,9 @@ async function beginSession(
         ? kanjiChoices(item.kanji, kanji, Math.random)
         : item.facet === 'fr_jp'
           ? japaneseChoices(item.word, words, Math.random)
-          : wordChoices(item.word, words, Math.random),
+          : item.facet === 'reading'
+            ? readingChoices(item.word, words, Math.random)
+            : wordChoices(item.word, words, Math.random),
   }))
   const session = { id: crypto.randomUUID(), items: await detailedItems(selected, words, cards) }
   if (session.items.length > 0) {
@@ -241,11 +245,12 @@ async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
 
 /**
  * Whether the answer typed on a question is one of its meanings or of its translation (D100), or,
- * for a fr_jp word, its kanji form or its reading (D101).
+ * for a fr_jp word, its kanji form or its reading (D101), or, for a reading, the reading (D117).
  */
 export function typedAnswerMatches(item: QuizItem, typedAnswer: string): boolean {
   if (item.kind === 'kanji') return matchesMeanings(typedAnswer, item.kanji.meanings)
   const { kanjiForm, reading, translation } = item.word
+  if (item.facet === 'reading') return matchesJapanese(typedAnswer, [reading])
   return item.facet === 'fr_jp'
     ? matchesJapanese(typedAnswer, kanjiForm === null ? [reading] : [kanjiForm, reading])
     : matchesMeanings(typedAnswer, [translation])

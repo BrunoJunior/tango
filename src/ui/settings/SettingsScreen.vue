@@ -15,13 +15,17 @@ import HeaderScreen from '../shared/HeaderScreen.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
 
 type NumberKey = keyof typeof SETTING_BOUNDS
+/** Its title gives the bounds its quotas share: its fields leave them out (D118). */
+const NEW_ITEMS = 'Nouveautés par jour'
+const { min: NEW_ITEMS_MIN, max: NEW_ITEMS_MAX } = SETTING_BOUNDS.dailyNewKanji
 /** Tile titles of the number settings, in screen order; the theme has its own tile below (D113). */
-const GROUPS = ['Nouveautés', 'Révisions'] as const
+const GROUPS = [NEW_ITEMS, 'Révisions'] as const
 /** The tile of each number setting: a new setting does not compile until it has one. */
 const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
-  dailyNewKanji: 'Nouveautés',
-  dailyNewWords: 'Nouveautés',
-  dailyNewFrJp: 'Nouveautés',
+  dailyNewKanji: NEW_ITEMS,
+  dailyNewWords: NEW_ITEMS,
+  dailyNewFrJp: NEW_ITEMS,
+  dailyNewReading: NEW_ITEMS,
   maxSessionQuestions: 'Révisions',
   targetRetention: 'Révisions',
 }
@@ -106,13 +110,18 @@ async function onSave(): Promise<void> {
       <!-- Floated legend: laid out inside the tile, not over its border. -->
       <AppTile v-for="title in GROUPS" :key="title" as="fieldset" class="flex flex-col gap-3">
         <legend class="float-left">
-          <h3 class="text-lg font-bold">{{ title }}</h3>
+          <h3 class="text-lg font-bold">
+            {{ title }}
+            <span v-if="title === NEW_ITEMS" class="whitespace-nowrap"
+              >({{ NEW_ITEMS_MIN }} à {{ NEW_ITEMS_MAX }})</span
+            >
+          </h3>
         </legend>
         <template v-for="key in keysOf(title)" :key="key">
           <label>
             {{ SETTING_BOUNDS[key].label }}
             <!-- Bounds kept on one line at 320 px. -->
-            <span class="whitespace-nowrap"
+            <span v-if="GROUP_OF[key] !== NEW_ITEMS" class="whitespace-nowrap"
               >({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
               }}{{ SETTING_BOUNDS[key].unit }})</span
             >

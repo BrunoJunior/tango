@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { KanjiEntry } from '../../reference/kanji.ts'
 import type { Word } from '../../reference/word.ts'
-import { japaneseChoices, kanjiChoices, wordChoices } from '../multiple-choice.ts'
+import { japaneseChoices, kanjiChoices, readingChoices, wordChoices } from '../multiple-choice.ts'
 
 type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
@@ -9,6 +9,8 @@ type JapaneseWord = Pick<
   Word,
   'translation' | 'category' | 'kanjiForm' | 'reading' | 'kanaUsual' | 'homograph' | 'nonJoyo'
 >
+
+type ReadingWord = Pick<Word, 'reading' | 'prerequisiteKanji'>
 
 // Each draw keeps its position: the pool stays in its order, the right answer comes first.
 const KEEP_ORDER = () => 0.999
@@ -280,5 +282,72 @@ describe('japaneseChoices', () => {
     ]
 
     expect(japaneseChoices(answer, pool, KEEP_ORDER).choices).toEqual(['かける', '犬', '猫', '家'])
+  })
+})
+
+describe('readingChoices', () => {
+  /** A word written in the given jōyō kanji; none for a kana word. */
+  function written(reading: string, prerequisiteKanji: string[] = ['他']): ReadingWord {
+    return { reading, prerequisiteKanji }
+  }
+
+  it('offers the reading and 3 others, of the same length first, then sharing the most kanji', () => {
+    const answer = written('にほんじん', ['日', '本', '人'])
+    const pool = [
+      written('ねこ'),
+      written('あいうえ'),
+      written('にちじ', ['日', '時']),
+      answer,
+      written('かきくけこ'),
+      written('ほんじつ', ['本', '日']),
+      written('にほんしき', ['日', '本', '式']),
+    ]
+
+    expect(readingChoices(answer, pool, KEEP_ORDER)).toEqual({
+      answer: 'にほんじん',
+      choices: ['にほんじん', 'にほんしき', 'かきくけこ', 'ほんじつ'],
+    })
+  })
+
+  it('never offers the reading of another word read the same, which would be right too', () => {
+    const answer = written('はし', ['橋'])
+    const pool = [
+      answer,
+      written('はし', ['箸']),
+      written('いぬ'),
+      written('ねこ'),
+      written('いえ'),
+    ]
+
+    expect(readingChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'はし',
+      'いぬ',
+      'ねこ',
+      'いえ',
+    ])
+  })
+
+  it('offers the reading of another word written the same, a homograph', () => {
+    const answer = written('ひと', ['人'])
+    const pool = [answer, written('いぬ'), written('ねこ'), written('にん', ['人'])]
+
+    expect(readingChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'ひと',
+      'にん',
+      'いぬ',
+      'ねこ',
+    ])
+  })
+
+  it('leaves out the kana words, which have no reading to learn', () => {
+    const answer = written('いぬ', ['犬'])
+    const pool = [written('ここ', []), answer, written('ねこ'), written('いえ'), written('うみ')]
+
+    expect(readingChoices(answer, pool, KEEP_ORDER).choices).toEqual([
+      'いぬ',
+      'ねこ',
+      'いえ',
+      'うみ',
+    ])
   })
 })

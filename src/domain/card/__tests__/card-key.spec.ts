@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isCardKey, kanjiMeaningCardKey, wordFrJpCardKey, wordJpFrCardKey } from '../card-key.ts'
+import {
+  isCardKey,
+  kanjiMeaningCardKey,
+  wordFrJpCardKey,
+  wordJpFrCardKey,
+  wordReadingCardKey,
+} from '../card-key.ts'
 
 describe('kanjiMeaningCardKey', () => {
   it('identifies the meaning card of a kanji', () => {
@@ -19,13 +25,22 @@ describe('wordFrJpCardKey', () => {
   })
 })
 
+describe('wordReadingCardKey', () => {
+  it('identifies the reading card of a word by its rank', () => {
+    expect(wordReadingCardKey(25)).toBe('word:25:reading')
+  })
+})
+
 describe('isCardKey', () => {
-  it.each(['kanji:言:meaning', 'kanji:𠮟:meaning', 'word:25:jp_fr', 'word:1:fr_jp'])(
-    'accepts %s',
-    (key) => {
-      expect(isCardKey(key)).toBe(true)
-    },
-  )
+  it.each([
+    'kanji:言:meaning',
+    'kanji:𠮟:meaning',
+    'word:25:jp_fr',
+    'word:1:fr_jp',
+    'word:25:reading',
+  ])('accepts %s', (key) => {
+    expect(isCardKey(key)).toBe(true)
+  })
 
   it.each([
     'kanji:言語:meaning',
@@ -34,6 +49,7 @@ describe('isCardKey', () => {
     'word:0:jp_fr',
     'word:07:jp_fr',
     'word:25:meaning',
+    'word:25:readings',
     'word:x:jp_fr',
     ' kanji:言:meaning',
     '',

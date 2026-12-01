@@ -45,7 +45,13 @@ const USER_DATA: UserData = {
     // Interrupted: no end, no score (D75).
     { id: 'session-2', type: 'mostFailed', startedAt: new Date(2026, 10, 29, 8, 15) },
   ],
-  settings: { ...DEFAULT_SETTINGS, maxSessionQuestions: 30, targetRetention: 85, theme: 'dark' },
+  settings: {
+    ...DEFAULT_SETTINGS,
+    dailyNewReading: 7,
+    maxSessionQuestions: 30,
+    targetRetention: 85,
+    theme: 'dark',
+  },
 }
 
 // What a file from before the settings gives back: no settings, so the stored ones stay (D91).
@@ -94,7 +100,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 6,
+      version: 7,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -198,16 +204,17 @@ describe('parseBackup', () => {
 
   it('reads a version 4 file, which has no fr_jp quota nor theme, as leaving the stored ones', () => {
     const file = backupFile({ root: { version: 4 } })
-    const { dailyNewFrJp, theme, ...versionFourSettings } = USER_DATA.settings
+    const { dailyNewFrJp, theme, dailyNewReading, ...versionFourSettings } = USER_DATA.settings
     file.settings = versionFourSettings
 
-    expect([dailyNewFrJp, theme]).toEqual([10, 'dark'])
+    expect([dailyNewFrJp, theme, dailyNewReading]).toEqual([10, 'dark', 7])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFourSettings })
   })
 
   it('rejects a fr_jp quota in a version 4 file', () => {
     const file = backupFile({ root: { version: 4 } })
     delete (file.settings as Record<string, unknown>).theme
+    delete (file.settings as Record<string, unknown>).dailyNewReading
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : clé inattendue « dailyNewFrJp »'),
@@ -218,6 +225,7 @@ describe('parseBackup', () => {
     const file = backupFile({ root: { version: 4 }, settings: { targetRetention: 0.9 } })
     delete (file.settings as Record<string, unknown>).dailyNewFrJp
     delete (file.settings as Record<string, unknown>).theme
+    delete (file.settings as Record<string, unknown>).dailyNewReading
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
@@ -226,15 +234,16 @@ describe('parseBackup', () => {
 
   it('reads a version 5 file, which has no theme, as leaving the stored one as it is (D107)', () => {
     const file = backupFile({ root: { version: 5 } })
-    const { theme, ...versionFiveSettings } = USER_DATA.settings
+    const { theme, dailyNewReading, ...versionFiveSettings } = USER_DATA.settings
     file.settings = versionFiveSettings
 
-    expect(theme).toBe('dark')
+    expect([theme, dailyNewReading]).toEqual(['dark', 7])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFiveSettings })
   })
 
   it('rejects a theme in a version 5 file', () => {
     const file = backupFile({ root: { version: 5 } })
+    delete (file.settings as Record<string, unknown>).dailyNewReading
 
     expect(() => parseBackup(file)).toThrow(new Error('« settings » : clé inattendue « theme »'))
   })
@@ -242,9 +251,27 @@ describe('parseBackup', () => {
   it('checks the other settings of a version 5 file', () => {
     const file = backupFile({ root: { version: 5 }, settings: { targetRetention: 0.9 } })
     delete (file.settings as Record<string, unknown>).theme
+    delete (file.settings as Record<string, unknown>).dailyNewReading
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
+    )
+  })
+
+  it('reads a version 6 file, which has no reading quota, as leaving the stored one (D117)', () => {
+    const file = backupFile({ root: { version: 6 } })
+    const { dailyNewReading, ...versionSixSettings } = USER_DATA.settings
+    file.settings = versionSixSettings
+
+    expect(dailyNewReading).toBe(7)
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionSixSettings })
+  })
+
+  it('rejects a reading quota in a version 6 file', () => {
+    const file = backupFile({ root: { version: 6 } })
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : clé inattendue « dailyNewReading »'),
     )
   })
 
@@ -305,6 +332,12 @@ describe('parseBackup', () => {
     expect(restoredCard?.cardKey).toBe('word:25:fr_jp')
   })
 
+  it('reads a reading card, asked from the kanji form of a word (#92)', () => {
+    const [restoredCard] = parseBackup(backupFile({ card: { cardKey: 'word:25:reading' } })).cards
+
+    expect(restoredCard?.cardKey).toBe('word:25:reading')
+  })
+
   it('accepts empty tables', () => {
     const empty = { cards: [], reviews: [], notes: [], sessions: [] }
 
@@ -316,10 +349,10 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 7 }, 'version 1, 2, 3, 4, 5 ou 6 attendue, trouvée « 7 »'],
+    [{ ...backupFile(), version: 8 }, 'version 1, 2, 3, 4, 5, 6 ou 7 attendue, trouvée « 8 »'],
     [
       { ...backupFile(), version: undefined },
-      'version 1, 2, 3, 4, 5 ou 6 attendue, trouvée « undefined »',
+      'version 1, 2, 3, 4, 5, 6 ou 7 attendue, trouvée « undefined »',
     ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
@@ -433,7 +466,7 @@ describe('parseBackup', () => {
   })
 
   it.each([
-    [{ dailyNewKanji: 101 }, 'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu'],
+    [{ dailyNewKanji: 101 }, 'Kanji (nouveautés par jour) : nombre entier de 0 à 100 attendu'],
     [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [
       { maxSessionQuestions: undefined },
@@ -441,7 +474,11 @@ describe('parseBackup', () => {
     ],
     [
       { dailyNewFrJp: undefined },
-      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
+      'Vocabulaire Fr - Jp (nouveautés par jour) : nombre entier de 0 à 100 attendu',
+    ],
+    [
+      { dailyNewReading: undefined },
+      'Lectures (nouveautés par jour) : nombre entier de 0 à 100 attendu',
     ],
     [{ theme: 'blue' }, 'Thème : system, light ou dark attendu'],
     [{ language: 'fr' }, 'clé inattendue « language »'],
