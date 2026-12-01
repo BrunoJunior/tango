@@ -18,6 +18,7 @@ import {
   loadNotes,
   loadSettings,
   loadUserData,
+  loadWeightedScores,
   replaceUserData,
   saveReview,
   saveSettings,
@@ -205,6 +206,21 @@ describe('database', () => {
     await addSession(finished('b', 10, 20))
 
     expect(await loadFinishedSessions(2)).toEqual([finished('c', 11, 12), finished('b', 10, 20)])
+  })
+
+  it('loads each finished session with its number of answers, interrupted ones left out', async () => {
+    const startedAt = new Date(2026, 10, 29, 14, 0)
+    const endedAt = new Date(2026, 10, 29, 14, 2)
+    await addSession({ id: 'session-1', type: 'normal', startedAt })
+    await addSession({ id: 'session-2', type: 'normal', startedAt: new Date(2026, 10, 29, 15, 0) })
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 1)))
+    await saveReview(review('kanji:二:meaning', endedAt))
+    await finishSession('session-1', endedAt)
+    // An answer of the interrupted session, and one of the legacy history, without a session.
+    await saveReview({ ...review('kanji:三:meaning', endedAt), sessionId: 'session-2' })
+    await saveReview({ ...review('kanji:四:meaning', endedAt), sessionId: 'legacy' })
+
+    expect(await loadWeightedScores()).toEqual([{ endedAt, score: 20, answers: 2 }])
   })
 
   it('refuses to finish a session that was never stored', async () => {

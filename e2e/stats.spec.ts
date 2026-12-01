@@ -155,3 +155,97 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   await page.goBack()
   expect(page.url()).toBe('about:blank')
 })
+
+/** A session of `paths` answers on 人, ended at `endedAt`, scored as they say. */
+function scoredSession(id: string, endedAt: Date, score: number | undefined, paths: string[]) {
+  const startedAt = new Date(endedAt.getTime() - 10 * 60_000)
+  return {
+    session: {
+      id,
+      type: 'normal',
+      startedAt: startedAt.toISOString(),
+      ...(score === undefined ? {} : { endedAt: endedAt.toISOString(), score }),
+    },
+    reviews: paths.map((path) => ({
+      ...review(startedAt, path, path === 'L+' ? 'Good' : path === 'Q+' ? 'Hard' : 'Again'),
+      sessionId: id,
+    })),
+  }
+}
+
+test('the average tile shows the weighted average of the finished sessions and opens its months', async ({
+  page,
+}) => {
+  // Mid-morning of study day 2026-12-01: the chart runs from January to December 2026.
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // No finished session yet: no tile, and the sub-screen says so (D111).
+  await page.goto('/#/stats')
+  await expect(page.getByRole('heading', { name: 'Complétion JLPT' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Moyenne' })).toBeHidden()
+  await page.goto('/#/average')
+  await expect(page.getByText('Aucune session terminée pour l’instant.')).toBeVisible()
+
+  const sessions = [
+    // Before the 12 months: in the overall average only.
+    scoredSession('old', new Date(2025, 10, 20, 9, 10), 0, ['L-', 'L-']),
+    scoredSession('october', new Date(2026, 9, 15, 9, 10), 20, ['L+', 'L+']),
+    scoredSession('november', new Date(2026, 10, 30, 9, 10), 7.5, ['L+', 'Q+', 'L-', '?']),
+    scoredSession('december', new Date(2026, 11, 1, 9, 10), 15, ['L+', 'Q+']),
+    scoredSession('december-2', new Date(2026, 11, 1, 9, 40), 20, ['L+', 'L+', 'L+', 'L+']),
+    // Interrupted: its answers are left out.
+    scoredSession('interrupted', new Date(2026, 10, 30, 18, 10), undefined, ['L+', 'L+']),
+  ]
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-12-01.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...BACKUP,
+        version: 3,
+        cards: [],
+        // Legacy history, without a session: left out too.
+        reviews: [
+          ...sessions.flatMap(({ reviews }) => reviews),
+          { ...review(new Date(2026, 10, 1, 9, 0), '?', 'Again'), sessionId: 'legacy' },
+        ],
+        sessions: sessions.map(({ session }) => session),
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
+  await page.goBack()
+
+  // 9 points over 14 answers: 12,9, where the plain mean of the five scores would give 12,5.
+  const tile = page.getByRole('link', { name: /^Moyenne/u })
+  await expect(tile).toHaveAccessibleName(/^Moyenne\s*12,9 \/ 20\s*Toutes les sessions terminées$/u)
+  // Twelve places, a bar in October, November and December only.
+  await expect(tile.locator('svg[viewBox="0 0 12 100"] rect')).toHaveCount(3)
+
+  const rows = page.getByRole('row')
+  const expectAverageScreen = async () => {
+    await expect(page.getByRole('heading', { name: 'Moyenne par mois', level: 2 })).toBeVisible()
+    await expect(rows).toHaveCount(13)
+    await expect(rows.first()).toHaveText(/^Mois\s*Moyenne$/u)
+    await expect(rows.nth(1)).toHaveText(/^janv\. 2026\s*aucune session$/u)
+    await expect(rows.filter({ hasText: 'oct. 2026' })).toHaveText(/20 \/ 20 \(1 session\)$/u)
+    await expect(rows.filter({ hasText: 'nov. 2026' })).toHaveText(/7,5 \/ 20 \(1 session\)$/u)
+    await expect(rows.last()).toHaveText(/^déc\. 2026\s*18,3 \/ 20 \(2 sessions\)$/u)
+  }
+  await tile.click()
+  await expectAverageScreen()
+  // A sub-screen right above home: back leads home (D82).
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+
+  // The same tile on Stats, under its h3; its sub-screen stacks once above Stats (D98).
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Moyenne', level: 3 })).toBeVisible()
+  await tile.click()
+  await expectAverageScreen()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+})

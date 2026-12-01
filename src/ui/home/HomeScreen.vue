@@ -11,8 +11,14 @@ import {
   type Session,
   type SessionSize,
 } from '../../application/session.ts'
-import { loadLatestScores, type FinishedSession } from '../../application/stats.ts'
+import {
+  loadAverageScore,
+  loadLatestScores,
+  type AverageScore,
+  type FinishedSession,
+} from '../../application/stats.ts'
 import AppButton from '../shared/AppButton.vue'
+import AverageScoreTile from '../shared/AverageScoreTile.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
 import { useSession } from '../session/use-session.ts'
 
@@ -40,6 +46,8 @@ const sizeLabel = computed(() => {
 
 /** The last finished sessions, oldest first; null until read, or when the read fails (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
+/** Average of the finished sessions; null until read, without one, or on failure (D111). */
+const average = ref<AverageScore | null>(null)
 
 let refreshes = 0
 let scoreRefreshes = 0
@@ -65,12 +73,17 @@ async function refreshHome(): Promise<void> {
 // Home shows again each time it is routed to: after a session or another screen.
 void refreshHome()
 
-/** Shows the latest scores, or none when there is none or the read fails (D109). */
+/** Shows the latest scores and their average; each none without any or on failure (D109, D111). */
 async function refreshScores(): Promise<void> {
   // Its own count: a start or resume changes no score, so it drops none of them.
   const refresh = ++scoreRefreshes
-  const latest = await logged(loadLatestScores())
-  if (refresh === scoreRefreshes) scores.value = latest
+  const [latest, averaged] = await Promise.all([
+    logged(loadLatestScores()),
+    logged(loadAverageScore(new Date())),
+  ])
+  if (refresh !== scoreRefreshes) return
+  scores.value = latest
+  average.value = averaged
 }
 
 async function logged<T>(read: Promise<T>): Promise<T | null> {
@@ -150,4 +163,5 @@ function openSession(shown: Session, position: number): void {
   </AppButton>
   <!-- Below the button, never before it: shown first, the button would push it down (D109). -->
   <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
+  <AverageScoreTile v-if="average && resumable !== undefined" :average="average" />
 </template>
