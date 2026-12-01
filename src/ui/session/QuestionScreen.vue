@@ -2,7 +2,9 @@
 import { questionForm, type Claim, type QuizItem } from '../../application/session.ts'
 import { computed } from 'vue'
 import AppButton from '../shared/AppButton.vue'
+import AppTile from '../shared/AppTile.vue'
 import FuriganaText from '../shared/FuriganaText.vue'
+import ItemRibbon from '../shared/ItemRibbon.vue'
 
 const props = defineProps<{
   item: QuizItem
@@ -38,30 +40,34 @@ function onEnter(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <p class="text-right text-muted">{{ position }} / {{ total }}</p>
-  <h2 v-if="item.kind === 'kanji'" class="text-center text-kanji font-normal" lang="ja">
-    {{ item.kanji.character }}
-  </h2>
-  <!-- Never the Japanese: no furigana, no example sentence, which holds the word (D101). -->
-  <template v-else-if="item.frenchQuestion">
-    <p class="text-center text-muted">
-      <span aria-hidden="true">Français → japonais</span>
-      <span class="sr-only">Question du français vers le japonais</span>
-    </p>
-    <h2 class="text-center text-2xl font-semibold">{{ item.frenchQuestion.translation }}</h2>
-    <p class="text-center text-muted">{{ item.frenchQuestion.category }}</p>
-    <p v-if="item.frenchQuestion.otherWords.length > 0" class="text-center">
-      Autre mot que
-      <span lang="ja">{{ item.frenchQuestion.otherWords.join('、') }}</span>
-    </p>
-  </template>
-  <template v-else-if="wordForm">
-    <h2 class="text-center text-word font-normal">
-      <FuriganaText :segments="wordForm.segments" />
+  <!-- The question in a tile like its correction (D106): the ribbon in the corner, the counter centred. -->
+  <AppTile as="div" class="relative flex flex-col gap-4 px-3 py-4">
+    <p class="text-center text-muted">{{ position }} / {{ total }}</p>
+    <ItemRibbon :kind="item.kind" />
+    <h2 v-if="item.kind === 'kanji'" class="text-center text-kanji font-normal" lang="ja">
+      {{ item.kanji.character }}
     </h2>
-    <p v-if="wordForm.reading" class="text-center text-2xl" lang="ja">{{ wordForm.reading }}</p>
-    <p class="text-center text-muted">{{ item.word.category }}</p>
-  </template>
+    <!-- Never the Japanese: no furigana, no example sentence, which holds the word (D101). -->
+    <template v-else-if="item.frenchQuestion">
+      <p class="text-center text-muted">
+        <span aria-hidden="true">Français → japonais</span>
+        <span class="sr-only">Question du français vers le japonais</span>
+      </p>
+      <h2 class="text-center text-2xl font-semibold">{{ item.frenchQuestion.translation }}</h2>
+      <p class="text-center text-muted">{{ item.frenchQuestion.category }}</p>
+      <p v-if="item.frenchQuestion.otherWords.length > 0" class="text-center">
+        Autre mot que
+        <span lang="ja">{{ item.frenchQuestion.otherWords.join('、') }}</span>
+      </p>
+    </template>
+    <template v-else-if="wordForm">
+      <h2 class="text-center text-word font-normal">
+        <FuriganaText :segments="wordForm.segments" />
+      </h2>
+      <p v-if="wordForm.reading" class="text-center text-2xl" lang="ja">{{ wordForm.reading }}</p>
+      <p class="text-center text-muted">{{ item.word.category }}</p>
+    </template>
+  </AppTile>
   <div v-if="choices" class="choices mt-auto flex flex-col gap-3 pb-2">
     <AppButton
       v-for="choice in choices"

@@ -31,7 +31,7 @@ function open(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void
       :href="href"
       :aria-label="label"
       :aria-current="isExactActive ? 'page' : undefined"
-      class="flex size-12 items-center justify-center rounded-lg text-accent aria-[current=page]:bg-selected"
+      class="flex size-12 items-center justify-center rounded-control text-accent transition-colors duration-150 ease-out aria-[current=page]:bg-selected motion-reduce:transition-none"
       @click="open($event, navigate)"
     >
       <svg

@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { formatReading, type DetailedItem } from '../../application/session.ts'
 import FuriganaText from './FuriganaText.vue'
+import ItemRibbon from './ItemRibbon.vue'
 
 /**
  * Everything known about a kanji or a word, as the correction shows it (regles.md §13), with a
@@ -21,14 +22,7 @@ function readings(list: readonly string[]): readonly string[] {
 
 <template>
   <div class="relative flex flex-col gap-4">
-    <div class="pointer-events-none absolute top-0 right-0 size-20 overflow-hidden rounded-tr-lg">
-      <span
-        class="absolute top-5 -right-8 w-32 rotate-45 py-0.5 text-center text-ribbon font-semibold text-on-accent"
-        :class="item.kind === 'kanji' ? 'bg-ribbon-kanji' : 'bg-ribbon-word'"
-      >
-        {{ item.kind === 'kanji' ? 'Kanji' : 'Vocabulaire' }}
-      </span>
-    </div>
+    <ItemRibbon :kind="item.kind" />
     <component
       :is="heading"
       v-if="item.kind === 'kanji'"

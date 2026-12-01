@@ -23,6 +23,7 @@
 | Activité par jour | `dailyActivity()`, `DailyActivity`, `chartDays()`, `CHART_DAYS`, `loadDailyActivity()`, `DailyBarChart` | Pour chacun des 30 derniers jours d'étude : nombre de réponses (`answers`), d'erreurs (`errors`, notées Again : `L-`, `Q-`, `?`) et taux d'erreur (`errorRate`, `null` un jour sans réponse) ; les deux graphiques de l'écran Statistiques (D99) |
 | Plus ratés | `mostFailedItems()`, `FailedItem`, `MostFailedItem`, `loadMostFailed()`, `startMostFailedSession()` | Éléments oubliés au moins une fois (`lapses` > 0), les plus oubliés d'abord, au plus la taille maximale de session : le nombre de la tuile de l'écran Statistiques, les fiches du parcours et la session plus ratés (type `mostFailed`), sans nouveauté (D96) |
 | Parcours des plus ratés | `MostFailedScreen`, `mostFailed` (route) | Sous-écran de Statistiques : une fiche par élément le plus raté, à faire défiler (D98) |
+| Tuile | `AppTile` | Bloc en verre dépoli posé sur le fond (statistiques, plus ratés, question, correction), opaque si la transparence est réduite (D105, D106) |
 | Détail d'un élément | `ItemDetail`, `DetailedItem` | Tout ce que montre la correction d'un kanji ou d'un mot (sens, lectures, exemple, notes, mots vus…), avec son bandeau « Kanji » ou « Vocabulaire » ; repris par les fiches des plus ratés (D98) |
 | Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête, empilé une fois au-dessus de lui (D82 amendée, D98) |
 | Oubli | `lapses` | Nombre de fois où une carte révisée a été notée Again (compté par FSRS) |

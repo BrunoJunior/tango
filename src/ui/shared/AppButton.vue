@@ -8,9 +8,11 @@ defineProps<{ variant?: 'primary' | 'choice' }>()
 
 <template>
   <button
-    class="min-h-13 rounded-lg border-2 border-accent px-4 py-2 text-lg disabled:opacity-50"
+    class="min-h-13 rounded-control border-2 px-4 py-2 text-lg shadow-soft transition duration-150 ease-out not-disabled:active:scale-98 disabled:opacity-50 motion-reduce:transition-none motion-reduce:active:scale-100"
     :class="[
-      variant === 'primary' ? 'bg-accent text-on-accent' : 'bg-surface text-accent',
+      variant === 'primary'
+        ? 'border-accent bg-accent text-on-accent'
+        : 'border-border bg-field text-accent',
       variant === 'choice' ? 'font-medium' : 'font-semibold',
     ]"
   >

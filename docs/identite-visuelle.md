@@ -20,9 +20,9 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | Jeton | Clair | Sombre | Rôle |
 | --- | --- | --- | --- |
 | `--color-surface` | `#f2f6fc` | `#0f1420` | Fond de l'écran, sous les taches |
-| `--color-glow-sky` (nouveau) | `#c9defa` | `#1e3358` | Tache bleu ciel |
-| `--color-glow-lavender` (nouveau) | `#e2d6f8` | `#2d2352` | Tache lavande |
-| `--color-glow-teal` (nouveau) | `#d3eef4` | `#143a44` | Tache turquoise pâle |
+| `--color-glow-sky` (nouveau) | `#c9defa` | `#19294a` | Tache bleu ciel |
+| `--color-glow-lavender` (nouveau) | `#e2d6f8` | `#251d44` | Tache lavande |
+| `--color-glow-teal` (nouveau) | `#d3eef4` | `#102e37` | Tache turquoise pâle |
 | `--color-tile` (nouveau) | `rgb(255 255 255 / 0.55)` | `rgb(255 255 255 / 0.07)` | Fond translucide d'une tuile |
 | `--color-tile-edge` (nouveau) | `rgb(255 255 255 / 0.8)` | `rgb(255 255 255 / 0.12)` | Liseré de 1 px d'une tuile |
 | `--color-tile-solid` (nouveau) | `#f7f9fd` | `#1b2234` | Tuile opaque, quand la transparence est réduite ou que le flou n'existe pas |
@@ -31,10 +31,11 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-muted` | `#4b5770` | `#b4bfd2` | Texte secondaire (compteur, dates, légendes) |
 | `--color-accent` | `#1e3a5f` | `#a9c8f0` | Bouton principal, icônes, barres, liens |
 | `--color-on-accent` | `#ffffff` | `#0f2038` | Texte sur l'accent et sur les rubans |
+| `--color-shadow` (nouveau) | `rgb(30 58 95 / 0.12)` | `rgb(0 0 0 / 0.5)` | Couleur de `--shadow-soft` : le thème sombre ne redéfinit que la couleur |
 | `--color-border` | `#6b7a95` | `#8593ae` | Bordure des champs et des boutons secondaires, barre à zéro |
 | `--color-selected` | `#dce6f3` | `#24314a` | Icône de l'écran ouvert, piste des barres de progression |
 | `--color-success` | `#155c33` | `#8fd6a6` | Verdict juste |
-| `--color-error` | `#a3261b` | `#ff9b8f` | Verdict faux, messages d'erreur, champ invalide |
+| `--color-error` | `#a3261b` | `#ffaca2` | Verdict faux, messages d'erreur, champ invalide |
 | `--color-ribbon-kanji` | `#5b3a8c` | `#cdb8f2` | Ruban « Kanji » (D98) |
 | `--color-ribbon-word` | `#0f5f66` | `#8fd3d9` | Ruban « Vocabulaire » (D98) |
 
@@ -53,13 +54,15 @@ Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fi
 
 ## Tuiles en verre
 
-Une tuile (score de l'accueil, niveaux JLPT, graphiques, fiches des plus ratés) :
+Une tuile (score de l'accueil, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
 - `backdrop-filter: blur(14px) saturate(140%)` ;
 - rayon `--radius-tile`, ombre `--shadow-soft`.
 
-Repli opaque (`--color-tile-solid`, sans flou) sous `prefers-reduced-transparency: reduce` et quand `backdrop-filter` n'est pas pris en charge (`@supports not`).
+Repli opaque (`--color-tile-solid`, sans flou) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`) et quand `backdrop-filter` n'est pas pris en charge (le verre n'est posé que sous `supports-backdrop-filter`).
+
+Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre.
 
 Les champs et les boutons secondaires ne sont pas en verre : fond opaque `--color-field`, pour garder un contraste fixe sous le texte saisi.
 
@@ -82,31 +85,43 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 
 - Transitions de 150 ms (`ease-out`) sur le fond, la bordure et l'ombre des boutons et des icônes de l'en-tête.
 - Bouton pressé : `scale(0.98)`.
-- Changement d'écran : fondu de 150 ms, compris dans la pause de 350 ms de D43.
+- Changement d'écran : fondu de 150 ms (`animate-fade-in`), posé sur `main` pendant la pause de 350 ms de D43 (classe `settling`) : il démarre à chaque changement d'écran ou d'étape de la session, sans remonter le composant.
 - Sous `prefers-reduced-motion: reduce` : aucune transition, aucun fondu, aucun `scale`.
 
 ## Icônes
 
 - Icône de l'appli : inchangée (D33), le kanji 単 en blanc sur l'indigo `#1e3a5f`. `theme_color` du manifeste : `#1e3a5f` ; `background_color` (écran de démarrage) : `#f2f6fc`.
+- Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
 
 ## Contrastes
 
-Vérifiés par calcul (formule WCAG) contre chaque fond possible : `--color-surface`, chaque tache pure, une tuile à 55 % (clair) ou 7 % (sombre) de blanc posée sur chacun de ces fonds, `--color-tile-solid` et `--color-field`. Minimum relevé :
+Deux vérifications.
+
+1. Par calcul (formule WCAG, #65, refait avec les valeurs de #66), contre chaque fond possible : `--color-surface`, chaque tache pure, une tuile à 55 % (clair) ou 7 % (sombre) de blanc posée sur chacun de ces fonds, `--color-tile-solid` et `--color-field`. Minimum relevé :
 
 | Couple | Clair | Sombre |
 | --- | --- | --- |
-| Texte | 11,8:1 | 8,5:1 |
-| Texte secondaire | 5,2:1 | 5,3:1 |
-| Accent comme texte | 8,3:1 | 5,8:1 |
-| Erreur | 5,3:1 | 4,9:1 |
-| Succès | 5,8:1 | 5,8:1 |
+| Texte | 11,8:1 | 9,9:1 |
+| Texte secondaire | 5,2:1 | 6,2:1 |
+| Accent comme texte | 8,3:1 | 6,7:1 |
+| Erreur | 5,3:1 | 6,4:1 |
+| Succès | 5,8:1 | 6,8:1 |
 | Texte du bouton principal | 11,5:1 | 9,5:1 |
 | Texte des rubans kanji / mot | 8,6:1 / 7,4:1 | 9,1:1 / 9,7:1 |
 | Bordure des champs (1.4.11) | 3,1:1 | 3,2:1 |
 
-Limite : le calcul suppose la tuile sur une couleur unie ; le flou mélange les taches, ce qui donne un fond entre deux valeurs déjà vérifiées. #66 le confirme sur les captures (axe ou contrôle manuel documenté).
+2. Sur le rendu (#66) : captures Playwright à 390 px de large (Chrome), pixels du fond lus dans les zones sans texte (marge intérieure des tuiles des statistiques et des plus ratés, fond de l'accueil et de la question), puis contraste de chaque couleur de texte contre le pixel le plus clair et le plus sombre relevé. Le flou et `saturate(140%)` éclaircissent une tuile sombre posée sur une tache plus que le calcul ne le prévoyait : avec les premières taches sombres (`#1e3358`, `#2d2352`, `#143a44`), le texte secondaire tombait à 4,1:1. Les taches sombres ont été foncées d'environ 20 % et l'erreur sombre éclaircie (`#ff9b8f` → `#ffaca2`). Minimum mesuré ensuite :
+
+| Fond | Texte | Secondaire | Accent | Erreur |
+| --- | --- | --- | --- | --- |
+| Tuiles, clair (statistiques, plus ratés, question, correction) | 11,4:1 | 5,1:1 | 8,1:1 | 5,2:1 |
+| Fond de l'écran, clair | 11,9:1 | 5,3:1 | 8,4:1 | 5,4:1 |
+| Tuiles, sombre (mêmes écrans) | 7,5:1 | 4,7:1 | 5,1:1 | 4,9:1 |
+| Fond de l'écran, sombre | 12,4:1 | 7,8:1 | 8,4:1 | 7,1:1 |
+
+Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 
 ## Écarté
 

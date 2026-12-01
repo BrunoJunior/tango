@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Claim, QuizItem } from '../../application/session.ts'
 import AppButton from '../shared/AppButton.vue'
+import AppTile from '../shared/AppTile.vue'
 import ItemDetail from '../shared/ItemDetail.vue'
 
 const props = defineProps<{
@@ -35,7 +36,8 @@ const verdict = computed(() => {
   >
     {{ verdict ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
   </p>
-  <ItemDetail :item="item">
+  <!-- The same tile as a most failed item (D106). -->
+  <AppTile :as="ItemDetail" :item="item" class="px-3 py-4">
     <template v-if="chosen !== null">
       <dt>Ton choix</dt>
       <dd :lang="answerLang">{{ chosen }}</dd>
@@ -44,7 +46,7 @@ const verdict = computed(() => {
       <dt>Ta réponse</dt>
       <dd :lang="answerLang">{{ typed }}</dd>
     </template>
-  </ItemDetail>
+  </AppTile>
   <div class="mt-auto grid grid-cols-2 gap-3 pb-2">
     <template v-if="claim === 'know' && !matched">
       <AppButton type="button" variant="primary" :disabled="busy" @click="emit('checked', true)">

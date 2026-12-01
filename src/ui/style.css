@@ -6,18 +6,43 @@
  */
 @theme {
   --color-*: initial;
+  /* Visual identity: docs/identite-visuelle.md (D105). Dark values below, in the media query. */
   --color-accent: #1e3a5f;
-  --color-border: #c5ccd6;
+  --color-border: #6b7a95;
   --color-error: #a3261b;
-  --color-ink: #1a1a1a;
-  --color-muted: #5b6573;
+  --color-field: #fff;
+  --color-glow-lavender: #e2d6f8;
+  --color-glow-sky: #c9defa;
+  --color-glow-teal: #d3eef4;
+  --color-ink: #172033;
+  --color-muted: #4b5770;
   --color-on-accent: #fff;
-  /* Corner ribbon of an item (D98): white text on each at least 4.5:1. */
+  /* Corner ribbon of an item (D98): on-accent text on each at least 4.5:1. */
   --color-ribbon-kanji: #5b3a8c;
   --color-ribbon-word: #0f5f66;
-  --color-selected: #e3e9f1;
-  --color-success: #1b6e3a;
-  --color-surface: #fff;
+  --color-selected: #dce6f3;
+  --color-shadow: rgb(30 58 95 / 0.12);
+  --color-success: #155c33;
+  --color-surface: #f2f6fc;
+  --color-tile: rgb(255 255 255 / 0.55);
+  --color-tile-edge: rgb(255 255 255 / 0.8);
+  --color-tile-solid: #f7f9fd;
+
+  --radius-*: initial;
+  --radius-control: 0.75rem;
+  --radius-tile: 1.25rem;
+  --radius-full: calc(infinity * 1px);
+
+  /* Its colour is a token, so that the dark theme only redefines the colour. */
+  --shadow-*: initial;
+  --shadow-soft: 0 4px 18px var(--color-shadow);
+
+  --animate-fade-in: fade-in 150ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
 
   --font-*: initial;
   --font-sans: system-ui, sans-serif;
@@ -40,6 +65,34 @@
   --text-kanji--line-height: 1.2;
 }
 
+/* Dedicated dark palette, not an inversion (D105). */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-accent: #a9c8f0;
+    --color-border: #8593ae;
+    --color-error: #ffaca2;
+    --color-field: #182031;
+    --color-glow-lavender: #251d44;
+    --color-glow-sky: #19294a;
+    --color-glow-teal: #102e37;
+    --color-ink: #e9eef7;
+    --color-muted: #b4bfd2;
+    --color-on-accent: #0f2038;
+    --color-ribbon-kanji: #cdb8f2;
+    --color-ribbon-word: #8fd3d9;
+    --color-selected: #24314a;
+    --color-shadow: rgb(0 0 0 / 0.5);
+    --color-success: #8fd6a6;
+    --color-surface: #0f1420;
+    --color-tile: rgb(255 255 255 / 0.07);
+    --color-tile-edge: rgb(255 255 255 / 0.12);
+    --color-tile-solid: #1b2234;
+  }
+}
+
+@custom-variant transparency-reduce (@media (prefers-reduced-transparency: reduce));
+
 @layer base {
   :root {
     color-scheme: light;
@@ -49,22 +102,35 @@
     -webkit-tap-highlight-color: revert;
   }
 
+  /* Colour patches fixed to the screen: the content scrolling over them shows the tiles' blur. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 15% 62%, var(--color-glow-sky) 0, transparent 42%),
+      radial-gradient(circle at 90% 85%, var(--color-glow-lavender) 0, transparent 48%),
+      radial-gradient(circle at 80% 15%, var(--color-glow-teal) 0, transparent 40%);
+  }
+
   [lang='ja'] {
     font-family: var(--font-ja);
   }
 
   /* Every input has the same field look; a screen adds only what differs (dashed, invalid). */
   input {
-    @apply mt-1 block min-h-12 w-full rounded-lg border-2 border-border px-3 py-2 text-lg;
+    @apply mt-1 block min-h-12 w-full rounded-control border-2 border-border bg-field px-3 py-2 text-lg;
     /* The browser's field text colour, greyed out when disabled. */
     color: revert;
   }
 
-  /* Browser defaults kept where Preflight would change the rendering (#63, same rendering). */
   a {
-    color: revert;
+    color: var(--color-accent);
     text-decoration: revert;
   }
+
+  /* Browser defaults kept where Preflight would change the rendering (#63, same rendering). */
 
   small,
   code {

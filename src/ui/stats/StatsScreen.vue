@@ -9,6 +9,7 @@ import {
   type DailyActivity,
   type LevelCompletion,
 } from '../../application/stats.ts'
+import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import DailyBarChart from './DailyBarChart.vue'
 import { subScreenState } from '../router.ts'
@@ -72,7 +73,7 @@ onMounted(async () => {
 <template>
   <HeaderScreen title="Statistiques">
     <!-- One section per statistic, each under its own h3 (D95). -->
-    <section v-if="rows" aria-labelledby="jlpt-completion" class="flex flex-col gap-3">
+    <AppTile v-if="rows" aria-labelledby="jlpt-completion" class="flex flex-col gap-3">
       <h3 id="jlpt-completion" class="text-lg font-bold">Complétion JLPT</h3>
       <p>Kanji au statut « connu » ou mieux. Les mots n’ont pas de niveau JLPT.</p>
       <ul class="flex flex-col gap-3">
@@ -89,13 +90,13 @@ onMounted(async () => {
           ></progress>
         </li>
       </ul>
-    </section>
+    </AppTile>
     <!-- A tile opening the browse screen, pushed above Stats (D98); not a link when empty. -->
     <section v-if="mostFailedCount !== null" aria-labelledby="most-failed">
-      <component
-        :is="mostFailedCount > 0 ? RouterLink : 'div'"
+      <AppTile
+        :as="mostFailedCount > 0 ? RouterLink : 'div'"
         :to="mostFailedCount > 0 ? { name: 'mostFailed', state: browseState } : undefined"
-        class="flex items-center gap-3 rounded-lg border-2 border-border p-4 text-ink no-underline"
+        class="flex items-center gap-3 text-ink no-underline"
       >
         <div class="flex-1">
           <h3 id="most-failed" class="text-lg font-bold">Les plus ratés</h3>
@@ -116,11 +117,11 @@ onMounted(async () => {
         >
           <path d="M9 5l7 7-7 7" />
         </svg>
-      </component>
+      </AppTile>
     </section>
     <!-- Daily charts last, below the tile (D99). -->
     <template v-if="charts">
-      <section aria-labelledby="daily-answers" class="flex flex-col gap-3">
+      <AppTile aria-labelledby="daily-answers" class="flex flex-col gap-3">
         <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
         <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
         <DailyBarChart
@@ -132,8 +133,8 @@ onMounted(async () => {
           column="Réponses"
           :texts="charts.answerTexts"
         />
-      </section>
-      <section aria-labelledby="daily-errors" class="flex flex-col gap-3">
+      </AppTile>
+      <AppTile aria-labelledby="daily-errors" class="flex flex-col gap-3">
         <h3 id="daily-errors" class="text-lg font-bold">Taux d’erreur par jour</h3>
         <p>
           Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
@@ -148,7 +149,7 @@ onMounted(async () => {
           column="Taux d’erreur"
           :texts="charts.errorTexts"
         />
-      </section>
+      </AppTile>
     </template>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
