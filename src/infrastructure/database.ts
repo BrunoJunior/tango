@@ -122,8 +122,7 @@ export function loadFinishedSessions(count: number): Promise<FinishedSession[]> 
 
 /**
  * Every finished session's score and its number of answers, counted by the `sessionId` index
- * without reading the reviews: a year of daily sessions in about 15 ms, against 400 ms to read
- * every review (D111).
+ * without reading the reviews: far cheaper than reading them all (D111).
  */
 export function loadWeightedScores(): Promise<WeightedScore[]> {
   return db.transaction('r', db.sessions, db.reviews, async () => {

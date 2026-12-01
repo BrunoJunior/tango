@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { AnswerPath } from '../../card/review.ts'
 import { sessionScore } from '../../session/session-record.ts'
 import {
   AVERAGE_MONTHS,
@@ -65,7 +66,21 @@ describe('averageScore', () => {
       session(new Date(2026, 10, 30, 9, 0), sessionScore(first), first.length),
       session(new Date(2026, 11, 1, 9, 0), sessionScore(second), second.length),
     ])
-    expect(overall).toBeCloseTo(sessionScore([...first, ...second]), 12)
+    expect(overall).toBe(sessionScore([...first, ...second]))
+  })
+
+  it('keeps exact halves: 25 points over 80 answers is 6.25, shown 6,3 (D76)', () => {
+    const first: AnswerPath[] = ['Q+', ...Array<AnswerPath>(49).fill('L-')]
+    const second: AnswerPath[] = [
+      ...Array<AnswerPath>(24).fill('L+'),
+      'Q+',
+      ...Array<AnswerPath>(5).fill('L-'),
+    ]
+    const { overall } = averageAtNow([
+      session(new Date(2026, 10, 30, 9, 0), sessionScore(first), first.length),
+      session(new Date(2026, 11, 1, 9, 0), sessionScore(second), second.length),
+    ])
+    expect(overall).toBe(6.25)
   })
 
   it('counts a session ended before the 12 months in the overall average only', () => {

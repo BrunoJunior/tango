@@ -53,5 +53,11 @@ export function averageScore(sessions: readonly WeightedScore[], now: Date): Ave
 function weightedAverage(sessions: readonly WeightedScore[]): number | null {
   if (sessions.length === 0) return null
   const answers = sessions.reduce((sum, session) => sum + session.answers, 0)
-  return sessions.reduce((sum, { score, answers }) => sum + score * answers, 0) / answers
+  // score × answers is 20 × points, a multiple of 10: rounded back to it, the average is
+  // sessionScore over every answer, exact halves kept (D76).
+  const twentyPoints = sessions.reduce(
+    (sum, { score, answers }) => sum + Math.round((score * answers) / 10) * 10,
+    0,
+  )
+  return twentyPoints / answers
 }
