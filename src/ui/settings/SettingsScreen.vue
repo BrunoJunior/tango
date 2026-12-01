@@ -10,11 +10,18 @@ import {
   type Settings,
 } from '../../application/settings.ts'
 import AppButton from '../shared/AppButton.vue'
+import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
 
-/** The number settings; the theme has its own choice below them. */
-const KEYS = Object.keys(SETTING_BOUNDS) as (keyof typeof SETTING_BOUNDS)[]
+/** The number settings by group, each a tile; the theme has its own tile below them (D113). */
+const NUMBER_GROUPS: readonly {
+  readonly title: string
+  readonly keys: readonly (keyof typeof SETTING_BOUNDS)[]
+}[] = [
+  { title: 'Nouvelles cartes', keys: ['dailyNewKanji', 'dailyNewWords', 'dailyNewFrJp'] },
+  { title: 'Révisions', keys: ['maxSessionQuestions', 'targetRetention'] },
+]
 const ERROR_ID = 'settings-error'
 
 /** The form as typed: an empty or unreadable number input gives back a string. */
@@ -82,26 +89,40 @@ async function onSave(): Promise<void> {
       @input="onInput"
       @submit.prevent="onSave"
     >
-      <label v-for="key in KEYS" :key="key">
-        {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
-        }}{{ SETTING_BOUNDS[key].unit }})
-        <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
-        <input
-          :id="key"
-          v-model.number="values[key]"
-          type="number"
-          inputmode="numeric"
-          step="1"
-          :min="SETTING_BOUNDS[key].min"
-          :max="SETTING_BOUNDS[key].max"
-          required
-          class="aria-invalid:border-error aria-invalid:outline-offset-2"
-          :aria-invalid="invalidKey === key ? 'true' : undefined"
-          :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
-        />
-      </label>
-      <fieldset>
-        <legend>Thème</legend>
+      <!-- A fieldset per group (D113): its legend names the group, its h3 lists it with the headings. -->
+      <!-- Floated legend: laid out inside the tile, not over its border. min-w-0: no overflow at 320 px. -->
+      <AppTile
+        v-for="group in NUMBER_GROUPS"
+        :key="group.title"
+        as="fieldset"
+        class="flex min-w-0 flex-col gap-3"
+      >
+        <legend class="float-left">
+          <h3 class="text-lg font-bold">{{ group.title }}</h3>
+        </legend>
+        <label v-for="key in group.keys" :key="key">
+          {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à
+          {{ SETTING_BOUNDS[key].max }}{{ SETTING_BOUNDS[key].unit }})
+          <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
+          <input
+            :id="key"
+            v-model.number="values[key]"
+            type="number"
+            inputmode="numeric"
+            step="1"
+            :min="SETTING_BOUNDS[key].min"
+            :max="SETTING_BOUNDS[key].max"
+            required
+            class="aria-invalid:border-error aria-invalid:outline-offset-2"
+            :aria-invalid="invalidKey === key ? 'true' : undefined"
+            :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
+          />
+        </label>
+      </AppTile>
+      <AppTile as="fieldset" class="flex min-w-0 flex-col">
+        <legend class="float-left">
+          <h3 class="text-lg font-bold">Thème</h3>
+        </legend>
         <label
           v-for="(label, theme) in THEME_LABELS"
           :key="theme"
@@ -116,7 +137,7 @@ async function onSave(): Promise<void> {
           />
           {{ label }}
         </label>
-      </fieldset>
+      </AppTile>
       <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
     <p v-if="status" role="status">{{ status }}</p>

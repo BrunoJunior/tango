@@ -54,7 +54,7 @@ Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fi
 
 ## Tuiles en verre
 
-Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question) :
+Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
 - `backdrop-filter: blur(14px) saturate(140%)` ;
@@ -62,7 +62,7 @@ Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistique
 
 Repli opaque (`--color-tile-solid`, sans flou) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`) et quand `backdrop-filter` n'est pas pris en charge (le verre n'est posé que sous `supports-backdrop-filter`).
 
-Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre.
+Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction ; `fieldset` d'un groupe des Paramètres, sa `legend` flottante pour rester dans la tuile, D113). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre.
 
 Les champs et les boutons secondaires ne sont pas en verre : fond opaque `--color-field`, pour garder un contraste fixe sous le texte saisi.
 

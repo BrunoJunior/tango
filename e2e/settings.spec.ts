@@ -63,6 +63,27 @@ test('the next session and the home button follow the maximum session size', asy
   await expect(page.getByText('1 / 12', { exact: true })).toBeVisible()
 })
 
+test('each setting sits in its group', async ({ page }) => {
+  await page.goto('/#/settings')
+  const groups = {
+    'Nouvelles cartes': [
+      'Nouveaux kanji par jour',
+      'Nouveaux mots par jour',
+      'Nouveaux mots français → japonais par jour',
+    ],
+    Révisions: ['Taille maximale de session', 'Rétention cible'],
+  }
+  for (const [name, labels] of Object.entries(groups)) {
+    const group = page.getByRole('group', { name })
+    await expect(group.getByRole('heading', { name })).toBeVisible()
+    await expect(group.getByRole('spinbutton')).toHaveCount(labels.length)
+    for (const label of labels) await expect(group.getByLabel(label)).toBeVisible()
+  }
+  const theme = page.getByRole('group', { name: 'Thème' })
+  await expect(theme.getByRole('radio')).toHaveCount(3)
+  await expect(theme.getByLabel('Système')).toBeVisible()
+})
+
 test('an out-of-bounds setting is refused with its reason, and nothing is saved', async ({
   page,
 }) => {

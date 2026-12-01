@@ -305,6 +305,7 @@ Validé :
 | Rétention cible | 90 % | 70 à 97 % |
 
 - Validé (D107) : « Thème » propose « Système » (par défaut : le réglage clair ou sombre du téléphone), « Clair » ou « Sombre ». Un thème choisi l'emporte sur celui du téléphone, couleur de la barre du navigateur comprise, dès l'enregistrement et à chaque ouverture de l'appli.
+- Validé (D113) : les champs sont rangés en trois tuiles titrées : « Nouvelles cartes » (les trois quotas du jour), « Révisions » (taille maximale de session, rétention cible), « Thème ».
 - Un bouton « Enregistrer » enregistre les cinq valeurs et le thème ensemble : « Paramètres enregistrés. » Une valeur hors bornes, vide ou décimale est refusée avec un message qui la nomme (« Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n'a été enregistré. ») ; rien n'est enregistré, et le champ fautif est signalé et reçoit le focus. « Paramètres enregistrés. » disparaît dès qu'on modifie un champ. Quitter l'écran sans enregistrer abandonne les changements (D92).
 - Les quotas et la taille s'appliquent dès la session suivante, et au nombre du bouton de l'accueil, toujours égal à la taille de la session qui démarrerait (D87).
 - En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
