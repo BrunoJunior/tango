@@ -5,7 +5,7 @@ import { loadCards, loadFinishedSessions, loadReviewsOn } from '../infrastructur
 import { loadKanji } from '../infrastructure/reference-data.ts'
 
 export { completionPercentText, type LevelCompletion } from '../domain/stats/completion.ts'
-export type { DailyActivity } from '../domain/stats/daily-activity.ts'
+export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'
 
 /** Finished sessions in the score chart of the « Dernière note » tile and its sub-screen (D109). */

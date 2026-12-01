@@ -8,6 +8,7 @@ import {
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import ValuesTable from '../shared/ValuesTable.vue'
 
 /** The sessions of the « Dernière note » chart, oldest first; null until read (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
@@ -39,22 +40,10 @@ onMounted(async () => {
         Les {{ SCORE_CHART_SESSIONS }} dernières sessions terminées au plus, dans l’ordre du
         graphique : la plus récente en bas.
       </p>
-      <table class="w-full">
-        <thead>
-          <tr>
-            <th scope="col" class="text-left">Session</th>
-            <th scope="col" class="text-right">Note</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="session in scores" :key="session.id">
-            <th scope="row" class="text-left font-normal">
-              {{ sessionTime.format(session.endedAt) }}
-            </th>
-            <td class="text-right">{{ scoreText(session.score) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <ValuesTable
+        :headers="['Session', 'Note']"
+        :rows="scores.map(({ endedAt, score }) => [sessionTime.format(endedAt), scoreText(score)])"
+      />
     </AppTile>
     <p v-else-if="scores">Aucune session terminée pour l’instant.</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
