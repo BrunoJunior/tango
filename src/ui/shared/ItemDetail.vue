@@ -55,20 +55,21 @@ function readings(list: readonly string[]): readonly string[] {
       class="grid grid-cols-[max-content_1fr] items-baseline gap-x-4 gap-y-2 text-lg [&>dt]:text-muted"
     >
       <template v-if="item.kind === 'kanji'">
-        <!-- A reading never splits across lines: う（まれる）, not う（まれ / る）. The line breaks after 、. -->
+        <!-- A reading never splits across lines: う（まれる）, not う（まれ / る）. The line breaks after 、:
+             <wbr> allows it even before 〜, where Japanese line breaking forbids one (付, D74). -->
         <dt>Sens</dt>
         <dd>{{ item.kanji.meanings.join(', ') }}</dd>
         <dt>On</dt>
         <dd lang="ja">
           <template v-for="(reading, position) in readings(item.kanji.onReadings)" :key="position">
-            <template v-if="position > 0">、</template>
+            <template v-if="position > 0">、<wbr /></template>
             <span class="whitespace-nowrap">{{ reading }}</span>
           </template>
         </dd>
         <dt>Kun</dt>
         <dd lang="ja">
           <template v-for="(reading, position) in readings(item.kanji.kunReadings)" :key="position">
-            <template v-if="position > 0">、</template>
+            <template v-if="position > 0">、<wbr /></template>
             <span class="whitespace-nowrap">{{ reading }}</span>
           </template>
         </dd>
@@ -78,7 +79,7 @@ function readings(list: readonly string[]): readonly string[] {
           <dt>Mots vus</dt>
           <dd class="seen-words" lang="ja">
             <template v-for="(word, position) in item.seenWords" :key="word.rank">
-              <template v-if="position > 0">、</template>
+              <template v-if="position > 0">、<wbr /></template>
               <FuriganaText v-if="word.furigana" :segments="word.furigana" />
             </template>
           </dd>

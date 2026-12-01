@@ -419,6 +419,61 @@ test('the correction of a kanji shows its seen words and readable kun readings',
   await expect(page.locator('.seen-words')).toHaveText('言いう、言葉ことば')
 })
 
+test('long kun readings wrap inside the correction on a phone, even before 〜', async ({
+  page,
+}) => {
+  // 付 is due on December 1, asked first; its kun readings chain « 、〜 », where Japanese line
+  // breaking forbids a break before 〜.
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 2,
+        exportedAt: '2026-11-30T20:00:00.000Z',
+        cards: [
+          {
+            cardKey: 'kanji:付:meaning',
+            state: 'review',
+            due: '2026-12-01T08:00:00.000Z',
+            stability: 3,
+            difficulty: 5,
+            scheduledDays: 10,
+            learningSteps: 0,
+            reps: 3,
+            lapses: 0,
+            lastReview: '2026-11-25T09:00:00.000Z',
+            lastRating: 'Good',
+          },
+        ],
+        reviews: [],
+        notes: [],
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
+  await page.goBack()
+  await page.getByRole('button', { name: /^Réviser/u }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('付')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+
+  await expect(page.getByText('〜つ（ける）', { exact: false })).toBeVisible()
+  // Neither the page nor any line of the correction runs past its column.
+  const overflows = await page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll('dd')].map(
+      (element) => element.scrollWidth - element.clientWidth,
+    ),
+  )
+  expect(overflows.every((overflow) => overflow === 0)).toBe(true)
+})
+
 /**
  * Restores a backup on December 1, 10:00, whose daily quotas are used up by 20 kanji and 10 words
  * answered for the first time this morning: a session holds only the 3 due kanji. Each random draw
