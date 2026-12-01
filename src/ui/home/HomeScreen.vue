@@ -4,7 +4,6 @@ import { useRouter } from 'vue-router'
 import {
   nextSessionSize,
   resumeSession,
-  scoreText,
   SessionInProgressError,
   settleLatestSession,
   startSession,
@@ -12,14 +11,9 @@ import {
   type Session,
   type SessionSize,
 } from '../../application/session.ts'
-import {
-  loadLatestScores,
-  SCORE_CHART_SESSIONS,
-  type FinishedSession,
-} from '../../application/stats.ts'
+import { loadLatestScores, type FinishedSession } from '../../application/stats.ts'
 import AppButton from '../shared/AppButton.vue'
-import AppTile from '../shared/AppTile.vue'
-import BarChart from '../shared/BarChart.vue'
+import LastScoreTile from '../shared/LastScoreTile.vue'
 import { useSession } from '../session/use-session.ts'
 
 const router = useRouter()
@@ -46,33 +40,6 @@ const sizeLabel = computed(() => {
 
 /** The last finished sessions, oldest first; null until read, or when none (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
-
-const sessionDate = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
-const sessionTime = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
-/** The last score and the chart of the latest ones, with their table (D109). */
-const scoreTiles = computed(() => {
-  const last = scores.value?.at(-1)
-  if (!scores.value || !last) return null
-  return {
-    last: scoreText(last.score),
-    lastDate: sessionDate.format(last.endedAt),
-    values: scores.value.map(({ score }) => score),
-    // Two sessions may end the same day: the table gives the time too.
-    labels: scores.value.map(({ endedAt }) => sessionTime.format(endedAt)),
-    texts: scores.value.map(({ score }) => scoreText(score)),
-  }
-})
 
 let refreshes = 0
 let scoreRefreshes = 0
@@ -181,30 +148,6 @@ function openSession(shown: Session, position: number): void {
   >
     Réviser{{ sizeLabel }}
   </AppButton>
-  <!-- Below the button, never before it: shown first, the button would push them down (D109). -->
-  <template v-if="scoreTiles && resumable !== undefined">
-    <AppTile aria-labelledby="last-score">
-      <h2 id="last-score" class="text-lg font-bold">Dernière note</h2>
-      <p class="text-score font-semibold text-accent">{{ scoreTiles.last }}</p>
-      <p class="text-muted">Session terminée le {{ scoreTiles.lastDate }}</p>
-    </AppTile>
-    <AppTile aria-labelledby="latest-scores" class="flex flex-col gap-3">
-      <h2 id="latest-scores" class="text-lg font-bold">Dernières notes</h2>
-      <p>
-        Les {{ SCORE_CHART_SESSIONS }} dernières sessions terminées au plus, la plus récente à
-        droite.
-      </p>
-      <BarChart
-        :values="scoreTiles.values"
-        :places="SCORE_CHART_SESSIONS"
-        :max="20"
-        max-text="20"
-        tone="accent"
-        label-column="Session"
-        :labels="scoreTiles.labels"
-        column="Note"
-        :texts="scoreTiles.texts"
-      />
-    </AppTile>
-  </template>
+  <!-- Below the button, never before it: shown first, the button would push it down (D109). -->
+  <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
 </template>

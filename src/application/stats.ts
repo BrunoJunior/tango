@@ -8,8 +8,8 @@ export { completionPercentText, type LevelCompletion } from '../domain/stats/com
 export type { DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'
 
-/** Finished sessions in the score chart of the home screen (D109). */
-export const SCORE_CHART_SESSIONS = 10
+/** Finished sessions in the score chart of the « Dernière note » tile and its sub-screen (D109). */
+export const SCORE_CHART_SESSIONS = 7
 
 /** Completion of each JLPT level from the stored cards; reads only. */
 export async function loadJlptCompletion(): Promise<readonly LevelCompletion[]> {

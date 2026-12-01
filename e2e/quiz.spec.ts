@@ -321,11 +321,8 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   const review = page.getByRole('button', { name: 'Réviser', exact: true })
   await expect(review).toBeDisabled()
   await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
-  // No question left on screen: home's only headings are its score tiles (D109).
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    'Dernière note',
-    'Dernières notes',
-  ])
+  // No question left on screen: home's only heading is its score tile's (D109).
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Dernière note')
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 0 }),
@@ -676,7 +673,7 @@ test('the home button tells what is on offer when the cap cuts the session', asy
   await expectQuestion(page, 1, 50)
 })
 
-test('home shows the last score and the latest ones, interrupted sessions left out', async ({
+test('the last score tile shows the latest scores, on home and Stats, and opens their table', async ({
   page,
 }) => {
   await page.goto('/')
@@ -695,8 +692,11 @@ test('home shows the last score and the latest ones, interrupted sessions left o
     // Interrupted on a previous study day: not resumable, and without a score.
     { id: 'interrupted', type: 'normal', startedAt: new Date(2026, 10, 30, 18, 0).toISOString() },
   ])
-  const last = page.getByRole('region', { name: 'Dernière note' })
-  await expect(last).toHaveText(/7,5 \/ 20\s*Session terminée le lun\. 30 nov\./u)
+  // The whole tile is a link, named by the last score; the chart is hidden from screen readers.
+  const tile = page.getByRole('link', { name: /^Dernière note/u })
+  await expect(tile).toHaveAccessibleName(
+    /^Dernière note\s*7,5 \/ 20\s*Session terminée le lun\. 30 nov\.$/u,
+  )
 
   await page.getByRole('button', { name: 'Réviser' }).click()
   await answerTwoOfThree(page)
@@ -708,13 +708,34 @@ test('home shows the last score and the latest ones, interrupted sessions left o
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
 
   // Read again on the way back: the session just finished is the last one.
-  await expect(last).toHaveText(/16,7 \/ 20\s*Session terminée le mar\. 1 déc\./u)
-  const latest = page.getByRole('region', { name: 'Dernières notes' })
-  await expect(latest.locator('svg rect')).toHaveCount(2)
-  await latest.getByText('Voir les valeurs').click()
-  await expect(latest.getByRole('row')).toHaveText([
-    /^Session\s*Note$/u,
-    /^lun\. 30 nov\., 09:10\s*7,5 \/ 20$/u,
-    /^mar\. 1 déc\., 10:\d\d\s*16,7 \/ 20$/u,
-  ])
+  await expect(tile).toHaveAccessibleName(
+    /^Dernière note\s*16,7 \/ 20\s*Session terminée le mar\. 1 déc\.$/u,
+  )
+  // Seven places, the two bars in the last ones; no table in the tile.
+  await expect(tile.locator('svg[viewBox="0 0 7 100"] rect')).toHaveCount(2)
+  await expect(tile.getByText('Voir les valeurs')).toHaveCount(0)
+
+  const rows = page.getByRole('row')
+  const expectScoresScreen = () =>
+    expect(rows).toHaveText([
+      /^Session\s*Note$/u,
+      /^lun\. 30 nov\., 09:10\s*7,5 \/ 20$/u,
+      /^mar\. 1 déc\., 10:\d\d\s*16,7 \/ 20$/u,
+    ])
+  await tile.click()
+  await expect(page.getByRole('heading', { name: 'Dernières notes', level: 2 })).toBeVisible()
+  await expectScoresScreen()
+  // A sub-screen right above home: back leads home (D82).
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+
+  // The same tile on Stats, under its h3; its sub-screen stacks once above Stats (D98).
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Dernière note', level: 3 })).toBeVisible()
+  await tile.click()
+  await expectScoresScreen()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
 })

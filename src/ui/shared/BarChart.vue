@@ -14,13 +14,13 @@ const props = defineProps<{
   /** Hints under the chart, spread from its left to its right end: « 1 nov. », « 30 nov. ». */
   range?: readonly string[]
   /** Header of the label column of the table: « Jour ». */
-  labelColumn: string
-  /** Label of each value in the table: « lun. 30 nov. ». */
-  labels: readonly string[]
+  labelColumn?: string
+  /** Label of each value in the table: « lun. 30 nov. »; no table without labels. */
+  labels?: readonly string[]
   /** Header of the value column of the table. */
-  column: string
+  column?: string
   /** Text of each value in the table. */
-  texts: readonly string[]
+  texts?: readonly string[]
 }>()
 
 // Bar heights in a 100-high view box; a zero still draws a stub, so it differs from a gap (D99).
@@ -47,7 +47,8 @@ const bars = computed(() => {
 
 <template>
   <div>
-    <!-- The table below carries the values: the drawing is hidden from screen readers. -->
+    <!-- The table below, or the screen's own, carries the values: the drawing is hidden from
+         screen readers. -->
     <div aria-hidden="true">
       <p class="text-axis text-muted">{{ maxText }}</p>
       <svg :viewBox="`0 0 ${width} ${HEIGHT}`" preserveAspectRatio="none" class="block h-24 w-full">
@@ -65,7 +66,7 @@ const bars = computed(() => {
         <span v-for="(text, index) in range" :key="index">{{ text }}</span>
       </p>
     </div>
-    <details class="mt-2">
+    <details v-if="labels && texts" class="mt-2">
       <summary class="cursor-pointer">Voir les valeurs</summary>
       <table class="mt-2 w-full">
         <thead>

@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import BackupScreen from './backup/BackupScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
+import ScoresScreen from './stats/ScoresScreen.vue'
 import SessionScreen from './session/SessionScreen.vue'
 import SettingsScreen from './settings/SettingsScreen.vue'
 import StatsScreen from './stats/StatsScreen.vue'
@@ -22,6 +23,8 @@ export const router = createRouter({
     { path: '/stats', name: 'stats', component: StatsScreen },
     // A sub-screen of Stats, pushed above it: back leads to Stats (D82, D98).
     { path: '/stats/most-failed', name: 'mostFailed', component: MostFailedScreen },
+    // A sub-screen of home or Stats, pushed above the screen whose tile opened it (D82, D109).
+    { path: '/scores', name: 'scores', component: ScoresScreen },
     { path: '/backup', name: 'backup', component: BackupScreen },
     { path: '/settings', name: 'settings', component: SettingsScreen },
     { path: '/:unknown(.*)', redirect: { name: 'home' } },

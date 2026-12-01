@@ -24,9 +24,9 @@
 | Plus ratés | `mostFailedItems()`, `FailedItem`, `MostFailedItem`, `loadMostFailed()`, `startMostFailedSession()` | Éléments oubliés au moins une fois (`lapses` > 0), les plus oubliés d'abord, au plus la taille maximale de session : le nombre de la tuile de l'écran Statistiques, les fiches du parcours et la session plus ratés (type `mostFailed`), sans nouveauté (D96) |
 | Parcours des plus ratés | `MostFailedScreen`, `mostFailed` (route) | Sous-écran de Statistiques : une fiche par élément le plus raté, à faire défiler (D98) |
 | Thème | `Theme`, `theme`, `THEME_LABELS`, `applyTheme()`, `data-theme` | Clair ou sombre : celui du téléphone (« Système », `system`, par défaut) ou celui choisi dans les Paramètres (« Clair », `light` ; « Sombre », `dark`), qui l'emporte (D107) |
-| Tuile | `AppTile` | Bloc en verre dépoli posé sur le fond (statistiques, plus ratés, question, correction, notes de l'accueil), opaque si la transparence est réduite (D105, D106) |
+| Tuile | `AppTile` | Bloc en verre dépoli posé sur le fond (statistiques, plus ratés, question, correction, dernière note), opaque si la transparence est réduite (D105, D106) |
 | Détail d'un élément | `ItemDetail`, `DetailedItem` | Tout ce que montre la correction d'un kanji ou d'un mot (sens, lectures, exemple, notes, mots vus…), avec son bandeau « Kanji » ou « Vocabulaire » ; repris par les fiches des plus ratés (D98) |
-| Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête, empilé une fois au-dessus de lui (D82 amendée, D98) |
+| Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête ou depuis l'accueil, empilé une fois au-dessus de lui (D82 amendée, D98, D109) |
 | Oubli | `lapses` | Nombre de fois où une carte révisée a été notée Again (compté par FSRS) |
 | Dernière note | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen` |
 | Session | `Session` | Une série de questions : normale (`startSession`) ou plus ratés (`startMostFailedSession`, D96) |
@@ -49,8 +49,8 @@
 | Session abandonnée | `abandonSession()` | Session interrompue qui ne peut pas être reconstruite : ses questions sont retirées, elle n'est plus jamais proposée (D79) |
 | Note sur 20 | `score`, `sessionScore()`, `scoreText()` | Résultat d'une session terminée : (`L+` + 0,5 × `Q+`) × 20 / nombre de réponses, stocké exact, affiché à une décimale : « 16,7 / 20 » (D76) |
 | Session terminée | `FinishedSession`, `isFinished()`, `loadFinishedSessions()` | Session enregistrée qui a sa fin et sa note ; une session interrompue n'en est pas une (D75) |
-| Dernières notes | `loadLatestScores()`, `SCORE_CHART_SESSIONS` | Notes des 10 dernières sessions terminées au plus, de la plus ancienne à la plus récente : les tuiles « Dernière note » et « Dernières notes » de l'accueil (D109) |
-| Écran | `HomeScreen`, `SessionScreen`, `StatsScreen`, `MostFailedScreen`, `BackupScreen`, `SettingsScreen` | Page de l'appli derrière une route : accueil (`home`), session (`session`), statistiques (`stats`), parcours des plus ratés (`mostFailed`), sauvegarde (`backup`), paramètres (`settings`) (D81) |
+| Dernières notes | `loadLatestScores()`, `SCORE_CHART_SESSIONS`, `LastScoreTile`, `ScoresScreen`, `scores` (route) | Notes des 7 dernières sessions terminées au plus, de la plus ancienne à la plus récente : graphique de la tuile « Dernière note » (accueil et Statistiques) et tableau du sous-écran « Dernières notes » qu'elle ouvre (D109) |
+| Écran | `HomeScreen`, `SessionScreen`, `StatsScreen`, `MostFailedScreen`, `ScoresScreen`, `BackupScreen`, `SettingsScreen` | Page de l'appli derrière une route : accueil (`home`), session (`session`), statistiques (`stats`), parcours des plus ratés (`mostFailed`), dernières notes (`scores`), sauvegarde (`backup`), paramètres (`settings`) (D81) |
 | Session en cours | `useSession()` | Session affichée par l'écran de session, en mémoire : position, premier choix, saisie, note (D83) |
 | En-tête | — | Haut de l'écran : « Tango » et, hors session, les icônes Sauvegarde et Paramètres, « Tango » menant alors à l'accueil (D84) |
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
