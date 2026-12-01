@@ -1,5 +1,6 @@
 import type { KanjiEntry } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
+import { writtenForm } from '../reference/question-form.ts'
 import { shuffle } from './session.ts'
 import { splitMeanings } from './typed-answer.ts'
 
@@ -15,6 +16,8 @@ export interface MultipleChoice {
 
 type ChoiceKanji = Pick<KanjiEntry, 'meanings' | 'jlpt' | 'parts'>
 type ChoiceWord = Pick<Word, 'translation' | 'category'>
+type JapaneseChoiceWord = ChoiceWord &
+  Pick<Word, 'kanjiForm' | 'reading' | 'kanaUsual' | 'homograph' | 'nonJoyo'>
 
 /**
  * The meanings of the kanji and of 3 other kanji, drawn among the 10 closest: those sharing
@@ -34,7 +37,7 @@ export function kanjiChoices<K extends ChoiceKanji>(
     }))
     .sort((a, b) => b.parts - a.parts || b.level - a.level)
     .map(({ other }) => other)
-  return multipleChoice(kanji, ranked, meaningText, random)
+  return multipleChoice(kanji, ranked, meaningText, meaningText, random)
 }
 
 /**
@@ -46,13 +49,27 @@ export function wordChoices<W extends ChoiceWord>(
   allWords: readonly W[],
   random: () => number,
 ): MultipleChoice {
+  const translation = (other: W) => other.translation
+  return multipleChoice(word, byCategory(word, allWords, random), translation, translation, random)
+}
+
+/**
+ * The fr_jp choices (D101): the written word and 3 other words, drawn among the 10 closest, same
+ * category first, as `wordChoices`; none sharing a meaning with the word, which would be right too.
+ */
+export function japaneseChoices<W extends JapaneseChoiceWord>(
+  word: W,
+  allWords: readonly W[],
+  random: () => number,
+): MultipleChoice {
+  const translation = (other: W) => other.translation
+  return multipleChoice(word, byCategory(word, allWords, random), writtenForm, translation, random)
+}
+
+function byCategory<W extends ChoiceWord>(word: W, allWords: readonly W[], random: () => number) {
   const shuffled = shuffle(allWords, random)
   const sameCategory = (other: W) => other.category === word.category
-  const ranked = [
-    ...shuffled.filter(sameCategory),
-    ...shuffled.filter((other) => !sameCategory(other)),
-  ]
-  return multipleChoice(word, ranked, (other) => other.translation, random)
+  return [...shuffled.filter(sameCategory), ...shuffled.filter((other) => !sameCategory(other))]
 }
 
 function meaningText(kanji: ChoiceKanji): string {
@@ -61,34 +78,41 @@ function meaningText(kanji: ChoiceKanji): string {
 
 /**
  * Draws 3 of the 10 closest candidates sharing no meaning with the answer, none sharing a meaning
- * with another; further candidates, in order, only make up for those left out. The text of a
- * candidate is only built when it is reached: the pool holds the whole reference.
+ * with another nor written the same; further candidates, in order, only make up for those left
+ * out. A choice shows `text`, its meanings come from `meaningText` (the same text, except for
+ * fr_jp). The texts of a candidate are only built when it is reached: the pool holds the whole
+ * reference.
  */
 function multipleChoice<T>(
   item: T,
   candidates: readonly T[],
   text: (candidate: T) => string,
+  meaningText: (candidate: T) => string,
   random: () => number,
 ): MultipleChoice {
   const answer = text(item)
-  const taken = new Set(meaningsOf(answer))
-  const closest: string[] = []
+  const taken = new Set(meaningsOf(meaningText(item)))
+  const shown = new Set([answer])
+  const sharesMeaning = (candidate: T) =>
+    meaningsOf(meaningText(candidate)).some((meaning) => taken.has(meaning))
+  const closest: T[] = []
   let next = 0
   for (; next < candidates.length && closest.length < CLOSEST_COUNT; next++) {
-    const candidate = text(candidates[next] as T)
-    if (!meaningsOf(candidate).some((meaning) => taken.has(meaning))) closest.push(candidate)
+    const candidate = candidates[next] as T
+    if (!sharesMeaning(candidate)) closest.push(candidate)
   }
   const wrong: string[] = []
-  function* inOrder(): Generator<string> {
+  function* inOrder(): Generator<T> {
     yield* shuffle(closest, random)
-    for (; next < candidates.length; next++) yield text(candidates[next] as T)
+    for (; next < candidates.length; next++) yield candidates[next] as T
   }
   for (const candidate of inOrder()) {
     if (wrong.length === WRONG_CHOICE_COUNT) break
-    const meanings = meaningsOf(candidate)
-    if (meanings.some((meaning) => taken.has(meaning))) continue
-    meanings.forEach((meaning) => taken.add(meaning))
-    wrong.push(candidate)
+    const candidateText = text(candidate)
+    if (shown.has(candidateText) || sharesMeaning(candidate)) continue
+    meaningsOf(meaningText(candidate)).forEach((meaning) => taken.add(meaning))
+    shown.add(candidateText)
+    wrong.push(candidateText)
   }
   if (wrong.length < WRONG_CHOICE_COUNT) {
     throw new Error(`Only ${wrong.length} wrong choices for "${answer}"`)

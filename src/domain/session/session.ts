@@ -1,7 +1,7 @@
 import type { Kanji } from '../reference/kanji.ts'
 import type { Word } from '../reference/word.ts'
 import { isDue, type Card } from '../card/card.ts'
-import { kanjiMeaningCardKey, wordJpFrCardKey } from '../card/card-key.ts'
+import { kanjiMeaningCardKey, wordFrJpCardKey, wordJpFrCardKey } from '../card/card-key.ts'
 import { cardStatus, type Status } from '../card/status.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
 import type { SessionQuestion } from './session-record.ts'
@@ -20,13 +20,17 @@ interface KanjiItem<K> {
   readonly kanji: K
 }
 
+/** The way a word is asked: from Japanese to French, or from French to Japanese (D16). */
+export type WordFacet = 'jp_fr' | 'fr_jp'
+
 interface WordItem<W> {
   readonly kind: 'word'
+  readonly facet: WordFacet
   readonly cardKey: string
   readonly word: W
 }
 
-/** A question of a session: a kanji (meaning card) or a word (jp_fr card), with its card key. */
+/** A question of a session: a kanji (meaning card) or a word (jp_fr or fr_jp card), with its card key. */
 export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
 
 /**
@@ -34,8 +38,9 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * first, then the new kanji (introduction order) and the new words (CSV order, unlocked by the
  * given cards: the statuses at session start), each within what is left of its daily quota.
  * Capped at the maximum session size: the due cards fill it first, the new items share what is
- * left (D62). Quotas and cap come from the settings (D88). Cards of other kinds (fr_jp, unknown
- * items) are ignored.
+ * left (D62). Quotas and cap come from the settings (D88). A due fr_jp card is a due review, outside
+ * the quotas, and replaces the jp_fr card of its word: never both facets of a word (regles.md §9,
+ * D101). Cards of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -85,15 +90,26 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   now: Date,
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = kanjiInLearningOrder(kanji)
-  const wordItems = wordsInCsvOrder(words)
+  const wordItems = wordsInCsvOrder(words, 'jp_fr')
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
+  const due = dueItems<SessionItem<K, W>>(
+    [...kanjiItems, ...wordItems, ...wordsInCsvOrder(words, 'fr_jp')],
+    cards,
+    now,
+  )
+  const askedOnce = oneFacetPerWord(due)
   return {
-    due: dueItems<SessionItem<K, W>>([...kanjiItems, ...wordItems], cards, now),
+    due: due.filter(askedOnce),
     newKanji: kanjiItems
       .filter((item) => !cardsByKey.has(item.cardKey))
       .slice(0, remainingQuota(dailyNewKanji, kanjiItems, cardsByKey, now)),
     newWords: wordItems
-      .filter((item) => !cardsByKey.has(item.cardKey) && isWordAvailable(item.word, cardsByKey))
+      .filter(
+        (item) =>
+          !cardsByKey.has(item.cardKey) &&
+          isWordAvailable(item.word, cardsByKey) &&
+          askedOnce(item),
+      )
       .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
   }
 }
@@ -108,8 +124,8 @@ export type FailedItem<K, W> = SessionItem<K, W> & {
  * The items forgotten at least once, most lapses first, at most `max` (the maximum session size):
  * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
  * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
- * early. No new item: an item without a card has no lapse. Cards of other kinds (fr_jp, unknown
- * items) are ignored, as in `composeSession`.
+ * early. No new item: an item without a card has no lapse. A fr_jp card replaces the jp_fr card
+ * of its word, as in `composeSession`. Cards of unknown items are ignored.
  */
 export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -117,17 +133,37 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
   cards: readonly Card[],
   max: number,
 ): FailedItem<K, W>[] {
-  const items: SessionItem<K, W>[] = [...kanjiInLearningOrder(kanji), ...wordsInCsvOrder(words)]
+  const items: SessionItem<K, W>[] = [
+    ...kanjiInLearningOrder(kanji),
+    ...wordsInCsvOrder(words, 'jp_fr'),
+    ...wordsInCsvOrder(words, 'fr_jp'),
+  ]
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
-  return cards
+  const failed = cards
     .filter((card) => card.lapses > 0 && position.has(card.cardKey))
     .sort((a, b) => b.lapses - a.lapses || a.due.getTime() - b.due.getTime() || order(a) - order(b))
-    .slice(0, max)
     .flatMap((card) => {
       const item = items[order(card)]
       return item ? [{ ...item, lapses: card.lapses, status: cardStatus(card) }] : []
     })
+  return failed.filter(oneFacetPerWord(failed)).slice(0, max)
+}
+
+/**
+ * Whether an item may be asked along `items`: not the jp_fr item of a word whose fr_jp item is
+ * among them, since a session never asks both facets of a word and fr_jp replaces jp_fr (regles.md
+ * §1, D101).
+ */
+function oneFacetPerWord<K, W extends { readonly rank: number }>(
+  items: readonly SessionItem<K, W>[],
+): (item: SessionItem<K, W>) => boolean {
+  const frJpRanks = new Set(
+    items.flatMap((item) =>
+      item.kind === 'word' && item.facet === 'fr_jp' ? [item.word.rank] : [],
+    ),
+  )
+  return (item) => item.kind !== 'word' || item.facet === 'fr_jp' || !frJpRanks.has(item.word.rank)
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */
@@ -146,9 +182,10 @@ export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
   words: readonly W[],
 ): (SessionItem<K, W> & { readonly multipleChoice: MultipleChoice })[] {
   const items = new Map<string, SessionItem<K, W>>(
-    [...kanji.map((entry) => kanjiItem(entry)), ...words.map((word) => wordItem(word))].map(
-      (item) => [item.cardKey, item],
-    ),
+    [
+      ...kanji.map((entry) => kanjiItem(entry)),
+      ...words.flatMap((word) => [wordItem(word, 'jp_fr'), wordItem(word, 'fr_jp')]),
+    ].map((item) => [item.cardKey, item]),
   )
   return questions.map(({ cardKey, multipleChoice }) => {
     const item = items.get(cardKey)
@@ -163,16 +200,20 @@ function kanjiInLearningOrder<K extends RankedKanji>(kanji: readonly K[]): Kanji
     .map((entry) => kanjiItem(entry))
 }
 
-function wordsInCsvOrder<W extends UnlockableWord>(words: readonly W[]): WordItem<W>[] {
-  return [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word))
+function wordsInCsvOrder<W extends UnlockableWord>(
+  words: readonly W[],
+  facet: WordFacet,
+): WordItem<W>[] {
+  return [...words].sort((a, b) => a.rank - b.rank).map((word) => wordItem(word, facet))
 }
 
 function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
   return { kind: 'kanji', cardKey: kanjiMeaningCardKey(kanji.character), kanji }
 }
 
-function wordItem<W extends UnlockableWord>(word: W): WordItem<W> {
-  return { kind: 'word', cardKey: wordJpFrCardKey(word.rank), word }
+function wordItem<W extends UnlockableWord>(word: W, facet: WordFacet): WordItem<W> {
+  const cardKey = facet === 'jp_fr' ? wordJpFrCardKey(word.rank) : wordFrJpCardKey(word.rank)
+  return { kind: 'word', facet, cardKey, word }
 }
 
 /**

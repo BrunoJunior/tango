@@ -79,6 +79,13 @@ function readings(list: readonly string[]): readonly string[] {
         </template>
       </template>
       <template v-else>
+        <template v-if="item.facet === 'fr_jp'">
+          <dt>Question</dt>
+          <dd>
+            <span aria-hidden="true">Français → japonais</span>
+            <span class="sr-only">du français vers le japonais</span>
+          </dd>
+        </template>
         <dt>Catégorie</dt>
         <dd>{{ item.word.category }}</dd>
         <dt>Lecture</dt>

@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { kanjiChoices, wordChoices } from '../../src/domain/session/multiple-choice.ts'
+import {
+  japaneseChoices,
+  kanjiChoices,
+  wordChoices,
+} from '../../src/domain/session/multiple-choice.ts'
 import { buildWords } from '../../src/domain/reference/word.ts'
 import {
   addFrenchMeanings,
@@ -335,12 +339,13 @@ describe('the real sources', () => {
   })
 
   // A data change leaving an item without 3 wrong choices fails here, not in a session (D66).
-  it('give every kanji and every word 4 distinct choices', () => {
+  it('give every kanji and every word, both ways, 4 distinct choices', () => {
     for (const entry of kanji) {
       expect(new Set(kanjiChoices(entry, kanji, Math.random).choices).size).toBe(4)
     }
     for (const word of words) {
       expect(new Set(wordChoices(word, words, Math.random).choices).size).toBe(4)
+      expect(new Set(japaneseChoices(word, words, Math.random).choices).size).toBe(4)
     }
   })
 })

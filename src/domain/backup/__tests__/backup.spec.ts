@@ -247,6 +247,12 @@ describe('parseBackup', () => {
     expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
   })
 
+  it('reads a fr_jp card, asked from French to Japanese (#56)', () => {
+    const [restoredCard] = parseBackup(backupFile({ card: { cardKey: 'word:25:fr_jp' } })).cards
+
+    expect(restoredCard?.cardKey).toBe('word:25:fr_jp')
+  })
+
   it('accepts empty tables', () => {
     const empty = { cards: [], reviews: [], notes: [], sessions: [] }
 

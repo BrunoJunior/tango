@@ -1,10 +1,11 @@
 import {
+  japaneseChoices,
   kanjiChoices,
   wordChoices,
   type MultipleChoice,
 } from '../domain/session/multiple-choice.ts'
 import { seenWordsWithKanji } from '../domain/session/seen-words.ts'
-import { matchesMeanings } from '../domain/session/typed-answer.ts'
+import { matchesJapanese, matchesMeanings } from '../domain/session/typed-answer.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/card/review.ts'
 import {
   composeSession,
@@ -23,6 +24,7 @@ import {
 } from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
 import type { Word } from '../domain/reference/word.ts'
+import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
 import {
   abandonSession,
   addSession,
@@ -36,7 +38,7 @@ import {
 } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
 
-export type { MultipleChoice, QuizKanji, ResumableSession, SessionSize, Word }
+export type { FrenchQuestion, MultipleChoice, QuizKanji, ResumableSession, SessionSize, Word }
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
@@ -46,7 +48,7 @@ export { finishSession } from '../infrastructure/database.ts'
 
 /**
  * A kanji or a word with what its detail shows besides the reference: the notes of its card and,
- * for a kanji, the seen words that use it (D73).
+ * for a kanji, the seen words that use it (D73); for a fr_jp word, what its question shows (D101).
  */
 export type DetailedItem = SessionItem<QuizKanji, Word> & ItemDetails
 
@@ -54,6 +56,8 @@ interface ItemDetails {
   readonly notes: readonly string[]
   /** Empty for a word. */
   readonly seenWords: readonly Word[]
+  /** Null but for a fr_jp word. */
+  readonly frenchQuestion: FrenchQuestion | null
 }
 
 /** A question of the session, with its details, shown in the correction, and its choices. */
@@ -148,7 +152,9 @@ async function beginSession(
     multipleChoice:
       item.kind === 'kanji'
         ? kanjiChoices(item.kanji, kanji, Math.random)
-        : wordChoices(item.word, words, Math.random),
+        : item.facet === 'fr_jp'
+          ? japaneseChoices(item.word, words, Math.random)
+          : wordChoices(item.word, words, Math.random),
   }))
   const session = { id: crypto.randomUUID(), items: await detailedItems(selected, words, cards) }
   if (session.items.length > 0) {
@@ -203,7 +209,10 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
   return { id, items: await detailedItems(items, words, cards) }
 }
 
-/** Adds to each item the notes of its card and, for a kanji, its seen words (D73). */
+/**
+ * Adds to each item the notes of its card and, for a kanji, its seen words (D73); for a fr_jp
+ * word, what its question shows (D101).
+ */
 async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   items: readonly T[],
   words: readonly Word[],
@@ -218,15 +227,21 @@ async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
     notes: cardNotes(item.cardKey),
     seenWords:
       item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
+    frenchQuestion:
+      item.kind === 'word' && item.facet === 'fr_jp' ? frenchQuestion(item.word, words) : null,
   }))
 }
 
-/** Whether the answer typed on a question is one of its meanings or of its translation (D100). */
+/**
+ * Whether the answer typed on a question is one of its meanings or of its translation (D100), or,
+ * for a fr_jp word, its kanji form or its reading (D101).
+ */
 export function typedAnswerMatches(item: QuizItem, typedAnswer: string): boolean {
-  return matchesMeanings(
-    typedAnswer,
-    item.kind === 'kanji' ? item.kanji.meanings : [item.word.translation],
-  )
+  if (item.kind === 'kanji') return matchesMeanings(typedAnswer, item.kanji.meanings)
+  const { kanjiForm, reading, translation } = item.word
+  return item.facet === 'fr_jp'
+    ? matchesJapanese(typedAnswer, kanjiForm === null ? [reading] : [kanjiForm, reading])
+    : matchesMeanings(typedAnswer, [translation])
 }
 
 export interface AnsweredQuestion {

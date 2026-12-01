@@ -13,6 +13,9 @@ import {
   settleLatestSession,
   startMostFailedSession,
   startSession,
+  typedAnswerMatches,
+  type QuizItem,
+  type Word,
 } from '../session.ts'
 
 const { ICHI, SAN, OTHERS } = vi.hoisted(() => {
@@ -194,6 +197,7 @@ describe('resumeSession', () => {
           multipleChoice,
           notes: [],
           seenWords: [],
+          frenchQuestion: null,
         },
       ],
     })
@@ -210,5 +214,46 @@ describe('resumeSession', () => {
     const { id, type, startedAt } = interrupted
     expect(await db.sessions.get('session-1')).toEqual({ id, type, startedAt })
     expect(await settleLatestSession(NOW)).toBeNull()
+  })
+})
+
+describe('typedAnswerMatches', () => {
+  const word: Word = {
+    rank: 224,
+    kanjiForm: '子供',
+    reading: 'こども',
+    category: 'nom',
+    translation: 'enfant',
+    example: '子供は何人いますか。',
+    exampleTranslation: 'Combien d’enfants avez-vous ?',
+    remark: null,
+    kanaUsual: false,
+    homograph: false,
+    prerequisiteKanji: ['子', '供'],
+    furigana: [{ text: '子供', reading: 'こども' }],
+    nonJoyo: false,
+    particleNote: null,
+  }
+  const details = { multipleChoice, notes: [], seenWords: [], frenchQuestion: null }
+  const jpFr: QuizItem = {
+    kind: 'word',
+    facet: 'jp_fr',
+    cardKey: 'word:224:jp_fr',
+    word,
+    ...details,
+  }
+  const frJp: QuizItem = { ...jpFr, facet: 'fr_jp', cardKey: 'word:224:fr_jp' }
+
+  it('checks a jp_fr word against its translation', () => {
+    expect(typedAnswerMatches(jpFr, 'Enfant')).toBe(true)
+    expect(typedAnswerMatches(jpFr, 'こども')).toBe(false)
+  })
+
+  it('checks a fr_jp word against its kanji form and its reading, in either kana (D101)', () => {
+    expect(typedAnswerMatches(frJp, '子供')).toBe(true)
+    expect(typedAnswerMatches(frJp, 'こども')).toBe(true)
+    expect(typedAnswerMatches(frJp, 'コドモ')).toBe(true)
+    expect(typedAnswerMatches(frJp, '子')).toBe(false)
+    expect(typedAnswerMatches(frJp, 'enfant')).toBe(false)
   })
 })

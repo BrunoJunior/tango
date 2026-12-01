@@ -17,6 +17,8 @@ const props = defineProps<{
 const emit = defineEmits<{ checked: [wasRight: boolean]; next: [] }>()
 
 const typed = computed(() => props.typedAnswer.trim())
+/** Asked from French to Japanese: the answer, typed or chosen, is Japanese (D101). */
+const answerLang = computed(() => (props.item.frenchQuestion ? 'ja' : undefined))
 /** Right or wrong once known without self-assessment: a choice, or a matched typed answer. */
 const verdict = computed(() => {
   if (props.chosen !== null) return props.chosen === props.item.multipleChoice.answer
@@ -36,11 +38,11 @@ const verdict = computed(() => {
   <ItemDetail :item="item">
     <template v-if="chosen !== null">
       <dt>Ton choix</dt>
-      <dd>{{ chosen }}</dd>
+      <dd :lang="answerLang">{{ chosen }}</dd>
     </template>
     <template v-if="typed">
       <dt>Ta réponse</dt>
-      <dd>{{ typed }}</dd>
+      <dd :lang="answerLang">{{ typed }}</dd>
     </template>
   </ItemDetail>
   <div class="mt-auto grid grid-cols-2 gap-3 pb-2">
