@@ -66,7 +66,7 @@ onMounted(async () => {
     const now = new Date()
     const [levels, mostFailed, latestScores, averaged, activity] = await Promise.all([
       loadJlptCompletion(),
-      loadMostFailed(),
+      loadMostFailed(now),
       loadLatestScores(),
       loadAverageScore(now),
       loadDailyActivity(now),

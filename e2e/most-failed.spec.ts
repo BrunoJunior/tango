@@ -170,8 +170,9 @@ test('the most failed items are browsed one card at a time, and their session as
   expect(session).toMatchObject({ type: 'mostFailed', score: 20, endedAt: expect.any(Date) })
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  // No new item answered, no quota used: home still offers the same 31 new items.
-  await expect(page.getByRole('button', { name: 'Réviser (31)', exact: true })).toBeVisible()
+  // No new item answered, no quota used: home still offers the 20 new kanji and the 10 new words.
+  // 見る from French to Japanese waits for the next study day: its jp_fr card was reviewed (D116).
+  await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
 })
 
 test('back during a most failed session leads home, which resumes it', async ({ page }) => {
