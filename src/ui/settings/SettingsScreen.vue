@@ -14,14 +14,20 @@ import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
 
-/** The number settings by group, each a tile; the theme has its own tile below them (D113). */
-const NUMBER_GROUPS: readonly {
-  readonly title: string
-  readonly keys: readonly (keyof typeof SETTING_BOUNDS)[]
-}[] = [
-  { title: 'Nouvelles cartes', keys: ['dailyNewKanji', 'dailyNewWords', 'dailyNewFrJp'] },
-  { title: 'Révisions', keys: ['maxSessionQuestions', 'targetRetention'] },
-]
+type NumberKey = keyof typeof SETTING_BOUNDS
+/** Tile titles of the number settings, in screen order; the theme has its own tile below (D113). */
+const GROUPS = ['Nouveautés', 'Révisions'] as const
+/** The tile of each number setting: a new setting does not compile until it has one. */
+const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
+  dailyNewKanji: 'Nouveautés',
+  dailyNewWords: 'Nouveautés',
+  dailyNewFrJp: 'Nouveautés',
+  maxSessionQuestions: 'Révisions',
+  targetRetention: 'Révisions',
+}
+/** The number settings of a tile, in the order of `SETTING_BOUNDS`. */
+const keysOf = (title: (typeof GROUPS)[number]) =>
+  (Object.keys(SETTING_BOUNDS) as NumberKey[]).filter((key) => GROUP_OF[key] === title)
 const ERROR_ID = 'settings-error'
 
 /** The form as typed: an empty or unreadable number input gives back a string. */
@@ -90,19 +96,18 @@ async function onSave(): Promise<void> {
       @submit.prevent="onSave"
     >
       <!-- A fieldset per group (D113): its legend names the group, its h3 lists it with the headings. -->
-      <!-- Floated legend: laid out inside the tile, not over its border. min-w-0: no overflow at 320 px. -->
-      <AppTile
-        v-for="group in NUMBER_GROUPS"
-        :key="group.title"
-        as="fieldset"
-        class="flex min-w-0 flex-col gap-3"
-      >
+      <!-- Floated legend: laid out inside the tile, not over its border. -->
+      <AppTile v-for="title in GROUPS" :key="title" as="fieldset" class="flex flex-col gap-3">
         <legend class="float-left">
-          <h3 class="text-lg font-bold">{{ group.title }}</h3>
+          <h3 class="text-lg font-bold">{{ title }}</h3>
         </legend>
-        <label v-for="key in group.keys" :key="key">
-          {{ SETTING_BOUNDS[key].label }} ({{ SETTING_BOUNDS[key].min }} à
-          {{ SETTING_BOUNDS[key].max }}{{ SETTING_BOUNDS[key].unit }})
+        <label v-for="key in keysOf(title)" :key="key">
+          {{ SETTING_BOUNDS[key].label }}
+          <!-- Bounds kept on one line at 320 px. -->
+          <span class="whitespace-nowrap"
+            >({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
+            }}{{ SETTING_BOUNDS[key].unit }})</span
+          >
           <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
           <input
             :id="key"
@@ -119,7 +124,7 @@ async function onSave(): Promise<void> {
           />
         </label>
       </AppTile>
-      <AppTile as="fieldset" class="flex min-w-0 flex-col">
+      <AppTile as="fieldset" class="flex flex-col">
         <legend class="float-left">
           <h3 class="text-lg font-bold">Thème</h3>
         </legend>

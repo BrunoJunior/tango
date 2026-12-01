@@ -9,7 +9,8 @@
 | Élément | `Item` | Un kanji ou un mot |
 | Facette | `Facet` | Ce qu'on teste sur un élément : `meaning` (sens d'un kanji), `jp_fr`, `fr_jp` |
 | Carte | `Card` | Un élément + une facette, avec son état FSRS |
-| Révision | `Review` | Une réponse donnée sur une carte |
+| Révision | `Review` | Une réponse donnée sur une carte. Ne pas confondre avec la tuile « Révisions » des Paramètres |
+| Révisions (tuile) | `GROUP_OF` (`SettingsScreen.vue`) | Tuile des Paramètres : taille maximale de session et rétention cible (D113) |
 | Chemin de réponse | `AnswerPath` | `L+`, `L-`, `Q+`, `Q-`, `?` |
 | Premier choix | `Claim` | Ce que l'utilisateur choisit sur la question : Je sais (`know`), Pas sûr (`unsure`) ou Je ne sais pas (`dontKnow`) |
 | Auto-évaluation | `SelfAssessment` | Ce que l'utilisateur déclare : Je sais (`know`) puis juste ou faux, Pas sûr (`unsure`) puis bon ou mauvais choix (`wasRight`), ou Je ne sais pas (`dontKnow`). Donne le chemin de réponse |
