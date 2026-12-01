@@ -106,6 +106,22 @@ test('an out-of-bounds setting is refused with its reason, and nothing is saved'
   await expect(sessionSizeInput(page)).toHaveValue('50')
 })
 
+test('a refused first field shows its reason on screen on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/#/settings')
+  const field = page.getByLabel('Nouveaux kanji par jour')
+  await field.fill('500')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+
+  // The button is far below the field: the reason must follow the field, not the button.
+  await expect(field).toBeFocused()
+  await expect(field).toBeInViewport()
+  await expect(page.getByRole('alert')).toHaveText(
+    'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu. Rien n’a été enregistré.',
+  )
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
+})
+
 test('the chosen theme wins over the phone’s and survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/#/settings')
