@@ -119,7 +119,7 @@ test('a refused first field shows its reason on screen on a phone', async ({ pag
   await expect(page.getByRole('alert')).toHaveText(
     'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu. Rien n’a été enregistré.',
   )
-  await expect(page.getByRole('alert')).toBeInViewport()
+  await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
 })
 
 test('the chosen theme wins over the phone’s and survives a reload', async ({ page }) => {

@@ -35,9 +35,12 @@ const values = ref<Record<keyof Settings, number | string> | null>(null)
 const saving = ref(false)
 const status = ref<string | null>(null)
 const error = ref<string | null>(null)
-/** The refused field the error message sits under; none for a read or write failure (D92). */
-const errorKey = ref<keyof Settings | null>(null)
-/** The refused field, marked invalid and focused until the next input. */
+/**
+ * The refused number field the error message sits under; none for a read or write failure, nor
+ * for the theme, which has no field of its own (D92).
+ */
+const errorKey = ref<NumberKey | null>(null)
+/** The refused field: marked invalid until the next input, focused on refusal. */
 const invalidKey = ref<keyof Settings | null>(null)
 
 onMounted(async () => {
@@ -68,7 +71,7 @@ async function onSave(): Promise<void> {
   } catch (cause) {
     if (!(cause instanceof InvalidSettingError)) throw cause
     error.value = `${cause.message}. Rien n’a été enregistré.`
-    errorKey.value = cause.key
+    errorKey.value = cause.key === 'theme' ? null : cause.key
     invalidKey.value = cause.key
     await nextTick()
     document.getElementById(cause.key)?.focus()
