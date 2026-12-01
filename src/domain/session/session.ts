@@ -51,7 +51,10 @@ interface WordItem<W> {
   readonly word: W
 }
 
-/** A question of a session: a kanji (meaning card) or a word (jp_fr, fr_jp or reading card), with its card key. */
+/**
+ * A question of a session: a kanji (meaning card) or a word (jp_fr, fr_jp or reading card), with
+ * its card key.
+ */
 export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
 
 /**

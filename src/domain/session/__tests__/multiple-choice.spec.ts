@@ -291,7 +291,7 @@ describe('readingChoices', () => {
     return { reading, prerequisiteKanji }
   }
 
-  it('offers the reading and 3 others, sharing the most kanji first, then of the same length', () => {
+  it('offers the reading and 3 others, of the same length first, then sharing the most kanji', () => {
     const answer = written('にほんじん', ['日', '本', '人'])
     const pool = [
       written('ねこ'),
@@ -300,11 +300,12 @@ describe('readingChoices', () => {
       answer,
       written('かきくけこ'),
       written('ほんじつ', ['本', '日']),
+      written('にほんしき', ['日', '本', '式']),
     ]
 
     expect(readingChoices(answer, pool, KEEP_ORDER)).toEqual({
       answer: 'にほんじん',
-      choices: ['にほんじん', 'ほんじつ', 'にちじ', 'かきくけこ'],
+      choices: ['にほんじん', 'にほんしき', 'かきくけこ', 'ほんじつ'],
     })
   })
 

@@ -24,7 +24,10 @@ const props = defineProps<{
 const emit = defineEmits<{ checked: [wasRight: boolean]; next: [] }>()
 
 const typed = computed(() => props.typedAnswer.trim())
-/** Asked from French to Japanese, or the reading: the answer, typed or chosen, is Japanese (D101, D117). */
+/**
+ * Asked from French to Japanese, or the reading: the answer, typed or chosen, is Japanese (D101,
+ * D117).
+ */
 const answerLang = computed(() =>
   props.item.kind === 'word' && props.item.facet !== 'jp_fr' ? 'ja' : undefined,
 )

@@ -238,7 +238,9 @@ export function loadUserData(): Promise<UserData> {
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
  * study day of each review is derived as when it was first saved (D39). The settings given replace
  * the saved ones; the others stay: the legacy import and a backup from before the settings have
- * none (D91), a version 4 backup has no fr_jp quota (D104).
+ * none (D91), a version 4 backup has no fr_jp quota (D104), a version 4 or 5 backup no theme
+ * (D107), a version 4 to 6 backup no reading quota (D117). Without a saved reading quota either,
+ * it starts at the words quota of the backup, not at the saved one.
  */
 export async function replaceUserData({
   cards,
@@ -256,7 +258,11 @@ export async function replaceUserData({
     )
     await db.notes.bulkAdd(notes)
     await db.sessions.bulkAdd(sessions)
-    if (settings) await saveSettings({ ...(await loadSettings()), ...settings })
+    // The saved record as stored, not as loadSettings fills it in, so that withDefaults reads the
+    // words quota of the backup.
+    if (settings) {
+      await saveSettings(withDefaults({ ...(await db.settings.get(SETTINGS_KEY)), ...settings }))
+    }
   })
 }
 

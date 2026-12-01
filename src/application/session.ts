@@ -80,8 +80,9 @@ export interface Session {
 
 /**
  * Due reviews and new kanji, words, fr_jp and reading items, shuffled together, within the saved
- * quotas and session size (D88, D102, D117); empty when nothing is due and the quotas are used up. The cards are read once here: the statuses that unlock words are those at
- * session start (D63), and so are the seen words shown with a kanji (D73).
+ * quotas and session size (D88, D102, D117); empty when nothing is due and the quotas are used up.
+ * The cards are read once here: the statuses that unlock words are those at session start (D63),
+ * and so are the seen words shown with a kanji (D73).
  */
 export async function startSession(now: Date): Promise<Session> {
   const [kanji, words, cards, settings] = await Promise.all([

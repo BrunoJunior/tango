@@ -69,9 +69,10 @@ export function japaneseChoices<W extends JapaneseChoiceWord>(
 
 /**
  * The reading choices (D117): the reading of the word and of 3 other words that have a reading
- * facet, drawn among the 10 closest: those sharing the most kanji first, then those whose reading
- * has as many kana, then any. Never a reading the same as the word's, which would be right too; a
- * homograph's other reading is a fair wrong choice, its question shows the translation.
+ * facet, drawn among the 10 closest: those whose reading has as many kana first, so that the
+ * answer is not told by its length, those sharing the most kanji first among them. Never a reading
+ * the same as the word's, which would be right too; a homograph's other reading is a fair wrong
+ * choice, its question shows the translation.
  */
 export function readingChoices<W extends ReadingChoiceWord>(
   word: W,
@@ -84,10 +85,10 @@ export function readingChoices<W extends ReadingChoiceWord>(
   const ranked = shuffle(allWords.filter(hasReadingFacet), random)
     .map((other) => ({
       other,
+      sameLength: [...other.reading].length === length ? 1 : 0,
       kanji: sharedKanji(other),
-      length: [...other.reading].length === length ? 1 : 0,
     }))
-    .sort((a, b) => b.kanji - a.kanji || b.length - a.length)
+    .sort((a, b) => b.sameLength - a.sameLength || b.kanji - a.kanji)
     .map(({ other }) => other)
   const reading = (other: W) => other.reading
   return multipleChoice(word, ranked, reading, reading, random)
@@ -107,8 +108,8 @@ function meaningText(kanji: ChoiceKanji): string {
  * Draws 3 of the 10 closest candidates sharing no meaning with the answer, none sharing a meaning
  * with another nor written the same; further candidates, in order, only make up for those left
  * out. A choice shows `text`, its meanings come from `meaningText` (the same text, except for
- * fr_jp; a reading is its own meaning). The texts of a candidate are only built when it is reached: the pool holds the whole
- * reference.
+ * fr_jp; a reading is its own meaning). The texts of a candidate are only built when it is
+ * reached: the pool holds the whole reference.
  */
 function multipleChoice<T>(
   item: T,

@@ -1,5 +1,5 @@
-// The user settings (D46, D88, D102, D107, D117, D118): daily quotas of new items, session size, target
-// retention and colour theme.
+// The user settings (D46, D88, D102, D107, D117, D118): daily quotas of new items, session size,
+// target retention and colour theme.
 
 /** The phone's light or dark theme, or one chosen over it (D107). */
 export type Theme = 'system' | 'light' | 'dark'
