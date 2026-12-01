@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import {
   nextSessionSize,
   resumeSession,
+  scoreText,
   SessionInProgressError,
   settleLatestSession,
   startSession,
@@ -14,7 +15,6 @@ import {
 import {
   loadLatestScores,
   SCORE_CHART_SESSIONS,
-  scoreText,
   type FinishedSession,
 } from '../../application/stats.ts'
 import AppButton from '../shared/AppButton.vue'
@@ -200,7 +200,6 @@ function openSession(shown: Session, position: number): void {
         :max="20"
         max-text="20"
         tone="accent"
-        :range="[]"
         label-column="Session"
         :labels="scoreTiles.labels"
         column="Note"

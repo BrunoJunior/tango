@@ -12,7 +12,7 @@ const props = defineProps<{
   maxText: string
   tone: 'accent' | 'error'
   /** Hints under the chart, spread from its left to its right end: « 1 nov. », « 30 nov. ». */
-  range: readonly string[]
+  range?: readonly string[]
   /** Header of the label column of the table: « Jour ». */
   labelColumn: string
   /** Label of each value in the table: « lun. 30 nov. ». */
@@ -61,7 +61,7 @@ const bars = computed(() => {
           :class="bar.zero ? 'fill-border' : tone === 'error' ? 'fill-error' : 'fill-accent'"
         />
       </svg>
-      <p class="flex justify-between text-axis text-muted">
+      <p v-if="range" class="flex justify-between text-axis text-muted">
         <span v-for="(text, index) in range" :key="index">{{ text }}</span>
       </p>
     </div>

@@ -6,7 +6,7 @@ import { loadKanji } from '../infrastructure/reference-data.ts'
 
 export { completionPercentText, type LevelCompletion } from '../domain/stats/completion.ts'
 export type { DailyActivity } from '../domain/stats/daily-activity.ts'
-export { scoreText, type FinishedSession } from '../domain/session/session-record.ts'
+export type { FinishedSession } from '../domain/session/session-record.ts'
 
 /** Finished sessions in the score chart of the home screen (D109). */
 export const SCORE_CHART_SESSIONS = 10

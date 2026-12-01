@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onUnmounted } from 'vue'
-import { scoreText } from '../../application/stats.ts'
+import { scoreText } from '../../application/session.ts'
 import AppButton from '../shared/AppButton.vue'
 import CorrectionScreen from './CorrectionScreen.vue'
 import QuestionScreen from './QuestionScreen.vue'
