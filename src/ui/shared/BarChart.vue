@@ -5,7 +5,7 @@ import { referenceLines } from '../../application/stats.ts'
 const props = defineProps<{
   /** One value per bar, oldest first; null draws no bar (a gap). */
   values: readonly (number | null)[]
-  /** Value at the top of the chart: a whole number at each quarter (D112). */
+  /** Value at the top of the chart; a count chart takes `countChartMax` so each quarter is whole (D112). */
   max: number
   /** Values are rates, from 0 to 1: the lines read « 100 % », « 75 % »… */
   percent?: boolean
@@ -36,7 +36,7 @@ const bars = computed(() =>
 const lines = computed(() =>
   referenceLines(props.max, props.percent ? 'percent' : 'count').map(({ share, text }) => ({
     y: HEIGHT * (1 - share),
-    dashed: share % 0.5 !== 0,
+    dashed: share === 0.75 || share === 0.25,
     text,
   })),
 )
@@ -53,20 +53,23 @@ const range = computed(() =>
 </script>
 
 <template>
-  <!-- The table of the sub-screen the tile opens carries the values: the drawing is hidden from
-       screen readers (D110). -->
-  <!-- Labels in HTML beside the stretched drawing, which would distort SVG text; each sits on its
-       line, its row a quarter of the drawing's height (D112). -->
-  <div aria-hidden="true" class="grid grid-cols-[max-content_1fr] gap-x-2 pt-2.5">
+  <!-- Hidden from screen readers: the table of the sub-screen the tile opens carries the values
+       (D110). Labels in HTML beside the stretched drawing, which would distort SVG text, each on its
+       line, its row a quarter of the drawing's height; a fixed label column so the drawings of
+       stacked tiles start at the same x (D112). -->
+  <div aria-hidden="true" class="grid grid-cols-[2.5rem_1fr] gap-x-2 pt-2.5">
     <p class="grid h-24 grid-rows-4 text-right text-axis text-muted tabular-nums">
-      <span v-for="line in lines" :key="line.y" class="-translate-y-1/2">{{ line.text }}</span>
+      <span v-for="line in lines" :key="line.y" class="-translate-y-1/2 self-start">{{
+        line.text
+      }}</span>
     </p>
     <svg
       :viewBox="`0 0 ${values.length} ${HEIGHT}`"
       preserveAspectRatio="none"
       class="block h-24 w-full overflow-visible"
     >
-      <!-- Behind the bars; a stroke and dashes in screen pixels, despite the stretched view box. -->
+      <!-- Behind the bars; a stroke and dashes in screen pixels, despite the stretched view box. The
+           SVG overflows so that the top line's stroke, centred on y = 0, is not half clipped. -->
       <line
         v-for="line in lines"
         :key="line.y"

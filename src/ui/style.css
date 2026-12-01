@@ -57,7 +57,7 @@
   --text-2xl: 1.5rem;
   --text-score: 2rem;
   --text-ribbon: 0.75rem;
-  /* Axis hints of the daily charts (D99). */
+  /* Axis hints and reference line values of the bar charts (D99, D112). */
   --text-axis: 0.875rem;
   --text-word: clamp(2.5rem, 12vw, 4rem);
   --text-word--line-height: 1.6;
