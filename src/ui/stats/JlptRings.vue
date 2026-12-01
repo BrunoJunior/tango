@@ -7,8 +7,10 @@ const props = defineProps<{
   completion: readonly LevelCompletion[]
 }>()
 
-// Whole class names, so that Tailwind finds them (D119).
-const TONES: Readonly<Record<string, { stroke: string; swatch: string }>> = {
+// Whole class names, so that Tailwind finds them (D119); a level without a tone does not compile.
+const TONES: Readonly<
+  Record<ReturnType<typeof jlptLevelName>, { stroke: string; swatch: string }>
+> = {
   N5: { stroke: 'stroke-jlpt-n5', swatch: 'bg-jlpt-n5' },
   N4: { stroke: 'stroke-jlpt-n4', swatch: 'bg-jlpt-n4' },
   N3: { stroke: 'stroke-jlpt-n3', swatch: 'bg-jlpt-n3' },
@@ -47,7 +49,7 @@ const rings = computed(() =>
           :cx="SIZE / 2"
           :cy="SIZE / 2"
           :r="ring.radius"
-          :class="ring.tone?.stroke"
+          :class="ring.tone.stroke"
           stroke-opacity="0.16"
         />
         <circle
@@ -55,16 +57,23 @@ const rings = computed(() =>
           :cx="SIZE / 2"
           :cy="SIZE / 2"
           :r="ring.radius"
-          :class="ring.tone?.stroke"
+          :class="ring.tone.stroke"
           pathLength="100"
           :stroke-dasharray="`${ring.percent} 100`"
           :transform="`rotate(-90 ${SIZE / 2} ${SIZE / 2})`"
         />
       </g>
     </svg>
-    <p class="flex justify-between gap-1.5 text-axis whitespace-nowrap text-muted">
-      <span v-for="ring in rings" :key="ring.name" class="inline-flex items-center gap-1">
-        <span class="size-2.5 rounded-full" :class="ring.tone?.swatch"></span>{{ ring.name }}
+    <!-- One line at 320 px; a larger system text size wraps it between levels, never inside one. -->
+    <p
+      class="mx-auto flex w-full max-w-70 flex-wrap justify-evenly gap-x-1.5 gap-y-1 text-axis text-muted"
+    >
+      <span
+        v-for="ring in rings"
+        :key="ring.name"
+        class="inline-flex items-center gap-1 whitespace-nowrap"
+      >
+        <span class="size-2.5 rounded-full" :class="ring.tone.swatch"></span>{{ ring.name }}
       </span>
     </p>
   </div>

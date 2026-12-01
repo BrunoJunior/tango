@@ -29,7 +29,9 @@ export function jlptCompletion(
 }
 
 /** Name of a level in the legend and the table; the kanji without a level are « Extra » (D119). */
-export function jlptLevelName(level: KanjiEntry['jlpt']): string {
+export function jlptLevelName(
+  level: KanjiEntry['jlpt'],
+): NonNullable<KanjiEntry['jlpt']> | 'Extra' {
   return level ?? 'Extra'
 }
 
