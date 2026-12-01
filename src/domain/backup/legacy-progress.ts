@@ -3,7 +3,7 @@
 import type { Word } from '../reference/word.ts'
 import { reviewCard, type Card } from '../card/card.ts'
 import { kanjiMeaningCardKey, wordJpFrCardKey } from '../card/card-key.ts'
-import type { CardNote } from '../card/card-note.ts'
+import { HISTORY_NOTE_PREFIX, type CardNote } from '../card/card-note.ts'
 import {
   hasFreeText,
   legacyQuizDate,
@@ -27,7 +27,6 @@ export interface LegacyProgress {
 const SUPPORTED_VERSION = 5
 // The global fr_jp note is replaced by rule D16.
 const IGNORED_NOTE_KEY = 'fr_jp'
-const HISTORY_NOTE_PREFIX = 'Historique : '
 
 interface LegacyItem {
   readonly cardKey: string

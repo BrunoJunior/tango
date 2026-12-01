@@ -77,7 +77,9 @@
 | Clé de carte | `cardKey` | Identifiant d'une carte : `kanji:<caractère>:meaning`, `word:<rang>:<facette>` |
 | Particule | `isParticle()`, `PARTICLE_CATEGORY` | Mot dont la catégorie est exactement « particule » (40 mots, D71) |
 | Note de particule | `ParticleNote`, `particleNote` | Rôle d'une particule et 2 ou 3 exemples d'emploi (`ExampleSentence` : `japanese`, `french`), tirés de `particle-notes.json` et affichés dans la correction (D72) |
-| Note de carte | `CardNote` | Note d'erreur rattachée à une carte (`cardKey`, `text`), importée de l'existant et affichée avec la correction |
+| Note de carte | `CardNote` | Note d'erreur rattachée à une carte (`cardKey`, `text`), affichée avec la correction : la note personnelle ou un historique de l'import |
+| Note personnelle | `personalNote`, `personalNoteText()`, `savePersonalNote()`, `NOTE_MAX_LENGTH` | Note de carte saisie dans le champ « Ta note » de la correction (500 caractères au plus) ou venue du fichier de l'ancien suivi ; au plus une par carte, toute note de la carte qui n'est pas un historique (D115) |
+| Note d'historique | `isHistoryNote()`, `HISTORY_NOTE_PREFIX` | Note de carte « Historique : … » écrite par l'import de l'existant (D54) ; jamais modifiable (D115) |
 | Ancien suivi | `LegacyProgress` | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) |
 | Ancien quiz | `LegacyQuiz` | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5`. Sa date est fixée par `legacyQuizDate()` |
 | Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions, paramètres. Les données de référence n'en font pas partie (D20) |

@@ -6,7 +6,7 @@ import {
   type Card,
   type CardWithoutLastRating,
 } from '../domain/card/card.ts'
-import type { CardNote } from '../domain/card/card-note.ts'
+import { isHistoryNote, type CardNote } from '../domain/card/card-note.ts'
 import type { Review } from '../domain/card/review.ts'
 import {
   isFinished,
@@ -183,6 +183,21 @@ export function loadReviewsOn(days: readonly string[]): Promise<Review[]> {
 /** Notes of the given cards, in insertion order. */
 export function loadNotes(cardKeys: readonly string[]): Promise<CardNote[]> {
   return db.notes.where('cardKey').anyOf(cardKeys).sortBy('id')
+}
+
+/**
+ * Replaces the personal note of the card, its history notes kept (D115): an empty text only
+ * deletes it.
+ */
+export async function savePersonalNote(cardKey: string, text: string): Promise<void> {
+  await db.transaction('rw', db.notes, async () => {
+    await db.notes
+      .where('cardKey')
+      .equals(cardKey)
+      .filter((note) => !isHistoryNote(note.text))
+      .delete()
+    if (text) await db.notes.add({ cardKey, text })
+  })
 }
 
 /**

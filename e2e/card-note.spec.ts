@@ -1,0 +1,100 @@
+import { expect, test, type Page } from '@playwright/test'
+
+interface StoredNote {
+  cardKey: string
+  text: string
+}
+
+function storedNotes(page: Page): Promise<StoredNote[]> {
+  return page.evaluate(
+    () =>
+      new Promise<StoredNote[]>((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const request = open.result.transaction('notes').objectStore('notes').getAll()
+          request.onerror = () => reject(request.error)
+          request.onsuccess = () =>
+            resolve(
+              (request.result as StoredNote[]).map(({ cardKey, text }) => ({ cardKey, text })),
+            )
+        }
+      }),
+  )
+}
+
+function noteField(page: Page) {
+  return page.getByRole('textbox', { name: /^Ta note/u })
+}
+
+async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+}
+
+test('a note saved on a correction comes back on the next one, after a restore too', async ({
+  page,
+  browser,
+  baseURL,
+}, testInfo) => {
+  await page.clock.install({ time: new Date(2026, 10, 29, 10, 0) })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  const asked = await page.getByRole('heading', { level: 2 }).textContent()
+  await expect(noteField(page)).toHaveValue('')
+
+  // Taken for an imported history once saved: refused, the typed text kept.
+  await noteField(page).fill('Historique : sens')
+  await page.getByRole('button', { name: 'Enregistrer la note' }).click()
+  await expect(page.getByRole('alert')).toHaveText(
+    'Note : « Historique : » est réservé à l’historique importé. Rien n’a été enregistré.',
+  )
+  await expect(noteField(page)).toHaveValue('Historique : sens')
+
+  await noteField(page).fill('  confondu avec 二 ')
+  await page.getByRole('button', { name: 'Enregistrer la note' }).click()
+  await expect(page.getByRole('status')).toHaveText('Note enregistrée.')
+  await expect(page.getByRole('alert')).toBeHidden()
+  // Still on the same correction, its answer saved once (D42).
+  await expect(noteField(page)).toHaveValue('confondu avec 二')
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  const [note] = await storedNotes(page)
+  expect(note?.text).toBe('confondu avec 二')
+
+  await page.reload()
+  await openBackupScreen(page)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
+  ])
+  const backupPath = testInfo.outputPath(download.suggestedFilename())
+  await download.saveAs(backupPath)
+
+  // A fresh profile on the next study day: the failed card is due, asked first (priority order).
+  const freshContext = await browser.newContext({ baseURL })
+  const freshPage = await freshContext.newPage()
+  await freshPage.clock.install({ time: new Date(2026, 10, 30, 10, 0) })
+  await freshPage.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await freshPage.goto('/')
+  await openBackupScreen(freshPage)
+  await freshPage.getByLabel('Restaurer une sauvegarde').setInputFiles(backupPath)
+  await expect(freshPage.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 1 révision, 1 note, 1 session et les paramètres.',
+  )
+  await freshPage.goBack()
+  await freshPage.getByRole('button', { name: 'Réviser' }).click()
+  await freshPage.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(freshPage.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(noteField(freshPage)).toHaveValue('confondu avec 二')
+
+  // Cleared, then left by "Suivant" before saving: saved on the way, so deleted.
+  await noteField(freshPage).fill('')
+  await freshPage.getByRole('button', { name: 'Suivant' }).click()
+  await expect(freshPage.getByText(/^2 \/ \d+$/u)).toBeVisible()
+  expect(await storedNotes(freshPage)).toEqual([])
+  await freshContext.close()
+})

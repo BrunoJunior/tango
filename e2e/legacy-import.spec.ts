@@ -102,7 +102,8 @@ test('the next session offers the due imported kanji, with their notes, and skip
 
   await skipUntil(page, '人', SESSION_SIZE)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await expect(page.getByText('confondu avec 入')).toBeVisible()
+  // The file note is the personal note, in its field; the history is shown, never edited (D115).
+  await expect(page.getByRole('textbox', { name: /^Ta note/u })).toHaveValue('confondu avec 入')
   await expect(page.getByText('Historique : 5:L- sens 5:Q+')).toBeVisible()
 })
 
@@ -122,7 +123,7 @@ test('a due imported word is asked without furigana, then corrected in full', as
   await expect(correction).toContainText('dire ; s’appeler')
   await expect(correction).toContainText('この動物は日本語で何と言いますか。')
   await expect(correction).toContainText('Comment dit-on cet animal en japonais ?')
-  await expect(page.getByText('synthetic word note')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: /^Ta note/u })).toHaveValue('synthetic word note')
   // "dire" is one of the meanings of the translation: saved as L+ without self-assessment (D100).
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
 

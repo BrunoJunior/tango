@@ -192,7 +192,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Les nouveaux éléments sont testés à froid, sans présentation préalable.
 - Après un QCM, la correction complète s'affiche (furigana, exemple, notes).
 - Chaque réponse est enregistrée immédiatement. Une session interrompue ne perd rien : elle peut être reprise le même jour d'étude (§11), sinon la suivante reprend ce qui reste dû.
-- Notes d'erreurs de l'existant : importées et affichées avec la correction. Pas de saisie de notes dans l'appli en V1.
+- Notes d'erreurs de l'existant : importées et affichées avec la correction. Amendé (#60, D115) : la note personnelle d'une carte se saisit sur la correction (§13).
 
 ## 10. Lectures et furigana (V1)
 
@@ -269,7 +269,7 @@ Validé :
 - Furigana, lecture, traduction, exemple JP + FR, remarque du CSV.
 - Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 
-**Les deux** : notes d'erreurs éventuelles.
+**Les deux** : notes d'erreurs éventuelles. Validé (D115) : la note personnelle de la carte (au plus une, celle du fichier de l'ancien suivi à l'import) s'ajoute, se modifie ou s'efface dans le champ « Ta note (500 caractères au plus) » sous la correction, par « Enregistrer la note », sans quitter la session ni changer la réponse enregistrée. Espaces de bord retirés ; vide, la note est supprimée ; plus de 500 caractères, ou un début « Historique : », refusés. « Suivant » (ou « J'avais juste », « J'avais faux ») enregistre d'abord une note modifiée et non enregistrée ; si elle ne peut pas l'être, on reste sur la correction, le texte gardé. Les notes « Historique : … » de l'import (§8) restent affichées, jamais modifiables. La note revient aux corrections suivantes de la carte, sur la fiche des plus ratés, et dans la sauvegarde (§15).
 
 **Mot en `fr_jp`** (D101) : même correction qu'en `jp_fr`, plus la ligne « Question : Français → japonais » ; le bandeau reste « Vocabulaire ».
 

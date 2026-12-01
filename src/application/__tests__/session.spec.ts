@@ -181,9 +181,13 @@ describe('resumeSession', () => {
     await Promise.all(db.tables.map((table) => table.clear()))
   })
 
-  it('rebuilds every question in its stored order, with its stored choices', async () => {
+  it('rebuilds every question in its stored order, with its stored choices and notes', async () => {
     const session = { ...interrupted, questions: questions.slice(0, 1) }
     await addSession(session)
+    await db.notes.bulkAdd([
+      { cardKey: 'kanji:一:meaning', text: 'confondu avec 二' },
+      { cardKey: 'kanji:一:meaning', text: 'Historique : 1:L- sens' },
+    ])
 
     expect(
       await resumeSession({ id: 'session-1', questions: session.questions, position: 0 }),
@@ -195,7 +199,8 @@ describe('resumeSession', () => {
           cardKey: 'kanji:一:meaning',
           kanji: ICHI,
           multipleChoice,
-          notes: [],
+          notes: ['Historique : 1:L- sens'],
+          personalNote: 'confondu avec 二',
           seenWords: [],
           frenchQuestion: null,
         },
@@ -234,7 +239,13 @@ describe('typedAnswerMatches', () => {
     nonJoyo: false,
     particleNote: null,
   }
-  const details = { multipleChoice, notes: [], seenWords: [], frenchQuestion: null }
+  const details = {
+    multipleChoice,
+    notes: [],
+    personalNote: '',
+    seenWords: [],
+    frenchQuestion: null,
+  }
   const jpFr: QuizItem = {
     kind: 'word',
     facet: 'jp_fr',
