@@ -38,7 +38,7 @@ const sizeLabel = computed(() => {
   return questions < available ? ` (${questions} / ${available})` : ` (${questions})`
 })
 
-/** The last finished sessions, oldest first; null until read, or when none (D109). */
+/** The last finished sessions, oldest first; null until read, or when the read fails (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
 
 let refreshes = 0
@@ -70,7 +70,7 @@ async function refreshScores(): Promise<void> {
   // Its own count: a start or resume changes no score, so it drops none of them.
   const refresh = ++scoreRefreshes
   const latest = await logged(loadLatestScores())
-  if (refresh === scoreRefreshes) scores.value = latest?.length ? latest : null
+  if (refresh === scoreRefreshes) scores.value = latest
 }
 
 async function logged<T>(read: Promise<T>): Promise<T | null> {

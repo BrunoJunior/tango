@@ -15,6 +15,7 @@ import AppTile from '../shared/AppTile.vue'
 import BarChart from '../shared/BarChart.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
+import TileChevron from '../shared/TileChevron.vue'
 import { subScreenState } from '../router.ts'
 
 const completion = ref<readonly LevelCompletion[] | null>(null)
@@ -36,22 +37,13 @@ const rows = computed(() =>
   })),
 )
 
-const axisDate = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
-const tableDate = new Intl.DateTimeFormat('fr-FR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-})
-
 /** Values of the two daily charts and the texts of their tables (D99). */
 const charts = computed(() => {
   if (!daily.value) return null
-  const days = daily.value.map(({ day }) => new Date(`${day}T12:00`))
+  const days = daily.value.map(({ day }) => day)
   const maxAnswers = Math.max(1, ...daily.value.map(({ answers }) => answers))
   return {
-    // First and last day under the charts, each day in the tables.
-    range: [days[0], days.at(-1)].map((day) => (day ? axisDate.format(day) : '')),
-    days: days.map((day) => tableDate.format(day)),
+    days,
     answers: daily.value.map(({ answers }) => answers),
     maxAnswers,
     answerTexts: daily.value.map(({ answers }) => String(answers)),
@@ -121,31 +113,18 @@ onMounted(async () => {
           </p>
           <p v-else>Aucun élément oublié pour l’instant.</p>
         </div>
-        <svg
-          v-if="mostFailedCount > 0"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          class="size-6 text-accent"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linejoin="round"
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <TileChevron v-if="mostFailedCount > 0" />
       </AppTile>
     </section>
     <!-- Home's tile, below the most failed one; none without a finished session (D109). -->
-    <LastScoreTile v-if="scores?.length" :scores="scores" heading="h3" />
+    <LastScoreTile v-if="scores" :scores="scores" heading="h3" />
     <!-- Daily charts last, below the tiles (D99). -->
     <template v-if="charts">
       <AppTile aria-labelledby="daily-answers" class="flex flex-col gap-3">
         <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
         <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
         <BarChart
-          :range="charts.range"
-          label-column="Jour"
-          :labels="charts.days"
+          :days="charts.days"
           :values="charts.answers"
           :max="charts.maxAnswers"
           :max-text="String(charts.maxAnswers)"
@@ -161,9 +140,7 @@ onMounted(async () => {
           jours sans réponse.
         </p>
         <BarChart
-          :range="charts.range"
-          label-column="Jour"
-          :labels="charts.days"
+          :days="charts.days"
           :values="charts.errorRates"
           :max="1"
           :max-text="'100\u00a0%'"

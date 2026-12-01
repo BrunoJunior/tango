@@ -6,11 +6,12 @@ import { SCORE_CHART_SESSIONS, type FinishedSession } from '../../application/st
 import { subScreenState } from '../router.ts'
 import AppTile from './AppTile.vue'
 import BarChart from './BarChart.vue'
+import TileChevron from './TileChevron.vue'
 
 /** The « Dernière note » tile of home and Stats, opening the scores sub-screen (D109). */
 const props = withDefaults(
   defineProps<{
-    /** The last finished sessions, oldest first; at least one. */
+    /** The last finished sessions, oldest first; no tile without one. */
     scores: readonly FinishedSession[]
     heading?: 'h2' | 'h3'
   }>(),
@@ -24,7 +25,11 @@ const sessionDate = new Intl.DateTimeFormat('fr-FR', {
 })
 
 const last = computed(() => props.scores.at(-1))
-const values = computed(() => props.scores.map(({ score }) => score))
+// Leading gaps fill the seven places: the latest score stays at the right end (D109).
+const values = computed(() => [
+  ...Array<null>(SCORE_CHART_SESSIONS - props.scores.length).fill(null),
+  ...props.scores.map(({ score }) => score),
+])
 
 // Read when the tile shows, on its screen's history entry (D98).
 const scoresState = subScreenState()
@@ -46,30 +51,14 @@ const scoresState = subScreenState()
           <p class="text-score font-semibold text-accent">{{ scoreText(last.score) }}</p>
           <p class="text-muted">Session terminée le {{ sessionDate.format(last.endedAt) }}</p>
         </div>
-        <svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          class="size-6 text-accent"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linejoin="round"
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <TileChevron />
       </div>
       <!-- Describes the hidden drawing only: kept out of the link's name. -->
       <p aria-hidden="true" class="text-muted">
         Les {{ SCORE_CHART_SESSIONS }} dernières sessions terminées au plus, la plus récente à
         droite.
       </p>
-      <BarChart
-        :values="values"
-        :places="SCORE_CHART_SESSIONS"
-        :max="20"
-        max-text="20"
-        tone="accent"
-      />
+      <BarChart :values="values" :max="20" max-text="20" tone="accent" />
     </AppTile>
   </section>
 </template>

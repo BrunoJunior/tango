@@ -676,10 +676,13 @@ test('the home button tells what is on offer when the cap cuts the session', asy
 test('the last score tile shows the latest scores, on home and Stats, and opens their table', async ({
   page,
 }) => {
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
-  // No finished session yet: no score tile (D109).
+  // No finished session yet: no score tile (D109). Checked on Stats, which shows its statistics
+  // all at once: on home, nothing tells that the scores were read.
+  await page.goto('/#/stats')
+  await expect(page.getByRole('heading', { name: 'Complétion JLPT' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Dernière note' })).toBeHidden()
+  await page.goto('/#/scores')
+  await expect(page.getByText('Aucune session terminée pour l’instant.')).toBeVisible()
 
   await restoreThreeDueKanji(page, [
     {
