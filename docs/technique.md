@@ -214,7 +214,7 @@ Règles :
 | `/scores` | `scores` | `ScoresScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Dernière note » (D109) : « Dernières notes », tableau des 7 dernières sessions terminées au plus (« Session », « Note »), la plus récente en bas, ou « Aucune session terminée pour l'instant. » |
 | `/average` | `average` | `AverageScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Moyenne » (D111) : « Moyenne par mois », tableau des 12 derniers mois (« Mois », « Moyenne » avec le nombre de sessions), le plus récent en bas, ou « Aucune session terminée pour l'instant. » |
 | `/backup` | `backup` | `BackupScreen.vue` | Export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
-| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des cinq réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés », « Révisions », « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`) et focalisé (D92) ; pas de garde de sortie |
+| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des cinq réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés », « Révisions », « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`), focalisé, son message dessous (D92) ; pas de garde de sortie |
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
 

@@ -35,7 +35,9 @@ const values = ref<Record<keyof Settings, number | string> | null>(null)
 const saving = ref(false)
 const status = ref<string | null>(null)
 const error = ref<string | null>(null)
-/** The field the error message is about, marked invalid and focused. */
+/** The refused field the error message sits under; none for a read or write failure (D92). */
+const errorKey = ref<keyof Settings | null>(null)
+/** The refused field, marked invalid and focused until the next input. */
 const invalidKey = ref<keyof Settings | null>(null)
 
 onMounted(async () => {
@@ -58,6 +60,7 @@ async function onSave(): Promise<void> {
   if (!values.value) return
   status.value = null
   error.value = null
+  errorKey.value = null
   invalidKey.value = null
   let settings: Settings
   try {
@@ -65,6 +68,7 @@ async function onSave(): Promise<void> {
   } catch (cause) {
     if (!(cause instanceof InvalidSettingError)) throw cause
     error.value = `${cause.message}. Rien n’a été enregistré.`
+    errorKey.value = cause.key
     invalidKey.value = cause.key
     await nextTick()
     document.getElementById(cause.key)?.focus()
@@ -101,28 +105,35 @@ async function onSave(): Promise<void> {
         <legend class="float-left">
           <h3 class="text-lg font-bold">{{ title }}</h3>
         </legend>
-        <label v-for="key in keysOf(title)" :key="key">
-          {{ SETTING_BOUNDS[key].label }}
-          <!-- Bounds kept on one line at 320 px. -->
-          <span class="whitespace-nowrap"
-            >({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
-            }}{{ SETTING_BOUNDS[key].unit }})</span
-          >
-          <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
-          <input
-            :id="key"
-            v-model.number="values[key]"
-            type="number"
-            inputmode="numeric"
-            step="1"
-            :min="SETTING_BOUNDS[key].min"
-            :max="SETTING_BOUNDS[key].max"
-            required
-            class="aria-invalid:border-error aria-invalid:outline-offset-2"
-            :aria-invalid="invalidKey === key ? 'true' : undefined"
-            :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
-          />
-        </label>
+        <template v-for="key in keysOf(title)" :key="key">
+          <label>
+            {{ SETTING_BOUNDS[key].label }}
+            <!-- Bounds kept on one line at 320 px. -->
+            <span class="whitespace-nowrap"
+              >({{ SETTING_BOUNDS[key].min }} à {{ SETTING_BOUNDS[key].max
+              }}{{ SETTING_BOUNDS[key].unit }})</span
+            >
+            <!-- Offset: the focus ring would otherwise hide the error border of the focused field. -->
+            <input
+              :id="key"
+              v-model.number="values[key]"
+              type="number"
+              inputmode="numeric"
+              step="1"
+              :min="SETTING_BOUNDS[key].min"
+              :max="SETTING_BOUNDS[key].max"
+              required
+              class="aria-invalid:border-error aria-invalid:outline-offset-2"
+              :aria-invalid="invalidKey === key ? 'true' : undefined"
+              :aria-describedby="invalidKey === key ? ERROR_ID : undefined"
+            />
+          </label>
+          <!-- Under its field, not in the label: the message is the field's description, not
+               part of its name. Below « Enregistrer », it is off screen on a phone (D92). -->
+          <p v-if="error && errorKey === key" :id="ERROR_ID" role="alert" class="text-error">
+            {{ error }}
+          </p>
+        </template>
       </AppTile>
       <AppTile as="fieldset" class="flex flex-col">
         <legend class="float-left">
@@ -146,6 +157,6 @@ async function onSave(): Promise<void> {
       <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
     <p v-if="status" role="status">{{ status }}</p>
-    <p v-if="error" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>
+    <p v-if="error && !errorKey" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>
