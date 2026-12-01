@@ -103,7 +103,7 @@ test('the daily charts show the answers and the error rate of the last 30 study 
           review(new Date(2026, 10, 1, 10, 0), 'Q+', 'Hard'),
           review(new Date(2026, 10, 1, 10, 1), 'Q-', 'Again'),
           review(new Date(2026, 10, 28, 3, 30), 'L-', 'Again'), // before 4 a.m.: 27 November
-          ...Array.from({ length: 4 }, () => review(new Date(2026, 10, 28, 9, 0), 'L+', 'Good')),
+          ...Array.from({ length: 5 }, () => review(new Date(2026, 10, 28, 9, 0), 'L+', 'Good')),
           review(new Date(2026, 10, 30, 9, 0), 'L+', 'Good'),
           review(new Date(2026, 10, 30, 9, 1), 'L-', 'Again'),
           review(new Date(2026, 10, 30, 9, 2), '?', 'Again'),
@@ -121,6 +121,8 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   // the table of the values, a sub-screen stacked once above Stats (D110).
   const answers = page.getByRole('link', { name: 'Réponses par jour', exact: true })
   await expect(answers.locator('svg rect')).toHaveCount(30)
+  // Lines at each quarter, the largest count rounded up to a multiple of 4: 5 gives 8 (D112).
+  await expect(answers.locator(':has(+ svg) > span')).toHaveText(['8', '6', '4', '2'])
   await expect(answers.getByText('Voir les valeurs')).toHaveCount(0)
   await answers.click()
   await expect(page.getByRole('heading', { name: 'Réponses par jour', level: 2 })).toBeVisible()
@@ -128,7 +130,7 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   await expect(rows.first()).toHaveText(/^Jour\s*Réponses$/)
   await expect(rows.nth(1)).toHaveText(/^dim\. 1 nov\.\s*2$/)
   await expect(rows.filter({ hasText: '27 nov.' })).toHaveText(/1$/)
-  await expect(rows.filter({ hasText: '28 nov.' })).toHaveText(/4$/)
+  await expect(rows.filter({ hasText: '28 nov.' })).toHaveText(/5$/)
   await expect(rows.filter({ hasText: '29 nov.' })).toHaveText(/0$/)
   await expect(rows.last()).toHaveText(/^lun\. 30 nov\.\s*3$/)
   await page.goBack()
@@ -137,13 +139,14 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   // No bar on a day without answers: 1, 27, 28 and 30 November only.
   const errors = page.getByRole('link', { name: 'Taux d’erreur par jour', exact: true })
   await expect(errors.locator('svg rect')).toHaveCount(4)
+  await expect(errors.locator(':has(+ svg) > span')).toHaveText(['100 %', '75 %', '50 %', '25 %'])
   await errors.click()
   await expect(
     page.getByRole('heading', { name: 'Taux d’erreur par jour', level: 2 }),
   ).toBeVisible()
   await expect(rows.first()).toHaveText(/^Jour\s*Taux d’erreur$/)
   await expect(rows.nth(1)).toHaveText(/1 nov\.\s*50\s%\s\(1 \/ 2\)$/)
-  await expect(rows.filter({ hasText: '28 nov.' })).toHaveText(/0\s%\s\(0 \/ 4\)$/)
+  await expect(rows.filter({ hasText: '28 nov.' })).toHaveText(/0\s%\s\(0 \/ 5\)$/)
   await expect(rows.filter({ hasText: '29 nov.' })).toHaveText(/aucune réponse$/)
   await expect(rows.last()).toHaveText(/30 nov\.\s*67\s%\s\(2 \/ 3\)$/)
   await page.goBack()

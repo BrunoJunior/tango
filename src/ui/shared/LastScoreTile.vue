@@ -58,7 +58,7 @@ const scoresState = subScreenState()
         Les {{ SCORE_CHART_SESSIONS }} dernières sessions terminées au plus, la plus récente à
         droite.
       </p>
-      <BarChart :values="values" :max="20" max-text="20" tone="accent" />
+      <BarChart :values="values" :max="20" tone="accent" />
     </AppTile>
   </section>
 </template>
