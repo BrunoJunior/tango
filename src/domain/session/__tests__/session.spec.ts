@@ -603,6 +603,53 @@ describe('composeSession with fr_jp cards', () => {
     })
   })
 
+  it('never asks a facet on the study day the other facet of the word was reviewed', () => {
+    // The jp_fr card was answered this evening; the fr_jp card is due.
+    const cards = [
+      knownWordCard(1, { lastReview: NOW, due: new Date(2026, 11, 9, 20, 0) }),
+      frJpCard(1, { due: YESTERDAY }),
+    ]
+    const beforeRollover = new Date(2026, 10, 30, 3, 59)
+    const nextStudyDay = new Date(2026, 10, 30, 4, 0)
+
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(sessionSize([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual({
+      questions: 0,
+      available: 0,
+    })
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, beforeRollover)).toEqual([])
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, nextStudyDay)).toEqual([
+      'word:1:fr_jp',
+    ])
+  })
+
+  it('never asks the jp_fr card on the study day the fr_jp card was reviewed', () => {
+    // Both were due; the fr_jp card, reviewed least recently, was asked this evening (D103).
+    const cards = [
+      knownWordCard(1, { due: YESTERDAY }),
+      frJpCard(1, { lastReview: NOW, due: new Date(2026, 11, 9, 20, 0) }),
+    ]
+
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(
+      sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+    ).toEqual(['word:1:jp_fr'])
+  })
+
+  it('offers a new fr_jp item on the study day after its jp_fr card was reviewed, not using the quota', () => {
+    // Ranks 1 to 11 known, none due on the next study day; rank 1 answered this evening.
+    const due = new Date(2026, 11, 9, 20, 0)
+    const cards = wordList(11).map(({ rank }) =>
+      knownWordCard(rank, { due, lastReview: rank === 1 ? NOW : YESTERDAY }),
+    )
+    const nextStudyDay = new Date(2026, 10, 30, 20, 0)
+
+    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(2, 11))
+    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, nextStudyDay)).toEqual(
+      frJpKeys(1, 10),
+    )
+  })
+
   it('shares the room left between new kanji, new words and new fr_jp items in proportion', () => {
     const due = Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY))
 
@@ -714,8 +761,8 @@ describe('sessionSize', () => {
 })
 
 describe('mostFailedItems', () => {
-  function failedKeys(cards: readonly Card[], max = 50): string[] {
-    return mostFailedItems(KANJI, WORDS, cards, max).map((item) => item.cardKey)
+  function failedKeys(cards: readonly Card[], max = 50, now = NOW): string[] {
+    return mostFailedItems(KANJI, WORDS, cards, max, now).map((item) => item.cardKey)
   }
 
   it('keeps the items forgotten at least once, most lapses first', () => {
@@ -732,7 +779,7 @@ describe('mostFailedItems', () => {
   it('gives each item its kind, its lapses and its status', () => {
     const cards = [kanjiCard(0, { lapses: 2, lastRating: 'Again' }), wordCard(2, { lapses: 1 })]
 
-    expect(mostFailedItems(KANJI, WORDS, cards, 50)).toEqual([
+    expect(mostFailedItems(KANJI, WORDS, cards, 50, NOW)).toEqual([
       {
         kind: 'kanji',
         cardKey: kanjiKeys(0, 1)[0],
@@ -807,6 +854,22 @@ describe('mostFailedItems', () => {
     ]
 
     expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:2:fr_jp'])
+  })
+
+  it('leaves out a facet on the study day the other facet of the word was reviewed', () => {
+    // Word 1: the jp_fr card, reviewed today, is kept over the fr_jp card despite fewer lapses.
+    const cards = [
+      frJpCard(1, { lapses: 3 }),
+      wordCard(1, { lapses: 1, lastReview: NOW }),
+      frJpCard(2, { lapses: 2 }),
+      wordCard(2, { lastReview: NOW }),
+    ]
+
+    expect(failedKeys(cards)).toEqual(['word:1:jp_fr'])
+    expect(failedKeys(cards, 50, new Date(2026, 10, 30, 20, 0))).toEqual([
+      'word:1:fr_jp',
+      'word:2:fr_jp',
+    ])
   })
 
   it('ignores the cards of items missing from the reference', () => {

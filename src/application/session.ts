@@ -105,22 +105,22 @@ export async function startMostFailedSession(now: Date): Promise<Session> {
     loadCards(),
     loadSettings(),
   ])
-  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions)
+  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions, now)
   return beginSession('mostFailed', failed, { kanji, words, cards }, now)
 }
 
 /**
- * The most failed items, those `startMostFailedSession` would ask, in the same order, with their
- * details; reads only (D96).
+ * The most failed items, those `startMostFailedSession` would ask now, in the same order, with
+ * their details; reads only (D96).
  */
-export async function loadMostFailed(): Promise<MostFailedItem[]> {
+export async function loadMostFailed(now: Date): Promise<MostFailedItem[]> {
   const [kanji, words, cards, settings] = await Promise.all([
     loadKanji(),
     loadWords(),
     loadCards(),
     loadSettings(),
   ])
-  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions)
+  const failed = mostFailedItems(kanji, words, cards, settings.maxSessionQuestions, now)
   return detailedItems(failed, words, cards)
 }
 

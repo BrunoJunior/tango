@@ -37,10 +37,8 @@ const STATUS_LABELS: Readonly<Record<Status, string>> = {
 
 onMounted(async () => {
   try {
-    const [resumable, failed] = await Promise.all([
-      settleLatestSession(new Date()),
-      loadMostFailed(),
-    ])
+    const now = new Date()
+    const [resumable, failed] = await Promise.all([settleLatestSession(now), loadMostFailed(now)])
     inProgress.value = resumable !== null
     items.value = failed
   } catch (cause) {

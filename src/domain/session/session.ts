@@ -43,7 +43,8 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * is known or better, D102), each within what is left of its daily quota. Capped at the maximum
  * session size: the due cards fill it first, the new items share what is left (D62). Quotas and cap
  * come from the settings (D88). One facet per word: of two due facets, the one reviewed least
- * recently (D103). Cards of unknown items are ignored.
+ * recently (D103), and none on the study day another facet of the word was reviewed (D116). Cards
+ * of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -99,7 +100,7 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = kanjiInLearningOrder(kanji)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  const asked = oneFacetPerWord(cardsByKey, (card) => isDue(card, now), reviewedFirst)
+  const asked = oneFacetPerWord(cardsByKey, now, (card) => isDue(card, now), reviewedFirst)
   const wordItems = wordsInCsvOrder(words, 'jp_fr')
   const frJpItems = wordsInCsvOrder(words, 'fr_jp')
   const isNew = (item: SessionItem<K, W>) => !cardsByKey.has(item.cardKey)
@@ -116,22 +117,21 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
       .filter((item) => isNew(item) && isWordAvailable(item.word, cardsByKey) && asked(item))
       .slice(0, remainingQuota(dailyNewWords, wordItems, cardsByKey, now)),
     newFrJp: frJpItems
-      .filter((item) => isNew(item) && isFrJpUnlocked(item.word, cardsByKey, now))
+      .filter((item) => isNew(item) && isFrJpUnlocked(item.word, cardsByKey) && asked(item))
       .slice(0, remainingQuota(dailyNewFrJp, frJpItems, cardsByKey, now)),
   }
 }
 
 /**
- * Whether a word may get its fr_jp card: its jp_fr card is known or better (D16), and not due, or
- * the session would ask both facets of the word (regles.md §1, D102).
+ * Whether a word may get its fr_jp card: its jp_fr card is known or better (D16). Not while the
+ * jp_fr card is due or was reviewed today either: `oneFacetPerWord` (regles.md §1, D102, D116).
  */
 function isFrJpUnlocked(
   word: { readonly rank: number },
   cardsByKey: ReadonlyMap<string, Card>,
-  now: Date,
 ): boolean {
   const jpFr = cardsByKey.get(wordJpFrCardKey(word.rank))
-  return jpFr !== undefined && isKnownOrBetter(cardStatus(jpFr)) && !isDue(jpFr, now)
+  return jpFr !== undefined && isKnownOrBetter(cardStatus(jpFr))
 }
 
 /** A session item with what the most failed list shows of its card. */
@@ -145,20 +145,22 @@ export type FailedItem<K, W> = SessionItem<K, W> & {
  * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
  * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
  * early. No new item: an item without a card has no lapse. One facet per word: the one with the
- * most lapses, then the one reviewed least recently (D96, D103). Cards of unknown items are ignored.
+ * most lapses, then the one reviewed least recently (D96, D103), and none on the study day another
+ * facet of the word was reviewed (D116). Cards of unknown items are ignored.
  */
 export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
   max: number,
+  now: Date,
 ): FailedItem<K, W>[] {
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   const items: SessionItem<K, W>[] = [
     ...kanjiInLearningOrder(kanji),
     ...wordsInCsvOrder(words, 'jp_fr'),
     ...wordsInCsvOrder(words, 'fr_jp'),
-  ].filter(oneFacetPerWord(cardsByKey, (card) => card.lapses > 0, failedMore))
+  ].filter(oneFacetPerWord(cardsByKey, now, (card) => card.lapses > 0, failedMore))
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
   return cards
@@ -172,13 +174,16 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
 }
 
 /**
- * Whether the item may be asked: a session never asks both facets of a word (regles.md §1, D103).
- * When the card of the other facet competes (`competes`), the item is kept only if its own card
- * exists and is `preferred` to the other. Decided from the cards before any sort or cut, so the
- * cut at the maximum session size never drops a word because of its other facet.
+ * Whether the item may be asked: a word is asked in one facet per study day (regles.md §1, D103,
+ * D116). The item is left out on the study day another facet of the word was reviewed. Otherwise,
+ * when the card of the other facet competes (`competes`), the item is kept only if its own card
+ * exists and is `preferred` to the other, or was reviewed today. Decided from the cards before any
+ * sort or cut, so the cut at the maximum session size never drops a word because of its other
+ * facet.
  */
 function oneFacetPerWord(
   cardsByKey: ReadonlyMap<string, Card>,
+  now: Date,
   competes: (card: Card) => boolean,
   preferred: (card: Card, other: Card, facet: WordFacet) => boolean,
 ): <K, W extends { readonly rank: number }>(item: SessionItem<K, W>) => boolean {
@@ -188,8 +193,11 @@ function oneFacetPerWord(
     const other = cardsByKey.get(
       item.facet === 'jp_fr' ? wordFrJpCardKey(rank) : wordJpFrCardKey(rank),
     )
-    if (other === undefined || !competes(other)) return true
+    if (other === undefined) return true
+    if (reviewedToday(other, now)) return false
     const card = cardsByKey.get(item.cardKey)
+    // Reviewed today, this facet leaves the other out: the other no longer competes.
+    if (!competes(other) || (card !== undefined && reviewedToday(card, now))) return true
     return card !== undefined && preferred(card, other, item.facet)
   }
 }
@@ -292,7 +300,12 @@ function remainingQuota(
 // its last review. A new card is answered once on its first day: D27 schedules it on a later one,
 // and a most failed session asks only forgotten cards, which have at least two answers (D96).
 function isFirstAnsweredToday(card: Card, now: Date): boolean {
-  return card.reps === 1 && studyDay(card.lastReview) === studyDay(now)
+  return card.reps === 1 && reviewedToday(card, now)
+}
+
+// Every answer reschedules its card, so its last review is the latest answer (D116).
+function reviewedToday(card: Card, now: Date): boolean {
+  return studyDay(card.lastReview) === studyDay(now)
 }
 
 // In proportion to what each kind offers, so that none starves when room is short (D62): the first
