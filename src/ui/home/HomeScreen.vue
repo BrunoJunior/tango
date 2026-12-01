@@ -11,7 +11,9 @@ import {
   type Session,
   type SessionSize,
 } from '../../application/session.ts'
+import { loadLatestScores, type FinishedSession } from '../../application/stats.ts'
 import AppButton from '../shared/AppButton.vue'
+import LastScoreTile from '../shared/LastScoreTile.vue'
 import { useSession } from '../session/use-session.ts'
 
 const router = useRouter()
@@ -36,7 +38,11 @@ const sizeLabel = computed(() => {
   return questions < available ? ` (${questions} / ${available})` : ` (${questions})`
 })
 
+/** The last finished sessions, oldest first; null until read, or when the read fails (D109). */
+const scores = ref<readonly FinishedSession[] | null>(null)
+
 let refreshes = 0
+let scoreRefreshes = 0
 
 /**
  * Reads the session to resume, then, if none, the size of the session to start, and shows both at
@@ -48,6 +54,8 @@ async function refreshHome(): Promise<void> {
   const refresh = ++refreshes
   const now = new Date()
   const latest = await logged(settleLatestSession(now))
+  // Once settled, which may have scored the latest session; beside the count, never delaying it.
+  void refreshScores()
   const counted = latest ? null : await logged(nextSessionSize(now))
   if (refresh !== refreshes) return
   resumable.value = latest
@@ -56,6 +64,14 @@ async function refreshHome(): Promise<void> {
 }
 // Home shows again each time it is routed to: after a session or another screen.
 void refreshHome()
+
+/** Shows the latest scores, or none when there is none or the read fails (D109). */
+async function refreshScores(): Promise<void> {
+  // Its own count: a start or resume changes no score, so it drops none of them.
+  const refresh = ++scoreRefreshes
+  const latest = await logged(loadLatestScores())
+  if (refresh === scoreRefreshes) scores.value = latest
+}
 
 async function logged<T>(read: Promise<T>): Promise<T | null> {
   try {
@@ -132,4 +148,6 @@ function openSession(shown: Session, position: number): void {
   >
     Réviser{{ sizeLabel }}
   </AppButton>
+  <!-- Below the button, never before it: shown first, the button would push it down (D109). -->
+  <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
 </template>

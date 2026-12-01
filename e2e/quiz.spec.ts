@@ -321,7 +321,8 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   const review = page.getByRole('button', { name: 'Réviser', exact: true })
   await expect(review).toBeDisabled()
   await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
-  await expect(page.getByRole('heading', { level: 2 })).toBeHidden()
+  // No question left on screen: home's only heading is its score tile's (D109).
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Dernière note')
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 0 }),
@@ -421,9 +422,9 @@ test('the correction of a kanji shows its seen words and readable kun readings',
  * Restores a backup on December 1, 10:00, whose daily quotas are used up by 20 kanji and 10 words
  * answered for the first time this morning: a session holds only the 3 due kanji. Each random draw
  * keeps its position: the session stays in priority order (D50), 言 then 人 then 大, and the right
- * choice comes first. Ends on home.
+ * choice comes first. The backup holds the given sessions. Ends on home.
  */
-async function restoreThreeDueKanji(page: Page): Promise<void> {
+async function restoreThreeDueKanji(page: Page, sessions: readonly object[] = []): Promise<void> {
   await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
   await page.addInitScript(() => {
     Math.random = () => 0.999
@@ -437,7 +438,7 @@ async function restoreThreeDueKanji(page: Page): Promise<void> {
   const due = [...'言人大'].map((kanji, index) =>
     storedCard(`kanji:${kanji}:meaning`, new Date(2026, 11, 1, 7, index), yesterday),
   )
-  await restoreCards(page, [...due, ...answeredToday])
+  await restoreCards(page, [...due, ...answeredToday], sessions)
 }
 
 // The study day of the restored cards: 2026-12-01.
@@ -460,8 +461,12 @@ function storedCard(cardKey: string, due: Date, lastReview: Date) {
   }
 }
 
-/** Restores a backup holding only `cards`, from the Sauvegarde screen. Ends on home. */
-async function restoreCards(page: Page, cards: readonly object[]): Promise<void> {
+/** Restores a backup holding only `cards` and `sessions`, from the Sauvegarde screen. Ends on home. */
+async function restoreCards(
+  page: Page,
+  cards: readonly object[],
+  sessions: readonly object[] = [],
+): Promise<void> {
   await page.goto('/')
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
@@ -474,7 +479,7 @@ async function restoreCards(page: Page, cards: readonly object[]): Promise<void>
         cards,
         reviews: [],
         notes: [],
-        sessions: [],
+        sessions,
       }),
     ),
   })
@@ -666,4 +671,74 @@ test('the home button tells what is on offer when the cap cuts the session', asy
   // 60 due words and 20 new kanji: 80 on offer, 50 questions.
   await page.getByRole('button', { name: 'Réviser (50 / 80)', exact: true }).click()
   await expectQuestion(page, 1, 50)
+})
+
+test('the last score tile shows the latest scores, on home and Stats, and opens their table', async ({
+  page,
+}) => {
+  // No finished session yet: no score tile (D109). Checked on Stats, which shows its statistics
+  // all at once: on home, nothing tells that the scores were read.
+  await page.goto('/#/stats')
+  await expect(page.getByRole('heading', { name: 'Complétion JLPT' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dernière note' })).toBeHidden()
+  await page.goto('/#/scores')
+  await expect(page.getByText('Aucune session terminée pour l’instant.')).toBeVisible()
+
+  await restoreThreeDueKanji(page, [
+    {
+      id: 'earlier',
+      type: 'normal',
+      startedAt: new Date(2026, 10, 30, 9, 0).toISOString(),
+      endedAt: new Date(2026, 10, 30, 9, 10).toISOString(),
+      score: 7.5,
+    },
+    // Interrupted on a previous study day: not resumable, and without a score.
+    { id: 'interrupted', type: 'normal', startedAt: new Date(2026, 10, 30, 18, 0).toISOString() },
+  ])
+  // The whole tile is a link, named by the last score; the chart is hidden from screen readers.
+  const tile = page.getByRole('link', { name: /^Dernière note/u })
+  await expect(tile).toHaveAccessibleName(
+    /^Dernière note\s*7,5 \/ 20\s*Session terminée le lun\. 30 nov\.$/u,
+  )
+
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await answerTwoOfThree(page)
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expectQuestion(page, 3, 3)
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await page.getByRole('button', { name: "J'avais juste" }).click()
+  await expect(page.getByText('Note : 16,7 / 20')).toBeVisible()
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
+
+  // Read again on the way back: the session just finished is the last one.
+  await expect(tile).toHaveAccessibleName(
+    /^Dernière note\s*16,7 \/ 20\s*Session terminée le mar\. 1 déc\.$/u,
+  )
+  // Seven places, the two bars in the last ones; no table in the tile.
+  await expect(tile.locator('svg[viewBox="0 0 7 100"] rect')).toHaveCount(2)
+  await expect(tile.getByText('Voir les valeurs')).toHaveCount(0)
+
+  const rows = page.getByRole('row')
+  const expectScoresScreen = () =>
+    expect(rows).toHaveText([
+      /^Session\s*Note$/u,
+      /^lun\. 30 nov\., 09:10\s*7,5 \/ 20$/u,
+      /^mar\. 1 déc\., 10:\d\d\s*16,7 \/ 20$/u,
+    ])
+  await tile.click()
+  await expect(page.getByRole('heading', { name: 'Dernières notes', level: 2 })).toBeVisible()
+  await expectScoresScreen()
+  // A sub-screen right above home: back leads home (D82).
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+
+  // The same tile on Stats, under its h3; its sub-screen stacks once above Stats (D98).
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Dernière note', level: 3 })).toBeVisible()
+  await tile.click()
+  await expectScoresScreen()
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
 })

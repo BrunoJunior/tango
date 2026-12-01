@@ -6,18 +6,24 @@ import {
   completionPercentText,
   loadDailyActivity,
   loadJlptCompletion,
+  loadLatestScores,
   type DailyActivity,
+  type FinishedSession,
   type LevelCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
+import BarChart from '../shared/BarChart.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
-import DailyBarChart from './DailyBarChart.vue'
+import LastScoreTile from '../shared/LastScoreTile.vue'
+import TileChevron from '../shared/TileChevron.vue'
 import { subScreenState } from '../router.ts'
 
 const completion = ref<readonly LevelCompletion[] | null>(null)
 /** Number of most failed items; null until read. */
 const mostFailedCount = ref<number | null>(null)
 const daily = ref<readonly DailyActivity[] | null>(null)
+/** The last finished sessions, oldest first; null until read (D109). */
+const scores = ref<readonly FinishedSession[] | null>(null)
 const error = ref<string | null>(null)
 
 /** One row per level, its text the equivalent of its bar: « 2 / 79 (2 %) ». */
@@ -55,13 +61,15 @@ const browseState = subScreenState()
 
 onMounted(async () => {
   try {
-    const [levels, mostFailed, activity] = await Promise.all([
+    const [levels, mostFailed, latestScores, activity] = await Promise.all([
       loadJlptCompletion(),
       loadMostFailed(),
+      loadLatestScores(),
       loadDailyActivity(new Date()),
     ])
     completion.value = levels
     mostFailedCount.value = mostFailed.length
+    scores.value = latestScores
     daily.value = activity
   } catch (cause) {
     console.error(cause)
@@ -105,26 +113,17 @@ onMounted(async () => {
           </p>
           <p v-else>Aucun élément oublié pour l’instant.</p>
         </div>
-        <svg
-          v-if="mostFailedCount > 0"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-          class="size-6 text-accent"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linejoin="round"
-        >
-          <path d="M9 5l7 7-7 7" />
-        </svg>
+        <TileChevron v-if="mostFailedCount > 0" />
       </AppTile>
     </section>
-    <!-- Daily charts last, below the tile (D99). -->
+    <!-- Home's tile, below the most failed one; none without a finished session (D109). -->
+    <LastScoreTile v-if="scores" :scores="scores" heading="h3" />
+    <!-- Daily charts last, below the tiles (D99). -->
     <template v-if="charts">
       <AppTile aria-labelledby="daily-answers" class="flex flex-col gap-3">
         <h3 id="daily-answers" class="text-lg font-bold">Réponses par jour</h3>
         <p>Les 30 derniers jours d’étude, aujourd’hui compris.</p>
-        <DailyBarChart
+        <BarChart
           :days="charts.days"
           :values="charts.answers"
           :max="charts.maxAnswers"
@@ -140,7 +139,7 @@ onMounted(async () => {
           Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
           jours sans réponse.
         </p>
-        <DailyBarChart
+        <BarChart
           :days="charts.days"
           :values="charts.errorRates"
           :max="1"

@@ -42,6 +42,7 @@ export type { FrenchQuestion, MultipleChoice, QuizKanji, ResumableSession, Sessi
 export type { FuriganaSegment } from '../domain/reference/furigana.ts'
 export { questionForm } from '../domain/reference/question-form.ts'
 export { formatReading } from '../domain/reference/reading.ts'
+export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export type { Status } from '../domain/card/status.ts'
 export { finishSession } from '../infrastructure/database.ts'

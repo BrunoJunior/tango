@@ -8,7 +8,12 @@ import {
 } from '../domain/card/card.ts'
 import type { CardNote } from '../domain/card/card-note.ts'
 import type { Review } from '../domain/card/review.ts'
-import { sessionScore, type SessionRecord } from '../domain/session/session-record.ts'
+import {
+  isFinished,
+  sessionScore,
+  type FinishedSession,
+  type SessionRecord,
+} from '../domain/session/session-record.ts'
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings.ts'
 import { studyDay } from '../domain/card/study-day.ts'
 
@@ -104,6 +109,14 @@ export function finishSession(sessionId: string, endedAt: Date): Promise<number>
 /** The session started last, if any. */
 export function loadLatestSession(): Promise<SessionRecord | undefined> {
   return db.sessions.orderBy('startedAt').last()
+}
+
+/**
+ * The last `count` finished sessions, latest first: the start index is walked back until enough
+ * are found, interrupted ones skipped (D109).
+ */
+export function loadFinishedSessions(count: number): Promise<FinishedSession[]> {
+  return db.sessions.orderBy('startedAt').reverse().filter(isFinished).limit(count).toArray()
 }
 
 /** The reviews saved in the session. */

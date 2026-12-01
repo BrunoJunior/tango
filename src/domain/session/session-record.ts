@@ -27,6 +27,14 @@ export interface SessionRecord {
   readonly score?: number
 }
 
+/** A session ended by its last answer, with its score (D75). */
+export type FinishedSession = SessionRecord & { readonly endedAt: Date; readonly score: number }
+
+/** Whether the session is finished; an interrupted one has neither end nor score (D75). */
+export function isFinished(session: SessionRecord): session is FinishedSession {
+  return session.score !== undefined
+}
+
 /** An interrupted session that can be resumed at `position`, its first unanswered question. */
 export interface ResumableSession {
   readonly id: string
@@ -68,4 +76,9 @@ export function sessionScore(paths: readonly AnswerPath[]): number {
     paths.filter((path) => path === 'L+').length + paths.filter((path) => path === 'Q+').length / 2
   // Multiplying first keeps exact scores exact: 3.5 × 20 / 25 is 2.8, 3.5 / 25 × 20 is not.
   return (points * 20) / paths.length
+}
+
+/** The score as shown: one decimal at most, French style, « 16,7 / 20 » (D76). */
+export function scoreText(score: number): string {
+  return `${score.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} / 20`
 }
