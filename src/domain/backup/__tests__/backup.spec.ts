@@ -415,7 +415,7 @@ describe('parseBackup', () => {
     ],
     [
       { dailyNewFrJp: undefined },
-      'Nouveaux mots fr_jp par jour : nombre entier de 0 à 100 attendu',
+      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
     ],
     [{ theme: 'dark' }, 'clé inattendue « theme »'],
   ])('rejects settings with %o', (settings, message) => {

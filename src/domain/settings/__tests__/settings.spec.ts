@@ -46,10 +46,13 @@ describe('checkSettings', () => {
     [{ dailyNewWords: 2.5 }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
     // An empty or unreadable number input gives back a string.
     [{ dailyNewWords: '' }, 'Nouveaux mots par jour : nombre entier de 0 à 100 attendu'],
-    [{ dailyNewFrJp: 101 }, 'Nouveaux mots fr_jp par jour : nombre entier de 0 à 100 attendu'],
+    [
+      { dailyNewFrJp: 101 },
+      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
+    ],
     [
       { dailyNewFrJp: undefined },
-      'Nouveaux mots fr_jp par jour : nombre entier de 0 à 100 attendu',
+      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
     ],
     [{ maxSessionQuestions: 9 }, 'Taille maximale de session : nombre entier de 10 à 200 attendu'],
     [

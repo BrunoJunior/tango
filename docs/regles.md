@@ -10,9 +10,9 @@
 | Kanji | le caractère | `sens` uniquement (pas encore les lectures) |
 | Vocabulaire | rang dans le CSV | `jp_fr` (japonais vers français) ; `fr_jp` (français vers japonais, D101, D102) |
 
-- Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. `fr_jp` remplace `jp_fr` lors d'une révision.
+- Règle `fr_jp` : on ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans le même quiz. Validé (D103) : les deux facettes alternent (voir ci-dessous).
 - Validé (D101, V1) : la question `fr_jp` (#56) montre la traduction du mot, sous « Français → japonais », et sa catégorie ; le mot japonais est attendu. Elle est posée pour une carte `word:<rang>:fr_jp` due, comme toute révision, ou pour un nouveau `fr_jp` (§9, D102).
-- Proposé (D103, V1) : « `fr_jp` remplace `jp_fr` » est définitif. Dès que sa carte `fr_jp` existe (première réponse `fr_jp`), un mot n'est plus demandé qu'en `fr_jp` : sa carte `jp_fr` n'entre plus dans aucune session, ni normale ni « plus ratés ». Produire un mot suppose de le reconnaître. La carte `jp_fr` est gardée telle quelle : historique, mots vus (§13), déblocage du mot (§5), sauvegarde.
+- Validé (D103, V1) : un mot qui a ses deux cartes garde les deux facettes, chacune programmée par FSRS. Dans une session, une seule facette par mot : si une seule est due, elle est posée ; si les deux sont dues, celle révisée le moins récemment ; à égalité, la `fr_jp`. La facette écartée reste due et passe en priorité la fois suivante. La priorité change donc après chaque présentation ; quand seule la facette non prioritaire est due, elle est posée et la priorité ne change pas.
 
 ## 2. Composition d'un quiz (existant)
 
@@ -181,7 +181,7 @@ Lecture de l'historique (format réel, vérifié) :
 - Nouveautés limitées **par jour** : 20 kanji + 10 mots + 10 mots `fr_jp` par défaut, réglables (§16). Une 2e session dans la journée ne contient que les révisions dues, plus le reste du quota du jour s'il en reste.
 - Facette `fr_jp` : carte FSRS distincte. Validé (D102) : un mot devient un nouveau `fr_jp` quand sa carte `jp_fr` atteint le statut `connu` ou mieux (statuts au lancement de la session) ; comme toute nouveauté, sa carte `fr_jp` est créée à sa première réponse enregistrée. Les nouveaux `fr_jp` sont pris dans l'ordre du CSV (ordre d'apprentissage des mots), dans la limite du quota : les mots déjà `connu` au déploiement arrivent 10 par jour, pas tous d'un coup. Un mot dont la carte `jp_fr` est due n'est pas proposé en `fr_jp` ce jour-là : la session poserait les deux facettes ; il le sera une fois la `jp_fr` révisée, si elle reste `connu`.
 - On ne teste jamais `jp_fr` et `fr_jp` d'un même mot dans la même session.
-- Validé (D101) : une carte `fr_jp` due est une révision due comme une autre (elle compte dans le bouton de l'accueil, D87), hors quota. Proposé (D103) : un mot qui a une carte `fr_jp` n'offre plus sa carte `jp_fr`, due ou non : il est trié parmi les révisions par la date de sa carte `fr_jp` seule, et la coupe à la taille maximale ne peut plus l'écarter à cause de l'autre facette. La session « plus ratés » suit la même règle.
+- Validé (D101) : une carte `fr_jp` due est une révision due comme une autre (elle compte dans le bouton de l'accueil, D87), hors quota. Validé (D103) : si les deux cartes d'un mot sont dues, seule celle révisée le moins récemment entre en session (§1) ; ce choix se fait avant la taille maximale : la coupe ne peut pas écarter un mot à cause de son autre facette. L'autre reste due pour une session suivante.
 - Taille maximale d'une session : **50 questions par défaut**, réglable dans l'écran de paramètres (§16, D46). Les révisions dues passent en premier, les plus en retard d'abord. Les nouveautés ne sont ajoutées que s'il reste de la place.
 - Validé (D62) : révisions dues de kanji et de mots triées ensemble ; à date égale, les kanji avant les mots. La place restante est partagée entre nouveaux kanji, nouveaux mots et nouveaux `fr_jp` au prorata de ce que chacun offre (reste du quota, parmi les éléments disponibles) : 15 places pour 20 kanji et 10 mots donnent 10 kanji et 5 mots ; 20 places pour 20 kanji, 10 mots et 10 `fr_jp` donnent 10 kanji, 5 mots et 5 `fr_jp` (D102).
 - Validé (D63) : le déblocage se calcule sur les cartes lues au lancement de la session.
@@ -236,7 +236,7 @@ Validé :
 - « Plus ratés » = tri par nombre d'oublis (`lapses` dans FSRS).
 - L'écran des plus ratés montre ces éléments et un bouton qui lance une session sur eux. Les révisions de cette session mettent FSRS à jour normalement.
 - Validé (D96) : l'écran Statistiques a une tuile « Les plus ratés » avec leur nombre (« 14 éléments »). Ce sont les kanji et les mots oubliés au moins une fois, les plus oubliés d'abord ; à égalité, la date de révision la plus proche d'abord, puis les kanji avant les mots ; au plus la taille maximale de session (50 par défaut, §16). Aucun élément oublié : « Aucun élément oublié pour l'instant. », la tuile n'ouvre rien.
-- Validé (D101) : une carte `fr_jp` oubliée est un élément le plus raté comme une autre ; sa fiche porte la ligne « Question : Français → japonais ». Proposé (D103) : un mot qui a une carte `fr_jp` n'y figure que par elle, si elle a été oubliée ; sa carte `jp_fr` n'y figure plus, même oubliée (elle n'est plus révisée).
+- Validé (D101) : une carte `fr_jp` oubliée est un élément le plus raté comme une autre ; sa fiche porte la ligne « Question : Français → japonais ». Validé (D103) : un mot n'y figure qu'une fois, par la facette qui a le plus d'oublis ; à égalité, celle révisée le moins récemment, puis la `fr_jp`.
 - Validé (D98) : la tuile ouvre l'écran de parcours, une fiche à la fois, dans cet ordre : glisser vers la gauche pour la suivante, vers la droite pour la précédente, ou « Précédent » / « Suivant », avec la position (« 3 / 14 »). La fiche montre ce que montre la correction, plus le nombre d'oublis et le statut. Un bandeau dans le coin dit « Kanji » ou « Vocabulaire », sur la fiche comme sur la correction. Le retour arrière ramène à Statistiques.
 - Validé (D96, D97) : le bouton « Réviser les plus ratés (N) » de l'écran de parcours lance une session sur exactement ces éléments, dans cet ordre, sans nouveauté. Les cartes ne sont pas forcément dues : elles sont révisées en avance. La session est enregistrée avec le type `mostFailed`, notée sur 20, et reprise depuis l'accueil comme une session normale (une seule session à la fois). Elle s'ouvre juste au-dessus de l'accueil : le retour arrière pendant la session mène à l'accueil. Tant qu'une session peut être reprise, aucune autre ne démarre : l'écran de parcours affiche « Une session est en cours : reprends-la depuis l'accueil. » à la place du bouton. Le nombre du bouton de l'accueil (D87) ne compte que la session normale.
 
@@ -297,7 +297,7 @@ Validé :
 | --- | --- | --- |
 | Nouveaux kanji par jour | 20 | 0 à 100 (0 : pas de nouveau kanji) |
 | Nouveaux mots par jour | 10 | 0 à 100 (0 : pas de nouveau mot) |
-| Nouveaux mots fr_jp par jour | 10 | 0 à 100 (0 : pas de nouveau `fr_jp`, D102) |
+| Nouveaux mots français → japonais par jour | 10 | 0 à 100 (0 : pas de nouveau `fr_jp`, D102) |
 | Taille maximale de session | 50 | 10 à 200 |
 | Rétention cible | 90 % | 70 à 97 % |
 

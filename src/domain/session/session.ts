@@ -42,8 +42,8 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * cards: the statuses at session start) and the new fr_jp items (CSV order, words whose jp_fr card
  * is known or better, D102), each within what is left of its daily quota. Capped at the maximum
  * session size: the due cards fill it first, the new items share what is left (D62). Quotas and cap
- * come from the settings (D88). Once a word has a fr_jp card, its jp_fr card is no longer asked
- * (D103). Cards of unknown items are ignored.
+ * come from the settings (D88). One facet per word: of two due facets, the one reviewed least
+ * recently (D103). Cards of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -99,13 +99,13 @@ function onOffer<K extends RankedKanji, W extends UnlockableWord>(
 ): OnOffer<SessionItem<K, W>> {
   const kanjiItems = kanjiInLearningOrder(kanji)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  const asked = oneFacetPerWord(cardsByKey)
+  const asked = oneFacetPerWord(cardsByKey, (card) => isDue(card, now), reviewedFirst)
   const wordItems = wordsInCsvOrder(words, 'jp_fr')
   const frJpItems = wordsInCsvOrder(words, 'fr_jp')
   const isNew = (item: SessionItem<K, W>) => !cardsByKey.has(item.cardKey)
   return {
     due: dueItems<SessionItem<K, W>>(
-      [...kanjiItems, ...wordItems.filter(asked), ...frJpItems],
+      [...kanjiItems, ...wordItems, ...frJpItems].filter(asked),
       cards,
       now,
     ),
@@ -144,8 +144,8 @@ export type FailedItem<K, W> = SessionItem<K, W> & {
  * The items forgotten at least once, most lapses first, at most `max` (the maximum session size):
  * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
  * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
- * early. No new item: an item without a card has no lapse. Once a word has a fr_jp card, its
- * jp_fr card is left out, as in `composeSession` (D103). Cards of unknown items are ignored.
+ * early. No new item: an item without a card has no lapse. One facet per word: the one with the
+ * most lapses, then the one reviewed least recently (D96, D103). Cards of unknown items are ignored.
  */
 export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -156,9 +156,9 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   const items: SessionItem<K, W>[] = [
     ...kanjiInLearningOrder(kanji),
-    ...wordsInCsvOrder(words, 'jp_fr').filter(oneFacetPerWord(cardsByKey)),
+    ...wordsInCsvOrder(words, 'jp_fr'),
     ...wordsInCsvOrder(words, 'fr_jp'),
-  ]
+  ].filter(oneFacetPerWord(cardsByKey, (card) => card.lapses > 0, failedMore))
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
   return cards
@@ -172,17 +172,39 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
 }
 
 /**
- * Whether the item may be asked: not the jp_fr item of a word that has a fr_jp card. Producing a
- * word implies recognizing it, so fr_jp replaces jp_fr for good (regles.md §1, D103): a session
- * never asks both facets of a word, whatever the cut at the maximum session size.
+ * Whether the item may be asked: a session never asks both facets of a word (regles.md §1, D103).
+ * When the card of the other facet competes (`competes`), the item is kept only if its own card
+ * exists and is `preferred` to the other. Decided from the cards before any sort or cut, so the
+ * cut at the maximum session size never drops a word because of its other facet.
  */
 function oneFacetPerWord(
   cardsByKey: ReadonlyMap<string, Card>,
+  competes: (card: Card) => boolean,
+  preferred: (card: Card, other: Card, facet: WordFacet) => boolean,
 ): <K, W extends { readonly rank: number }>(item: SessionItem<K, W>) => boolean {
-  return (item) =>
-    item.kind !== 'word' ||
-    item.facet === 'fr_jp' ||
-    !cardsByKey.has(wordFrJpCardKey(item.word.rank))
+  return (item) => {
+    if (item.kind !== 'word') return true
+    const { rank } = item.word
+    const other = cardsByKey.get(
+      item.facet === 'jp_fr' ? wordFrJpCardKey(rank) : wordJpFrCardKey(rank),
+    )
+    if (other === undefined || !competes(other)) return true
+    const card = cardsByKey.get(item.cardKey)
+    return card !== undefined && preferred(card, other, item.facet)
+  }
+}
+
+// The facets take turns: the one reviewed least recently first, fr_jp on a tie (D103).
+function reviewedFirst(card: Card, other: Card, facet: WordFacet): boolean {
+  const gap = card.lastReview.getTime() - other.lastReview.getTime()
+  return gap < 0 || (gap === 0 && facet === 'fr_jp')
+}
+
+function failedMore(card: Card, other: Card, facet: WordFacet): boolean {
+  return (
+    card.lapses > other.lapses ||
+    (card.lapses === other.lapses && reviewedFirst(card, other, facet))
+  )
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */

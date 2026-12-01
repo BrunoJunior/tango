@@ -29,7 +29,7 @@ test('the next session and the home button follow the maximum session size', asy
   await openSettingsScreen(page)
   await expect(page.getByLabel('Nouveaux kanji par jour')).toHaveValue('20')
   await expect(page.getByLabel('Nouveaux mots par jour')).toHaveValue('10')
-  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('10')
+  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('10')
   await expect(sessionSizeInput(page)).toHaveValue('50')
   await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
 
@@ -72,7 +72,7 @@ test('the settings survive a backup export and restore', async ({
 }, testInfo) => {
   await page.goto('/#/settings')
   await saveSettings(page, {
-    'Nouveaux mots fr_jp par jour': '7',
+    'Nouveaux mots français → japonais par jour': '7',
     'Taille maximale de session': '12',
     'Rétention cible': '85',
   })
@@ -94,7 +94,7 @@ test('the settings survive a backup export and restore', async ({
   )
   await openSettingsScreen(freshPage)
 
-  await expect(freshPage.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('7')
+  await expect(freshPage.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('7')
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
   await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
   await freshContext.close()
@@ -119,7 +119,7 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
   page,
 }) => {
   await page.goto('/#/settings')
-  await saveSettings(page, { 'Nouveaux mots fr_jp par jour': '4' })
+  await saveSettings(page, { 'Nouveaux mots français → japonais par jour': '4' })
   await openBackupScreen(page)
 
   // Exported before the fr_jp quota (D104).
@@ -148,5 +148,5 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
   await openSettingsScreen(page)
 
   await expect(sessionSizeInput(page)).toHaveValue('12')
-  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('4')
+  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('4')
 })

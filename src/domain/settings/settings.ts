@@ -29,7 +29,7 @@ export const SETTING_BOUNDS: Readonly<
 > = {
   dailyNewKanji: { label: 'Nouveaux kanji par jour', min: 0, max: 100 },
   dailyNewWords: { label: 'Nouveaux mots par jour', min: 0, max: 100 },
-  dailyNewFrJp: { label: 'Nouveaux mots fr_jp par jour', min: 0, max: 100 },
+  dailyNewFrJp: { label: 'Nouveaux mots français → japonais par jour', min: 0, max: 100 },
   maxSessionQuestions: { label: 'Taille maximale de session', min: 10, max: 200 },
   targetRetention: { label: 'Rétention cible', min: 70, max: 97, unit: ' %' },
 }

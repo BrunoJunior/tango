@@ -81,8 +81,8 @@ test('the fr_jp quota follows the settings', async ({ page }) => {
     Array.from({ length: 15 }, (_, index) => index + 1),
   )
   await page.getByRole('link', { name: 'Paramètres' }).click()
-  await expect(page.getByLabel('Nouveaux mots fr_jp par jour')).toHaveValue('10')
-  await page.getByLabel('Nouveaux mots fr_jp par jour').fill('3')
+  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('10')
+  await page.getByLabel('Nouveaux mots français → japonais par jour').fill('3')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
   await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
@@ -90,22 +90,33 @@ test('the fr_jp quota follows the settings', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Réviser (3)', exact: true })).toBeVisible()
 })
 
-test('once its fr_jp card exists, a word is no longer asked from Japanese to French', async ({
+test('a word with both cards due is asked in the facet reviewed least recently, in turns', async ({
   page,
 }) => {
-  // 子供 (rank 224, « enfant »).
+  // 子供 (rank 224, « enfant »): its new fr_jp item on day 1.
   await restore(page, [224])
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
-  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(page.getByText('Session terminée.')).toBeVisible()
+  await answerDontKnow(page)
   expect((await storedCardKeys(page)).sort()).toEqual(['word:224:fr_jp', 'word:224:jp_fr'])
 
-  // Both cards due: only the fr_jp one is asked (D103).
+  // Both cards due: the jp_fr one, reviewed on 20 November, before the fr_jp one (D103).
   await page.clock.setSystemTime(new Date(2026, 11, 21, 10, 0))
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
+  await answerDontKnow(page)
+
+  // Next study day, both due again: the other facet's turn.
+  await page.clock.setSystemTime(new Date(2026, 11, 22, 10, 0))
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
   await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
 })
+
+async function answerDontKnow(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByText('Session terminée.')).toBeVisible()
+}
