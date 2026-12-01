@@ -9,6 +9,7 @@ describe('DEFAULT_SETTINGS', () => {
       dailyNewFrJp: 10,
       maxSessionQuestions: 50,
       targetRetention: 90,
+      theme: 'system',
     })
   })
 })
@@ -21,6 +22,7 @@ describe('checkSettings', () => {
       dailyNewFrJp: 0,
       maxSessionQuestions: 10,
       targetRetention: 70,
+      theme: 'system',
     }
     const highest = {
       dailyNewKanji: 100,
@@ -28,14 +30,19 @@ describe('checkSettings', () => {
       dailyNewFrJp: 100,
       maxSessionQuestions: 200,
       targetRetention: 97,
+      theme: 'dark',
     }
 
     expect(checkSettings(lowest)).toEqual(lowest)
     expect(checkSettings(highest)).toEqual(highest)
   })
 
+  it.each(['system', 'light', 'dark'])('accepts the %s theme', (theme) => {
+    expect(checkSettings({ ...DEFAULT_SETTINGS, theme })).toEqual({ ...DEFAULT_SETTINGS, theme })
+  })
+
   it('keeps only the settings', () => {
-    expect(checkSettings({ ...DEFAULT_SETTINGS, theme: 'dark' } as object)).toEqual(
+    expect(checkSettings({ ...DEFAULT_SETTINGS, language: 'fr' } as object)).toEqual(
       DEFAULT_SETTINGS,
     )
   })
@@ -63,6 +70,8 @@ describe('checkSettings', () => {
     [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [{ targetRetention: undefined }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [{ targetRetention: NaN }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
+    [{ theme: 'blue' }, 'Thème : system, light ou dark attendu'],
+    [{ theme: undefined }, 'Thème : system, light ou dark attendu'],
   ])('refuses %o with a French message naming the setting', (value, message) => {
     expect(() => checkSettings({ ...DEFAULT_SETTINGS, ...value })).toThrow(message)
   })

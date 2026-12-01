@@ -1,6 +1,6 @@
 # Identité visuelle
 
-> Piste « Ciel d'encre, verre poli » (#65, D105). Appliquée par #66, en clair et en sombre (le sombre suit le réglage du téléphone) ; #67 ajoute le choix du thème dans les Paramètres. Maquettes : `maquettes/identite-visuelle.html` (source, à ouvrir dans un navigateur), capture ci-dessous.
+> Piste « Ciel d'encre, verre poli » (#65, D105). Appliquée par #66, en clair et en sombre (le sombre suit le réglage du téléphone) ; #67 ajoute le choix du thème dans les Paramètres, qui l'emporte sur le téléphone (D107). Maquettes : `maquettes/identite-visuelle.html` (source, à ouvrir dans un navigateur), capture ci-dessous.
 
 ![Maquettes de l'accueil, d'une question et des statistiques, en clair puis en sombre](maquettes/identite-visuelle.png)
 
@@ -15,7 +15,7 @@
 
 ## Palette
 
-Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardés ; les nouveaux sont marqués « nouveau ».
+Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardés ; les nouveaux sont marqués « nouveau ». Valeurs sombres écrites deux fois, à garder identiques : sous `prefers-color-scheme: dark` et pour le sombre choisi dans les Paramètres (`:root[data-theme='dark']`, D107).
 
 | Jeton | Clair | Sombre | Rôle |
 | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 ## Icônes
 
 - Icône de l'appli : inchangée (D33), le kanji 単 en blanc sur l'indigo `#1e3a5f`. `theme_color` du manifeste : `#1e3a5f` ; `background_color` (écran de démarrage) : `#f2f6fc`.
-- Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
+- Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Un thème choisi dans les Paramètres pointe leur `media` sur lui (D107). Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
 
