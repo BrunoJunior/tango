@@ -10,13 +10,13 @@ import { router } from './ui/router.ts'
 void navigator.storage?.persist()
 
 // Before mounting: the screens never show in the other theme. The stored settings decide; unread,
-// the phone's theme stays and the app still starts.
+// the phone's theme stays and the app still starts. A database open that hangs (e.g. blocked by an
+// older tab) must not leave a blank screen: mount after 300 ms at most, the theme follows on read.
 // shortcut: the empty page before this read shows the phone's theme (tens of ms, after the
 // splash screen); mirror the theme in localStorage, read by an inline script, if it is noticed.
-try {
-  applyTheme((await loadSettings()).theme)
-} catch (cause) {
-  console.error(cause)
-}
+const themeApplied = loadSettings()
+  .then((settings) => applyTheme(settings.theme))
+  .catch((cause: unknown) => console.error(cause))
+await Promise.race([themeApplied, new Promise((resolve) => setTimeout(resolve, 300))])
 
 createApp(App).use(router).mount('#app')
