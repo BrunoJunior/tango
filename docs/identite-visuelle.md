@@ -1,6 +1,6 @@
 # Identité visuelle
 
-> Piste « Ciel d'encre, verre poli » (#65, D105). L'application est #66 (clair) et #67 (sombre). Maquettes : `maquettes/identite-visuelle.html` (source, à ouvrir dans un navigateur), capture ci-dessous.
+> Piste « Ciel d'encre, verre poli » (#65, D105). Appliquée par #66, en clair et en sombre (le sombre suit le réglage du téléphone) ; #67 ajoute le choix du thème dans les Paramètres. Maquettes : `maquettes/identite-visuelle.html` (source, à ouvrir dans un navigateur), capture ci-dessous.
 
 ![Maquettes de l'accueil, d'une question et des statistiques, en clair puis en sombre](maquettes/identite-visuelle.png)
 
