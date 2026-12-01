@@ -623,6 +623,19 @@ describe('composeSession with fr_jp cards', () => {
     ])
   })
 
+  it('never asks the jp_fr card on the study day the fr_jp card was reviewed', () => {
+    // Both were due; the fr_jp card, reviewed least recently, was asked this evening (D103).
+    const cards = [
+      knownWordCard(1, { due: YESTERDAY }),
+      frJpCard(1, { lastReview: NOW, due: new Date(2026, 11, 9, 20, 0) }),
+    ]
+
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(
+      sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+    ).toEqual(['word:1:jp_fr'])
+  })
+
   it('offers a new fr_jp item on the study day after its jp_fr card was reviewed, not using the quota', () => {
     // Ranks 1 to 11 known, none due on the next study day; rank 1 answered this evening.
     const due = new Date(2026, 11, 9, 20, 0)
