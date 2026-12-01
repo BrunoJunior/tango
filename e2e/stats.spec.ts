@@ -102,7 +102,7 @@ test('the daily charts show the answers and the error rate of the last 30 study 
           review(new Date(2026, 9, 31, 9, 0), 'L+', 'Good'), // before the window
           review(new Date(2026, 10, 1, 10, 0), 'Q+', 'Hard'),
           review(new Date(2026, 10, 1, 10, 1), 'Q-', 'Again'),
-          review(new Date(2026, 10, 28, 3, 30), 'L-', 'Again'), // before 4 a.m.: 27 November
+          review(new Date(2026, 10, 28, 3, 30), 'L+', 'Good'), // before 4 a.m.: 27 November
           ...Array.from({ length: 5 }, () => review(new Date(2026, 10, 28, 9, 0), 'L+', 'Good')),
           review(new Date(2026, 10, 30, 9, 0), 'L+', 'Good'),
           review(new Date(2026, 10, 30, 9, 1), 'L-', 'Again'),
@@ -139,7 +139,8 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   // No bar on a day without answers: 1, 27, 28 and 30 November only.
   const errors = page.getByRole('link', { name: 'Taux d’erreur par jour', exact: true })
   await expect(errors.locator('svg rect')).toHaveCount(4)
-  await expect(errors.locator(':has(+ svg) > span')).toHaveText(['100 %', '75 %', '50 %', '25 %'])
+  // The largest rate, 67 %, rounded up to a multiple of 20 % (D114).
+  await expect(errors.locator(':has(+ svg) > span')).toHaveText(['80 %', '60 %', '40 %', '20 %'])
   await errors.click()
   await expect(
     page.getByRole('heading', { name: 'Taux d’erreur par jour', level: 2 }),

@@ -6,6 +6,7 @@ import {
   CHART_DAYS,
   completionPercentText,
   countChartMax,
+  rateChartMax,
   loadAverageScore,
   loadDailyActivity,
   loadJlptCompletion,
@@ -53,6 +54,7 @@ const charts = computed(() => {
     answers: daily.value.map(({ answers }) => answers),
     maxAnswers: countChartMax(Math.max(...daily.value.map(({ answers }) => answers))),
     errorRates: daily.value.map(({ errorRate }) => errorRate),
+    maxErrorRate: rateChartMax(Math.max(...daily.value.map(({ errorRate }) => errorRate ?? 0))),
   }
 })
 
@@ -162,7 +164,13 @@ onMounted(async () => {
             Part des réponses « J’avais faux », « Je ne sais pas » et QCM ratés. Pas de barre les
             jours sans réponse.
           </p>
-          <BarChart :days="charts.days" :values="charts.errorRates" :max="1" percent tone="error" />
+          <BarChart
+            :days="charts.days"
+            :values="charts.errorRates"
+            :max="charts.maxErrorRate"
+            percent
+            tone="error"
+          />
         </AppTile>
       </section>
     </template>
