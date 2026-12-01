@@ -267,4 +267,14 @@ describe('typedAnswerMatches', () => {
     expect(typedAnswerMatches(frJp, '子')).toBe(false)
     expect(typedAnswerMatches(frJp, 'enfant')).toBe(false)
   })
+
+  it('checks a reading against the reading only, in either kana and width (D117)', () => {
+    const reading: QuizItem = { ...jpFr, facet: 'reading', cardKey: 'word:224:reading' }
+
+    expect(typedAnswerMatches(reading, 'こども')).toBe(true)
+    expect(typedAnswerMatches(reading, 'コドモ')).toBe(true)
+    expect(typedAnswerMatches(reading, 'ｺﾄﾞﾓ')).toBe(true)
+    expect(typedAnswerMatches(reading, '子供')).toBe(false)
+    expect(typedAnswerMatches(reading, 'enfant')).toBe(false)
+  })
 })

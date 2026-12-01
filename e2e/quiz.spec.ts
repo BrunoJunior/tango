@@ -410,7 +410,8 @@ test('the correction of a kanji shows its seen words and readable kun readings',
   await page.goBack()
   await page.getByRole('button', { name: 'Réviser' }).click()
 
-  await expectQuestion(page, 1, 31)
+  // 1 due, 20 new kanji, 10 new words, and the new readings of 言う and 言葉 (D117).
+  await expectQuestion(page, 1, 33)
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('言')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByText('い（う）、こと')).toBeVisible()

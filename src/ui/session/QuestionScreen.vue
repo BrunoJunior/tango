@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { questionForm, type Claim, type QuizItem } from '../../application/session.ts'
+import {
+  questionForm,
+  readingQuestion,
+  type Claim,
+  type QuizItem,
+} from '../../application/session.ts'
 import { computed } from 'vue'
 import AppButton from '../shared/AppButton.vue'
 import AppTile from '../shared/AppTile.vue'
@@ -19,10 +24,18 @@ const typedAnswer = defineModel<string>('typedAnswer', { required: true })
 const wordForm = computed(() =>
   props.item.kind === 'word' && props.item.facet === 'jp_fr' ? questionForm(props.item.word) : null,
 )
-/** Asked from French to Japanese: the answer, typed or chosen, is Japanese (D101). */
-const answerLang = computed(() => (props.item.frenchQuestion ? 'ja' : undefined))
+const reading = computed(() =>
+  props.item.kind === 'word' && props.item.facet === 'reading'
+    ? readingQuestion(props.item.word)
+    : null,
+)
+/** Asked from French to Japanese, or the reading: the answer, typed or chosen, is Japanese (D101, D117). */
+const answerLang = computed(() =>
+  props.item.kind === 'word' && props.item.facet !== 'jp_fr' ? 'ja' : undefined,
+)
 const answerLabel = computed(() => {
   if (props.item.kind === 'kanji') return 'Sens'
+  if (reading.value) return 'Lecture'
   return props.item.frenchQuestion ? 'Mot japonais' : 'Traduction'
 })
 
@@ -59,6 +72,13 @@ function onEnter(event: KeyboardEvent): void {
         Autre mot que
         <span lang="ja">{{ item.frenchQuestion.otherWords.join('、') }}</span>
       </p>
+    </template>
+    <!-- The kanji form without furigana: the reading is the answer (D117). -->
+    <template v-else-if="reading">
+      <p class="text-center text-muted">Lecture</p>
+      <h2 class="text-center text-word font-normal" lang="ja">{{ reading.kanjiForm }}</h2>
+      <p v-if="reading.translation" class="text-center text-xl">{{ reading.translation }}</p>
+      <p class="text-center text-muted">{{ reading.category }}</p>
     </template>
     <template v-else-if="wordForm">
       <h2 class="text-center text-word font-normal">

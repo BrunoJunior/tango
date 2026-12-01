@@ -159,6 +159,13 @@ describe('parseLegacyProgress', () => {
       'mot n° 1 : clé inattendue « fr_jp »',
     ],
     [
+      'a word with a reading history',
+      legacyFile({
+        vocab: { '1': { m: 'の', jp_fr: ['vu', 1, 2, '1:?'], reading: ['vu', 1, 2, '1:?'] } },
+      }),
+      'mot n° 1 : clé inattendue « reading »',
+    ],
+    [
       'a word without jp_fr history',
       legacyFile({ vocab: { '1': { m: 'の' } } }),
       'mot n° 1 : tableau [statut, dernier quiz, prochaine révision, historique] attendu',

@@ -92,6 +92,10 @@ function readings(list: readonly string[]): readonly string[] {
             <span class="sr-only">du français vers le japonais</span>
           </dd>
         </template>
+        <template v-if="item.facet === 'reading'">
+          <dt>Question</dt>
+          <dd>Lecture</dd>
+        </template>
         <dt>Catégorie</dt>
         <dd>{{ item.word.category }}</dd>
         <dt>Lecture</dt>

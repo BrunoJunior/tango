@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { frenchQuestion, questionForm, writtenForm } from '../question-form.ts'
+import { frenchQuestion, questionForm, readingQuestion, writtenForm } from '../question-form.ts'
 import { buildWords, KANA_USUAL_REMARK, type WordRow } from '../word.ts'
 
 const JOYO = new Set(['方', '見', '子', '供', '児', '覧', '知', '有'])
@@ -144,5 +144,39 @@ describe('frenchQuestion', () => {
     expect(questionOf(1, rows).otherWords).toEqual(['子供'])
     expect(questionOf(2, rows).otherWords).toEqual(['子'])
     expect(questionOf(4, rows).otherWords).toEqual(['方（ほう）'])
+  })
+})
+
+describe('readingQuestion', () => {
+  it('shows the kanji form alone and the category, not the translation', () => {
+    const { word } = wordOf(1, [row(1, '見る', 'みる')])
+
+    expect(readingQuestion(word)).toEqual({ kanjiForm: '見る', category: 'nom', translation: null })
+  })
+
+  it('adds the translation of a homograph, so that one reading is expected', () => {
+    const rows = [
+      { ...row(1, '方', 'かた'), translation: 'manière ; personne (poli)' },
+      { ...row(2, '方', 'ほう'), translation: 'côté, direction' },
+    ]
+
+    expect(readingQuestion(wordOf(1, rows).word)).toEqual({
+      kanjiForm: '方',
+      category: 'nom',
+      translation: 'manière ; personne (poli)',
+    })
+  })
+
+  it('leaves out the precisions of a translation written in Japanese, which would give it away', () => {
+    const rows = [
+      { ...row(1, '方', 'かた'), translation: 'manière (やり方)' },
+      row(2, '方', 'ほう'),
+    ]
+
+    expect(readingQuestion(wordOf(1, rows).word).translation).toBe('manière')
+  })
+
+  it('refuses a word without kanji form, which has no reading to ask', () => {
+    expect(() => readingQuestion(wordOf(1, [row(1, null, 'ここ')]).word)).toThrow()
   })
 })

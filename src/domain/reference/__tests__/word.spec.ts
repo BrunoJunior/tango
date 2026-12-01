@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { buildWords, isParticle, type ParticleNote, type WordRow } from '../word.ts'
+import {
+  buildWords,
+  hasReadingFacet,
+  isParticle,
+  type ParticleNote,
+  type WordRow,
+} from '../word.ts'
 
-const JOYO = new Set(['人', '方', '見', '時'])
+const JOYO = new Set(['人', '方', '見', '時', '為'])
 
 function row(
   rank: number,
@@ -215,5 +221,22 @@ describe('isParticle', () => {
       false,
       false,
     ])
+  })
+})
+
+describe('hasReadingFacet', () => {
+  it('is true for a word written in jōyō kanji', () => {
+    expect(hasReadingFacet(onlyWord(row(1, '見る', null, 'みる')))).toBe(true)
+  })
+
+  it.each([
+    ['without kanji form', row(1, null, null, 'ここ')],
+    [
+      'usually written in kana, its question shows the kana',
+      row(1, '為る', 'Écrit surtout en kana', 'する'),
+    ],
+    ['written in non-jōyō kanji, its question shows the furigana', row(1, '嘘', null, 'うそ')],
+  ])('is false for a word %s', (_, wordRow) => {
+    expect(hasReadingFacet(onlyWord(wordRow))).toBe(false)
   })
 })

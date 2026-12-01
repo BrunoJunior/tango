@@ -13,7 +13,12 @@ export function wordFrJpCardKey(rank: number): string {
   return `word:${rank}:fr_jp`
 }
 
-const CARD_KEY = /^(?:kanji:\p{Script=Han}:meaning|word:[1-9]\d*:(?:jp_fr|fr_jp))$/u
+/** Key of the card that tests the reading of a word written in kanji (D117). */
+export function wordReadingCardKey(rank: number): string {
+  return `word:${rank}:reading`
+}
+
+const CARD_KEY = /^(?:kanji:\p{Script=Han}:meaning|word:[1-9]\d*:(?:jp_fr|fr_jp|reading))$/u
 
 /** Whether the key has the shape of a kanji meaning card or of a word card. */
 export function isCardKey(key: string): boolean {

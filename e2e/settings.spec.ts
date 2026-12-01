@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// getByLabel matches part of the label, which ends with the bounds: « (10 à 200) ».
+// getByLabel matches part of the label, which ends with the bounds: « (10 à 200) ». The new
+// items labels have none, their tile title gives them (D118): matched exactly.
 function sessionSizeInput(page: Page) {
   return page.getByLabel('Taille maximale de session')
 }
@@ -46,15 +47,16 @@ test('the next session and the home button follow the maximum session size', asy
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
   await openSettingsScreen(page)
-  await expect(page.getByLabel('Nouveaux kanji par jour')).toHaveValue('20')
-  await expect(page.getByLabel('Nouveaux mots par jour')).toHaveValue('10')
-  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('10')
+  await expect(page.getByLabel('Kanji', { exact: true })).toHaveValue('20')
+  await expect(page.getByLabel('Vocabulaire Jp - Fr', { exact: true })).toHaveValue('10')
+  await expect(page.getByLabel('Vocabulaire Fr - Jp', { exact: true })).toHaveValue('10')
+  await expect(page.getByLabel('Lectures', { exact: true })).toHaveValue('10')
   await expect(sessionSizeInput(page)).toHaveValue('50')
   await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
 
   await saveSettings(page, { 'Taille maximale de session': '12' })
   // Edited again: the confirmation must not vouch for an unsaved value.
-  await page.getByLabel('Nouveaux mots par jour').fill('8')
+  await page.getByLabel('Vocabulaire Jp - Fr').fill('8')
   await expect(page.getByRole('status')).toBeHidden()
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
 
@@ -66,18 +68,23 @@ test('the next session and the home button follow the maximum session size', asy
 test('each setting sits in its group', async ({ page }) => {
   await page.goto('/#/settings')
   const groups = {
-    Nouveautés: [
-      'Nouveaux kanji par jour',
-      'Nouveaux mots par jour',
-      'Nouveaux mots français → japonais par jour',
+    'Nouveautés par jour (0 à 100)': [
+      'Kanji',
+      'Vocabulaire Jp - Fr',
+      'Vocabulaire Fr - Jp',
+      'Lectures',
     ],
-    Révisions: ['Taille maximale de session', 'Rétention cible'],
+    Révisions: ['Taille maximale de session (10 à 200)', 'Rétention cible (70 à 97 %)'],
   }
   for (const [name, labels] of Object.entries(groups)) {
     const group = page.getByRole('group', { name })
     await expect(group.getByRole('heading', { name, level: 3 })).toBeVisible()
-    await expect(group.getByRole('spinbutton')).toHaveCount(labels.length)
-    for (const label of labels) await expect(group.getByLabel(label)).toBeVisible()
+    const fields = group.getByRole('spinbutton')
+    await expect(fields).toHaveCount(labels.length)
+    // In screen order, named exactly: the new items fields have no bounds of their own (D118).
+    for (const [index, label] of labels.entries()) {
+      await expect(fields.nth(index)).toHaveAccessibleName(label)
+    }
   }
   const theme = page.getByRole('group', { name: 'Thème' })
   await expect(theme.getByRole('heading', { name: 'Thème', level: 3 })).toBeVisible()
@@ -109,7 +116,7 @@ test('an out-of-bounds setting is refused with its reason, and nothing is saved'
 test('a refused first field shows its reason on screen on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await page.goto('/#/settings')
-  const field = page.getByLabel('Nouveaux kanji par jour')
+  const field = page.getByLabel('Kanji', { exact: true })
   await field.fill('500')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
 
@@ -117,7 +124,7 @@ test('a refused first field shows its reason on screen on a phone', async ({ pag
   await expect(field).toBeFocused()
   await expect(field).toBeInViewport()
   await expect(page.getByRole('alert')).toHaveText(
-    'Nouveaux kanji par jour : nombre entier de 0 à 100 attendu. Rien n’a été enregistré.',
+    'Kanji (nouveautés par jour) : nombre entier de 0 à 100 attendu. Rien n’a été enregistré.',
   )
   await expect(page.getByRole('alert')).toBeInViewport({ ratio: 1 })
 })
@@ -154,7 +161,8 @@ test('the settings survive a backup export and restore', async ({
   await page.goto('/#/settings')
   await page.getByLabel('Sombre').check()
   await saveSettings(page, {
-    'Nouveaux mots français → japonais par jour': '7',
+    'Vocabulaire Fr - Jp': '7',
+    Lectures: '6',
     'Taille maximale de session': '12',
     'Rétention cible': '85',
   })
@@ -176,7 +184,8 @@ test('the settings survive a backup export and restore', async ({
   )
   await openSettingsScreen(freshPage)
 
-  await expect(freshPage.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('7')
+  await expect(freshPage.getByLabel('Vocabulaire Fr - Jp')).toHaveValue('7')
+  await expect(freshPage.getByLabel('Lectures')).toHaveValue('6')
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
   await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
   await expect(freshPage.getByLabel('Sombre')).toBeChecked()
@@ -203,7 +212,7 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
   page,
 }) => {
   await page.goto('/#/settings')
-  await saveSettings(page, { 'Nouveaux mots français → japonais par jour': '4' })
+  await saveSettings(page, { 'Vocabulaire Fr - Jp': '4' })
   await openBackupScreen(page)
 
   // Exported before the fr_jp quota (D104).
@@ -232,5 +241,43 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
   await openSettingsScreen(page)
 
   await expect(sessionSizeInput(page)).toHaveValue('12')
-  await expect(page.getByLabel('Nouveaux mots français → japonais par jour')).toHaveValue('4')
+  await expect(page.getByLabel('Vocabulaire Fr - Jp')).toHaveValue('4')
+})
+
+test('a version 6 backup restores its settings and keeps the current reading quota', async ({
+  page,
+}) => {
+  await page.goto('/#/settings')
+  await saveSettings(page, { Lectures: '3' })
+  await openBackupScreen(page)
+
+  // Exported before the reading quota (D117).
+  const versionSix = {
+    version: 6,
+    exportedAt: '2026-11-29T20:00:00.000Z',
+    cards: [],
+    reviews: [],
+    notes: [],
+    sessions: [],
+    settings: {
+      dailyNewKanji: 20,
+      dailyNewWords: 10,
+      dailyNewFrJp: 10,
+      maxSessionQuestions: 12,
+      targetRetention: 90,
+      theme: 'system',
+    },
+  }
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-11-29.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(versionSix)),
+  })
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+  )
+  await openSettingsScreen(page)
+
+  await expect(sessionSizeInput(page)).toHaveValue('12')
+  await expect(page.getByLabel('Lectures')).toHaveValue('3')
 })

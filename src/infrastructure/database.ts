@@ -14,7 +14,7 @@ import {
   type FinishedSession,
   type SessionRecord,
 } from '../domain/session/session-record.ts'
-import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings.ts'
+import { withDefaults, type Settings } from '../domain/settings/settings.ts'
 import type { WeightedScore } from '../domain/stats/average-score.ts'
 import { studyDay } from '../domain/card/study-day.ts'
 
@@ -157,10 +157,10 @@ export async function abandonSession(sessionId: string): Promise<void> {
 
 /**
  * The saved settings, or the defaults until the first save (D90); a setting added since the last
- * save gets its default (D104).
+ * save gets its default (D104, D117).
  */
 export async function loadSettings(): Promise<Settings> {
-  return { ...DEFAULT_SETTINGS, ...(await db.settings.get(SETTINGS_KEY)) }
+  return withDefaults(await db.settings.get(SETTINGS_KEY))
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {

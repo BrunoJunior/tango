@@ -7,15 +7,16 @@
 | Kanji | `Kanji` | Caractère du référentiel jōyō |
 | Mot | `Word` | Entrée du CSV, identifiée par son rang |
 | Élément | `Item` | Un kanji ou un mot |
-| Facette | `Facet` | Ce qu'on teste sur un élément : `meaning` (sens d'un kanji), `jp_fr`, `fr_jp` |
+| Facette | `Facet` | Ce qu'on teste sur un élément : `meaning` (sens d'un kanji), `jp_fr`, `fr_jp`, `reading` (lecture d'un mot) |
 | Carte | `Card` | Un élément + une facette, avec son état FSRS |
 | Révision | `Review` | Une réponse donnée sur une carte. Ne pas confondre avec la tuile « Révisions » des Paramètres |
+| Nouveautés par jour (tuile) | `NEW_ITEMS`, `GROUP_OF` (`SettingsScreen.vue`) | Tuile des Paramètres : les quatre quotas du jour, « Kanji », « Vocabulaire Jp - Fr », « Vocabulaire Fr - Jp » et « Lectures », bornes dans le titre (D113, D118) |
 | Révisions (tuile) | `GROUP_OF` (`SettingsScreen.vue`) | Tuile des Paramètres : taille maximale de session et rétention cible (D113) |
 | Chemin de réponse | `AnswerPath` | `L+`, `L-`, `Q+`, `Q-`, `?` |
 | Premier choix | `Claim` | Ce que l'utilisateur choisit sur la question : Je sais (`know`), Pas sûr (`unsure`) ou Je ne sais pas (`dontKnow`) |
 | Auto-évaluation | `SelfAssessment` | Ce que l'utilisateur déclare : Je sais (`know`) puis juste ou faux, Pas sûr (`unsure`) puis bon ou mauvais choix (`wasRight`), ou Je ne sais pas (`dontKnow`). Donne le chemin de réponse |
-| QCM | `MultipleChoice`, `kanjiChoices()`, `wordChoices()`, `japaneseChoices()` | Les 4 choix proposés après « Pas sûr » (`choices`, dans l'ordre d'affichage) et la bonne réponse (`answer`), tirés au lancement de la session (D66 à D68) |
-| Mauvaise réponse (QCM) | — | Choix faux du QCM : sens d'un autre kanji ou traduction d'un autre mot, sans sens commun avec les autres choix (D67) |
+| QCM | `MultipleChoice`, `kanjiChoices()`, `wordChoices()`, `japaneseChoices()`, `readingChoices()` | Les 4 choix proposés après « Pas sûr » (`choices`, dans l'ordre d'affichage) et la bonne réponse (`answer`), tirés au lancement de la session (D66 à D68) |
+| Mauvaise réponse (QCM) | — | Choix faux du QCM : sens d'un autre kanji ou traduction d'un autre mot, sans sens commun avec les autres choix (D67) ; pour une lecture, la lecture d'un autre mot, jamais identique à la bonne (D117) |
 | Note FSRS | `Rating` | `Again`, `Hard`, `Good` |
 | État FSRS | `CardState` | `new`, `learning`, `review`, `relearning` : état d'une carte dans FSRS. Ne pas confondre avec le statut, calculé à partir de lui |
 | Statut | `Status`, `cardStatus()` | `new` (nouveau), `seen` (vu), `inProgress` (en_cours), `known` (connu), `mastered` (assimile). Calculé depuis la carte (`regles.md` §11) ; un élément sans carte est `new`. `learning` est évité : il entre en conflit avec `State.Learning` de ts-fsrs. |
@@ -35,17 +36,19 @@
 | Dernière note (carte) | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen`. Ne pas confondre avec la tuile « Dernière note » |
 | Dernière note (tuile) | `LastScoreTile` | Tuile de l'accueil et de l'écran Statistiques : note sur 20 de la dernière session terminée, sa date et le graphique des dernières notes ; ouvre le sous-écran « Dernières notes » (D109) |
 | Session | `Session` | Une série de questions : normale (`startSession`) ou plus ratés (`startMostFailedSession`, D96) |
-| Quota du jour | `dailyNewKanji`, `dailyNewWords`, `dailyNewFrJp` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots, 10 mots `fr_jp` par défaut, réglables de 0 à 100 (D88, D102). Une nouveauté le consomme à sa première réponse enregistrée |
-| Nouveauté | `newKanji`, `newWords`, `newFrJp` | Élément encore sans carte, donc jamais répondu. Un nouveau `fr_jp` est un mot dont la carte `jp_fr` est `connu` ou mieux, sans carte `fr_jp` (D102) |
-| Élément de session | `SessionItem`, `QuizItem` | Une question de la session : un kanji (carte `meaning`) ou un mot (carte `jp_fr` ou `fr_jp`, `facet`), avec sa clé de carte (`kind` : `kanji` ou `word`). `QuizItem` y ajoute les notes de la carte, son QCM, pour un kanji ses mots vus, pour un mot `fr_jp` sa question française |
-| Facette d'un mot | `WordFacet`, `facet` | Sens dans lequel un mot est demandé : `jp_fr` (japonais vers français) ou `fr_jp` (français vers japonais) ; jamais les deux d'un même mot dans une session (D101) ; deux facettes dues : celle révisée le moins récemment, la `fr_jp` à égalité (D103) ; jamais deux le même jour d'étude (D116) |
+| Quota du jour | `dailyNewKanji`, `dailyNewWords`, `dailyNewFrJp`, `dailyNewReading` | Nombre maximal de nouveautés par jour : 20 kanji, 10 mots, 10 mots `fr_jp`, 10 lectures par défaut, réglables de 0 à 100 (D88, D102, D117). Une nouveauté le consomme à sa première réponse enregistrée |
+| Nouveauté | `newKanji`, `newWords`, `newFrJp`, `newReading` | Élément encore sans carte, donc jamais répondu. Un nouveau `fr_jp` est un mot dont la carte `jp_fr` est `connu` ou mieux, sans carte `fr_jp` (D102) ; une nouvelle lecture, un mot écrit en kanji qui a une carte `jp_fr`, sans carte `reading` (D117) |
+| Élément de session | `SessionItem`, `QuizItem` | Une question de la session : un kanji (carte `meaning`) ou un mot (carte `jp_fr`, `fr_jp` ou `reading`, `facet`), avec sa clé de carte (`kind` : `kanji` ou `word`). `QuizItem` y ajoute les notes de la carte, son QCM, pour un kanji ses mots vus, pour un mot `fr_jp` sa question française |
+| Facette d'un mot | `WordFacet`, `facet`, `TIE_ORDER` | Ce qui est demandé d'un mot : `jp_fr` (japonais vers français), `fr_jp` (français vers japonais) ou `reading` (sa lecture, D117) ; jamais deux d'un même mot dans une session (D101) ; plusieurs facettes dues : celle révisée le moins récemment, à égalité la `fr_jp`, puis la `reading`, puis la `jp_fr` (D103, D117) ; jamais deux le même jour d'étude (D116) |
+| Lecture (facette) | `reading`, `hasReadingFacet()`, `wordReadingCardKey()` | Facette d'un mot écrit en kanji jōyō, ni en kana ni hors jōyō (les mots qui ont des kanji prérequis) : sa forme kanji, sa lecture en kana attendue (D117) |
+| Question de lecture | `readingQuestion()`, `ReadingQuestion` | Ce que la question `reading` montre d'un mot : sa forme kanji sans furigana, sa catégorie et, pour un homographe, sa traduction (D117) |
 | Question française | `frenchQuestion()`, `FrenchQuestion` | Ce que la question `fr_jp` montre d'un mot : sa traduction sans précisions en japonais, sa catégorie et les autres mots de même traduction et catégorie (« Autre mot que 子 », `otherWords`) (D101) |
 | Forme écrite | `writtenForm()` | Un mot écrit comme le montrent les choix `fr_jp` : forme kanji, ou kana d'un mot en kana, lecture entre parenthèses pour un homographe ou un mot hors jōyō (D101) |
 | Mots vus (d'un kanji) | `seenWords`, `seenWordsWithKanji()`, `MAX_SEEN_WORDS_SHOWN` | Au plus 3 mots qui ont le kanji parmi leurs kanji prérequis et déjà une carte `jp_fr` au début de la session (statut `seen` ou mieux), par rang du CSV : affichés dans la correction du kanji (D73) |
 | Okurigana | — | Kana qui suivent le kanji dans l'écriture d'un mot (言**う**). KANJIDIC les sépare de la lecture par un point (い.う) ; la correction les met entre parenthèses (`formatReading()`, D74) |
 | Taille maximale de session | `maxSessionQuestions` | Nombre maximal de questions d'une session (50 par défaut, réglable de 10 à 200, D88), les révisions dues passant en premier |
 | Rétention cible | `targetRetention` | Part des cartes, en pour cent, que FSRS vise à faire retrouver à leur date de révision (`request_retention`) : 90 par défaut, réglable de 70 à 97 ; ne vaut que pour les réponses suivantes (D89) |
-| Paramètres | `Settings`, `DEFAULT_SETTINGS`, `SETTING_BOUNDS`, `checkSettings()`, `InvalidSettingError`, `loadSettings()`, `saveSettings()` | Les six réglages de l'utilisateur (quotas du jour, taille maximale de session, rétention cible, thème), un seul enregistrement de la table `settings` ; leurs bornes et leur validation (D88) |
+| Paramètres | `Settings`, `DEFAULT_SETTINGS`, `SETTING_BOUNDS`, `checkSettings()`, `InvalidSettingError`, `withDefaults()`, `loadSettings()`, `saveSettings()` | Les sept réglages de l'utilisateur (quotas du jour, taille maximale de session, rétention cible, thème), un seul enregistrement de la table `settings` ; leurs bornes et leur validation (D88) |
 | Taille de session | `SessionSize`, `sessionSize()`, `nextSessionSize()` | Nombre de questions de la session qui démarrerait maintenant (`questions`) et ce parmi quoi elle est choisie (`available` : toutes les révisions dues plus les nouveautés encore permises aujourd'hui), affichés sur le bouton de l'accueil : « Réviser (N) » ou « Réviser (N / total) » (D87) |
 | Déblocage | `isWordAvailable()` | Un mot devient disponible quand tous ses kanji sont `known` ou mieux ; un mot en kana l'est toujours, un mot déjà introduit (il a une carte) le reste (D59) |
 | Session enregistrée | `SessionRecord`, `SessionType` | Ligne de la table `sessions` : `id`, `type` (`normal` ou `mostFailed`, D97), `startedAt`, `questions` tant qu'elle n'est pas terminée, puis `endedAt` et `score` quand la dernière réponse est enregistrée. Une session interrompue n'a ni fin ni note (D75) |
@@ -63,7 +66,7 @@
 | Saisie | `TypedAnswer` | Réponse tapée par l'utilisateur (facultative) |
 | Saisie reconnue | `matchesMeanings()`, `typedAnswerMatches()`, `matched` | Saisie dont chaque sens est un sens du kanji ou de la traduction du mot, sans casse, accents ni ponctuation autour : « Je sais » l'enregistre en `L+` sans auto-évaluation (D100) |
 | Sens d'un texte | `splitMeanings()` | Les sens d'une liste de sens, d'une traduction ou d'une saisie : précisions entre parenthèses retirées, coupe sur « ; », « , » et « : » (D67, D100) |
-| Saisie japonaise reconnue | `matchesJapanese()` | Saisie égale à la forme kanji ou à la lecture d'un mot, hiragana et katakana confondus : pour `fr_jp` (D100, D101) |
+| Saisie japonaise reconnue | `matchesJapanese()` | Saisie égale à la forme kanji ou à la lecture d'un mot, hiragana et katakana confondus : pour `fr_jp` (D100, D101) ; à la lecture seule pour `reading` (D117) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
 | Kanji prérequis | `prerequisiteKanji` | Kanji jōyō d'un mot à connaître avant son déblocage. Jamais 々 ni un kanji hors jōyō ; aucun pour un mot en kana |
 | Rang d'introduction | `introductionRank` | Position d'un kanji dans l'ordre d'apprentissage (`regles.md` §6), à partir de 1 |

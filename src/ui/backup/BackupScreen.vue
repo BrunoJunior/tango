@@ -43,7 +43,7 @@ function onBackupFile(event: Event): Promise<void> {
         count(restored.reviews.length, 'révision'),
         count(restored.notes.length, 'note'),
         count(restored.sessions.length, 'session'),
-        // Only a version 4, 5 or 6 file carries settings; an older one leaves them as they are (D91).
+        // Only a version 4 to 7 file carries settings; an older one leaves them as they are (D91).
         ...(restored.settings ? ['les paramètres'] : []),
       ]
       return `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`

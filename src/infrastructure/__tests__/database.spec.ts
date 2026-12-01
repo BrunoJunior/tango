@@ -248,6 +248,15 @@ describe('database', () => {
     expect(await loadSettings()).toEqual({ ...savedBeforeFrJp, dailyNewFrJp })
   })
 
+  it('starts the reading quota saved before it at the saved words quota (#92)', async () => {
+    const { dailyNewReading, ...savedBefore } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
+    await db.settings.put(savedBefore as typeof DEFAULT_SETTINGS, 'settings')
+
+    // The default is 10: the stored words quota, 4, wins.
+    expect(dailyNewReading).toBe(10)
+    expect(await loadSettings()).toEqual({ ...savedBefore, dailyNewReading: 4 })
+  })
+
   it('schedules an answer with the saved target retention', async () => {
     const answeredAt = new Date(2026, 10, 29, 14, 30)
     await saveSettings({ ...DEFAULT_SETTINGS, targetRetention: 80 })
