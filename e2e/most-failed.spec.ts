@@ -58,7 +58,8 @@ const BACKUP = {
  */
 const QUESTIONS = ['人', '見る', '見', '日', '分']
 
-// Mid-morning of study day 2026-11-30: no card is due, the 10 new words and 20 new kanji are.
+// Mid-morning of study day 2026-11-30: no card is due; on offer, the 20 new kanji, the 10 new
+// words and 見る from French to Japanese, mastered from Japanese to French (D102).
 const NOW = new Date(2026, 10, 30, 10, 0)
 
 async function restore(page: Page): Promise<void> {
@@ -169,8 +170,8 @@ test('the most failed items are browsed one card at a time, and their session as
   expect(session).toMatchObject({ type: 'mostFailed', score: 20, endedAt: expect.any(Date) })
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  // No new item answered, no quota used: home still offers the 20 new kanji and 10 new words.
-  await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
+  // No new item answered, no quota used: home still offers the same 31 new items.
+  await expect(page.getByRole('button', { name: 'Réviser (31)', exact: true })).toBeVisible()
 })
 
 test('back during a most failed session leads home, which resumes it', async ({ page }) => {
@@ -200,11 +201,11 @@ test('back during a most failed session leads home, which resumes it', async ({ 
 test('no most failed session starts while a normal one can be resumed (D79)', async ({ page }) => {
   await restore(page)
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
-  await page.getByRole('button', { name: 'Réviser (30)', exact: true }).click()
+  await page.getByRole('button', { name: 'Réviser (31)', exact: true }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 30)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 31)' })).toBeVisible()
 
   await page.getByRole('link', { name: 'Statistiques' }).click()
   await tile(page).click()
@@ -215,7 +216,7 @@ test('no most failed session starts while a normal one can be resumed (D79)', as
   expect((await storedSessions(page)).map((session) => session.type)).toEqual(['normal'])
 
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
-  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 30)' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reprendre la session (2 / 31)' })).toBeVisible()
 })
 
 test('the browse screen stacks once above Stats: back, the Stats icon and the title', async ({

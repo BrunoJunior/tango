@@ -94,7 +94,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 4,
+      version: 5,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -196,6 +196,32 @@ describe('parseBackup', () => {
     expect(parseBackup(file)).toStrictEqual(WITHOUT_SETTINGS)
   })
 
+  it('reads a version 4 file, which has no fr_jp quota, as leaving the stored one as it is', () => {
+    const file = backupFile({ root: { version: 4 } })
+    const { dailyNewFrJp, ...versionFourSettings } = USER_DATA.settings
+    file.settings = versionFourSettings
+
+    expect(dailyNewFrJp).toBe(10)
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFourSettings })
+  })
+
+  it('rejects a fr_jp quota in a version 4 file', () => {
+    const file = backupFile({ root: { version: 4 } })
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : clé inattendue « dailyNewFrJp »'),
+    )
+  })
+
+  it('checks the other settings of a version 4 file', () => {
+    const file = backupFile({ root: { version: 4 }, settings: { targetRetention: 0.9 } })
+    delete (file.settings as Record<string, unknown>).dailyNewFrJp
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
+    )
+  })
+
   it.each([1, 2])('rejects sessions in a version %i file', (version) => {
     const file = backupFile({ root: { version } })
     delete file.settings
@@ -264,10 +290,10 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 5 }, 'version 1, 2, 3 ou 4 attendue, trouvée « 5 »'],
+    [{ ...backupFile(), version: 6 }, 'version 1, 2, 3, 4 ou 5 attendue, trouvée « 6 »'],
     [
       { ...backupFile(), version: undefined },
-      'version 1, 2, 3 ou 4 attendue, trouvée « undefined »',
+      'version 1, 2, 3, 4 ou 5 attendue, trouvée « undefined »',
     ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
@@ -386,6 +412,10 @@ describe('parseBackup', () => {
     [
       { maxSessionQuestions: undefined },
       'Taille maximale de session : nombre entier de 10 à 200 attendu',
+    ],
+    [
+      { dailyNewFrJp: undefined },
+      'Nouveaux mots français → japonais par jour : nombre entier de 0 à 100 attendu',
     ],
     [{ theme: 'dark' }, 'clé inattendue « theme »'],
   ])('rejects settings with %o', (settings, message) => {

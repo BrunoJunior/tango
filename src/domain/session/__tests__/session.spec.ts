@@ -373,11 +373,14 @@ describe('composeSession with words', () => {
   })
 
   it('leaves a fr_jp card answered today out of the word quota', () => {
-    const cards = [frJpCard(1, { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) })]
+    const cards = [
+      wordCard(1, { stability: 7 }),
+      frJpCard(1, { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) }),
+    ]
 
     expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
       ...kanjiKeys(0, 20),
-      ...wordKeys(1, 10),
+      ...wordKeys(2, 11),
     ])
   })
 
@@ -390,7 +393,7 @@ describe('composeSession with words', () => {
     ])
   })
 
-  it('never asks both facets of a word: a due fr_jp card replaces its due jp_fr card', () => {
+  it('never asks both facets of a word: on a tie of last reviews, the fr_jp card', () => {
     const cards = [
       wordCard(1, { due: new Date(2026, 10, 25, 9, 0) }),
       frJpCard(1, { due: new Date(2026, 10, 27, 9, 0) }),
@@ -448,6 +451,185 @@ describe('composeSession with words', () => {
     const lockedWords = wordList(10, [character(79)])
 
     expect(sessionKeys(KANJI, lockedWords, due, DEFAULT_SETTINGS, NOW)).toEqual(kanjiKeys(0, 50))
+  })
+})
+
+describe('composeSession with fr_jp cards', () => {
+  /** A jp_fr card known (stability of 7 days or more), not due today. */
+  function knownWordCard(rank: number, fields: Partial<Card> = {}): Card {
+    return wordCard(rank, { stability: 7, ...fields })
+  }
+
+  function frJpKeys(from: number, to: number): string[] {
+    return Array.from({ length: to - from + 1 }, (_, index) => `word:${from + index}:fr_jp`)
+  }
+
+  const knownWords = (count: number) =>
+    Array.from({ length: count }, (_, index) => knownWordCard(index + 1))
+
+  it('offers a new fr_jp item for each word whose jp_fr card is known or better', () => {
+    const cards = [
+      knownWordCard(1),
+      wordCard(2, { stability: 6 }),
+      knownWordCard(3, { stability: 30 }),
+      knownWordCard(4, { lastRating: 'Again' }),
+    ]
+
+    expect(composeSession([], wordList(4), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      { kind: 'word', facet: 'fr_jp', cardKey: 'word:1:fr_jp', word: wordList(4)[0] },
+      { kind: 'word', facet: 'fr_jp', cardKey: 'word:3:fr_jp', word: wordList(4)[2] },
+    ])
+  })
+
+  it('introduces the eligible words in CSV order, at most the daily fr_jp quota', () => {
+    const words = [...wordList(15)].reverse()
+
+    expect(sessionKeys([], words, knownWords(15), DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(1, 10))
+    expect(
+      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 3 }, NOW),
+    ).toEqual(frJpKeys(1, 3))
+    expect(
+      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 0 }, NOW),
+    ).toEqual([])
+  })
+
+  it('deducts the fr_jp cards first answered today from the fr_jp quota only', () => {
+    const today = new Date(2026, 10, 29, 9, 0)
+    const answeredToday = [1, 2, 3, 4].map((rank) =>
+      frJpCard(rank, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
+    )
+
+    // 6 fr_jp left today, and the 10 new words of the day: ranks 21 to 30 have no card.
+    expect(
+      sessionKeys([], WORDS, [...knownWords(20), ...answeredToday], DEFAULT_SETTINGS, NOW),
+    ).toEqual([...wordKeys(21, 30), ...frJpKeys(5, 10)])
+  })
+
+  it('does not deduct the jp_fr words first answered today from the fr_jp quota', () => {
+    const today = new Date(2026, 10, 29, 9, 0)
+    const cards = [
+      ...knownWords(10),
+      ...[11, 12].map((rank) =>
+        wordCard(rank, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
+      ),
+    ]
+
+    expect(sessionKeys([], wordList(12), cards, DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(1, 10))
+  })
+
+  it('waits for the jp_fr card of a word to be reviewed before offering its fr_jp item', () => {
+    // Both facets of the word would be in the session (regles.md §1).
+    const cards = [knownWordCard(1, { due: YESTERDAY }), knownWordCard(2)]
+
+    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:jp_fr',
+      'word:2:fr_jp',
+    ])
+  })
+
+  it('asks the facet of a word due alone, whichever was reviewed last', () => {
+    // The fr_jp card was reviewed least recently, but only the jp_fr card is due.
+    const cards = [
+      knownWordCard(1, { due: YESTERDAY, lastReview: new Date(2026, 10, 25, 9, 0) }),
+      frJpCard(1, { lastReview: new Date(2026, 10, 20, 9, 0) }),
+      frJpCard(2, { due: YESTERDAY }),
+      knownWordCard(2),
+    ]
+
+    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:jp_fr',
+      'word:2:fr_jp',
+    ])
+  })
+
+  it('asks the facet reviewed least recently when both facets of a word are due', () => {
+    const facets = (jpFrReview: Date, frJpReview: Date) => [
+      knownWordCard(1, { due: YESTERDAY, lastReview: jpFrReview }),
+      frJpCard(1, { due: YESTERDAY, lastReview: frJpReview }),
+    ]
+    const early = new Date(2026, 10, 20, 9, 0)
+    const late = new Date(2026, 10, 22, 9, 0)
+
+    expect(sessionKeys([], wordList(1), facets(early, late), DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:jp_fr',
+    ])
+    expect(sessionKeys([], wordList(1), facets(late, early), DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:fr_jp',
+    ])
+    // A tie goes to the fr_jp card.
+    expect(sessionKeys([], wordList(1), facets(early, early), DEFAULT_SETTINGS, NOW)).toEqual([
+      'word:1:fr_jp',
+    ])
+  })
+
+  it('alternates the facets: one asked alone leaves the priority to the other', () => {
+    // Day 1: the fr_jp card has the priority (reviewed on the 20th), but only the jp_fr card is due.
+    const nextDay = new Date(2026, 10, 30, 20, 0)
+    const frJp = frJpCard(1, { due: nextDay, lastReview: new Date(2026, 10, 20, 9, 0) })
+    const dayOne = [knownWordCard(1, { due: YESTERDAY, lastReview: new Date(2026, 10, 21) }), frJp]
+    expect(sessionKeys([], wordList(1), dayOne, DEFAULT_SETTINGS, NOW)).toEqual(['word:1:jp_fr'])
+
+    // Day 2: the jp_fr card, answered on day 1, is due again with the fr_jp card.
+    const dayTwo = [knownWordCard(1, { due: NOW, lastReview: NOW }), frJp]
+    expect(sessionKeys([], wordList(1), dayTwo, DEFAULT_SETTINGS, nextDay)).toEqual([
+      'word:1:fr_jp',
+    ])
+    // Day 3: answered on day 2, the fr_jp card gives the priority back.
+    const dayThree = [dayTwo[0] as Card, frJpCard(1, { due: nextDay, lastReview: nextDay })]
+    expect(
+      sessionKeys([], wordList(1), dayThree, DEFAULT_SETTINGS, new Date(2026, 11, 1, 20, 0)),
+    ).toEqual(['word:1:jp_fr'])
+  })
+
+  it('chooses the facet of a word before the cap, so the cap never drops the word for the other', () => {
+    // The jp_fr card has the priority and fits; the fr_jp card would fall beyond the cut (#75).
+    const cards = [
+      knownWordCard(1, {
+        due: new Date(2026, 10, 25, 9, 0),
+        lastReview: new Date(2026, 10, 15, 9, 0),
+      }),
+      ...Array.from({ length: 10 }, (_, index) => dueCard(index, new Date(2026, 10, 26, 9, 0))),
+      frJpCard(1, { due: new Date(2026, 10, 27, 9, 0) }),
+    ]
+    const settings = { ...DEFAULT_SETTINGS, maxSessionQuestions: 10 }
+
+    expect(sessionKeys(KANJI, wordList(1), cards, settings, NOW)).toEqual([
+      'word:1:jp_fr',
+      ...kanjiKeys(0, 9),
+    ])
+    expect(sessionSize(KANJI, wordList(1), cards, settings, NOW)).toEqual({
+      questions: 10,
+      available: 11 + 20,
+    })
+  })
+
+  it('shares the room left between new kanji, new words and new fr_jp items in proportion', () => {
+    const due = Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY))
+
+    // 20 places for 20 new kanji, 10 new words and 10 new fr_jp: 10 kanji, 5 words and 5 fr_jp.
+    expect(sessionKeys(KANJI, WORDS, [...due, ...knownWords(10)], DEFAULT_SETTINGS, NOW)).toEqual([
+      ...kanjiKeys(0, 30),
+      ...kanjiKeys(30, 40),
+      ...wordKeys(11, 15),
+      ...frJpKeys(1, 5),
+    ])
+  })
+
+  it('counts the new fr_jp items with the rest, as many questions as the session composes', () => {
+    for (const count of [0, 20, 30, 45, 60]) {
+      const cards = [
+        ...Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY)),
+        ...knownWords(10),
+        // Both facets due: one question.
+        wordCard(11, { due: YESTERDAY }),
+        frJpCard(11, { due: YESTERDAY }),
+      ]
+
+      expect(sessionSize(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual({
+        questions: composeSession(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW).length,
+        available: count + 1 + Math.min(20, KANJI.length - count) + 10 + 10,
+      })
+    }
   })
 })
 
@@ -603,14 +785,28 @@ describe('mostFailedItems', () => {
     expect(failedKeys(cards, 10)).toEqual(kanjiKeys(0, 10))
   })
 
-  it('keeps the fr_jp cards, never both facets of a word: the fr_jp card replaces the other', () => {
+  it('keeps one facet per word, the one with the most lapses', () => {
     const cards = [
       frJpCard(1, { lapses: 2 }),
       wordCard(1, { lapses: 4 }),
+      frJpCard(2, { lapses: 3 }),
+      wordCard(2, { lapses: 1 }),
+      frJpCard(3),
+      wordCard(3, { lapses: 1 }),
+    ]
+
+    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:2:fr_jp', 'word:3:jp_fr'])
+  })
+
+  it('keeps the facet reviewed least recently on a tie of lapses, the fr_jp card on a full tie', () => {
+    const cards = [
+      frJpCard(1, { lapses: 2, lastReview: new Date(2026, 10, 25, 9, 0) }),
+      wordCard(1, { lapses: 2, lastReview: new Date(2026, 10, 20, 9, 0) }),
+      frJpCard(2, { lapses: 1 }),
       wordCard(2, { lapses: 1 }),
     ]
 
-    expect(failedKeys(cards)).toEqual(['word:1:fr_jp', 'word:2:jp_fr'])
+    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:2:fr_jp'])
   })
 
   it('ignores the cards of items missing from the reference', () => {

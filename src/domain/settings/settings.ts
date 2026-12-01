@@ -1,10 +1,12 @@
-// The user settings (D46, D88): daily quotas of new items, session size and target retention.
+// The user settings (D46, D88, D102): daily quotas of new items, session size and target retention.
 
 export interface Settings {
   /** New kanji per study day (D15, D49); 0 pauses them. */
   readonly dailyNewKanji: number
   /** New words per study day (D64); 0 pauses them. */
   readonly dailyNewWords: number
+  /** New fr_jp items per study day (D102); 0 pauses them. */
+  readonly dailyNewFrJp: number
   readonly maxSessionQuestions: number
   /** In percent: the share of due cards FSRS aims to have recalled (D89). */
   readonly targetRetention: number
@@ -13,6 +15,7 @@ export interface Settings {
 export const DEFAULT_SETTINGS: Settings = {
   dailyNewKanji: 20,
   dailyNewWords: 10,
+  dailyNewFrJp: 10,
   maxSessionQuestions: 50,
   targetRetention: 90,
 }
@@ -26,6 +29,7 @@ export const SETTING_BOUNDS: Readonly<
 > = {
   dailyNewKanji: { label: 'Nouveaux kanji par jour', min: 0, max: 100 },
   dailyNewWords: { label: 'Nouveaux mots par jour', min: 0, max: 100 },
+  dailyNewFrJp: { label: 'Nouveaux mots français → japonais par jour', min: 0, max: 100 },
   maxSessionQuestions: { label: 'Taille maximale de session', min: 10, max: 200 },
   targetRetention: { label: 'Rétention cible', min: 70, max: 97, unit: ' %' },
 }
@@ -50,6 +54,7 @@ export function checkSettings(
   return {
     dailyNewKanji: inBounds(values, 'dailyNewKanji'),
     dailyNewWords: inBounds(values, 'dailyNewWords'),
+    dailyNewFrJp: inBounds(values, 'dailyNewFrJp'),
     maxSessionQuestions: inBounds(values, 'maxSessionQuestions'),
     targetRetention: inBounds(values, 'targetRetention'),
   }
