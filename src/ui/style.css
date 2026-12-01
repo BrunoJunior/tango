@@ -131,7 +131,6 @@
   }
 
   /* Browser defaults kept where Preflight would change the rendering (#63, same rendering). */
-
   small,
   code {
     font: revert;

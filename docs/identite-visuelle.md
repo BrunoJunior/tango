@@ -54,7 +54,7 @@ Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fi
 
 ## Tuiles en verre
 
-Une tuile (score de l'accueil, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question) :
+Une tuile (score de l'accueil à venir avec #55, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
 - `backdrop-filter: blur(14px) saturate(140%)` ;
