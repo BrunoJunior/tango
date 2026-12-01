@@ -3,6 +3,7 @@ import AverageScreen from './stats/AverageScreen.vue'
 import BackupScreen from './backup/BackupScreen.vue'
 import DailyValuesScreen from './stats/DailyValuesScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
+import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
 import ScoresScreen from './stats/ScoresScreen.vue'
 import SessionScreen from './session/SessionScreen.vue'
@@ -25,7 +26,8 @@ export const router = createRouter({
     { path: '/stats', name: 'stats', component: StatsScreen },
     // A sub-screen of Stats, pushed above it: back leads to Stats (D82, D98).
     { path: '/stats/most-failed', name: 'mostFailed', component: MostFailedScreen },
-    // The values of each daily chart, sub-screens of Stats too (D110).
+    // The values of the JLPT rings (D119) and of each daily chart (D110), sub-screens of Stats too.
+    { path: '/stats/jlpt', name: 'jlpt', component: JlptScreen },
     {
       path: '/stats/answers',
       name: 'dailyAnswers',

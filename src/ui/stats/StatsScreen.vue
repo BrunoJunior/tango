@@ -4,7 +4,6 @@ import { RouterLink } from 'vue-router'
 import { loadMostFailed } from '../../application/session.ts'
 import {
   CHART_DAYS,
-  completionPercentText,
   countChartMax,
   rateChartMax,
   loadAverageScore,
@@ -20,6 +19,7 @@ import AppTile from '../shared/AppTile.vue'
 import AverageScoreTile from '../shared/AverageScoreTile.vue'
 import BarChart from '../shared/BarChart.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import JlptRings from './JlptRings.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
 import TileChevron from '../shared/TileChevron.vue'
 import { subScreenState } from '../router.ts'
@@ -33,17 +33,6 @@ const scores = ref<readonly FinishedSession[] | null>(null)
 /** Average of the finished sessions; null until read, or without one (D111). */
 const average = ref<AverageScore | null>(null)
 const error = ref<string | null>(null)
-
-/** One row per level, its text the equivalent of its bar: « 2 / 79 (2 %) ». */
-const rows = computed(() =>
-  completion.value?.map(({ level, completed, total }) => ({
-    id: `jlpt-${level ?? 'none'}`,
-    name: level ?? 'Hors JLPT',
-    completed,
-    total,
-    share: `${completed} / ${total} (${completionPercentText(completed, total)})`,
-  })),
-)
 
 /** Values of the two daily charts (D99); their tables are on the sub-screens (D110). */
 const charts = computed(() => {
@@ -86,24 +75,21 @@ onMounted(async () => {
 <template>
   <HeaderScreen title="Statistiques">
     <!-- One section per statistic, each under its own h3 (D95). -->
-    <AppTile v-if="rows" aria-labelledby="jlpt-completion" class="flex flex-col gap-3">
-      <h3 id="jlpt-completion" class="text-lg font-bold">Complétion JLPT</h3>
-      <p>Kanji au statut « connu » ou mieux. Les mots n’ont pas de niveau JLPT.</p>
-      <ul class="flex flex-col gap-3">
-        <li v-for="row in rows" :key="row.id">
-          <div class="flex justify-between gap-2">
-            <span :id="row.id" class="font-bold">{{ row.name }}</span>
-            <span>{{ row.share }}</span>
-          </div>
-          <progress
-            :value="row.completed"
-            :max="row.total"
-            :aria-labelledby="row.id"
-            class="block h-2 w-full appearance-none overflow-hidden rounded-full bg-selected [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-selected [&::-webkit-progress-value]:bg-accent"
-          ></progress>
-        </li>
-      </ul>
-    </AppTile>
+    <!-- The rings and their legend only, hidden: the whole tile, named by its title, opens their
+         table, a sub-screen of Stats (D110, D119). -->
+    <section v-if="completion" aria-labelledby="jlpt-completion">
+      <AppTile
+        :as="RouterLink"
+        :to="{ name: 'jlpt', state: subScreen }"
+        class="flex flex-col gap-3 text-ink no-underline"
+      >
+        <div class="flex items-center gap-3">
+          <h3 id="jlpt-completion" class="flex-1 text-lg font-bold">Complétion JLPT</h3>
+          <TileChevron />
+        </div>
+        <JlptRings :completion="completion" />
+      </AppTile>
+    </section>
     <!-- A tile opening the browse screen, pushed above Stats (D98); not a link when empty. -->
     <section v-if="mostFailedCount !== null" aria-labelledby="most-failed">
       <AppTile

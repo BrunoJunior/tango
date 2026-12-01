@@ -15,6 +15,13 @@
   --color-glow-sky: #c9defa;
   --color-glow-teal: #d3eef4;
   --color-ink: #172033;
+  /* Rings of the JLPT completion (D119): each at least 3:1 against the tile. */
+  --color-jlpt-n5: #1f8a4c;
+  --color-jlpt-n4: #2563c9;
+  --color-jlpt-n3: #a87a00;
+  --color-jlpt-n2: #d0590c;
+  --color-jlpt-n1: #c62828;
+  --color-jlpt-extra: #1f2533;
   --color-muted: #4b5770;
   --color-on-accent: #fff;
   /* Corner ribbon of an item (D98): on-accent text on each at least 4.5:1. */
@@ -57,7 +64,7 @@
   --text-2xl: 1.5rem;
   --text-score: 2rem;
   --text-ribbon: 0.75rem;
-  /* Axis hints and reference line values of the bar charts (D99, D112). */
+  /* Axis hints and reference line values of the bar charts (D99, D112); JLPT legend (D119). */
   --text-axis: 0.875rem;
   --text-word: clamp(2.5rem, 12vw, 4rem);
   --text-word--line-height: 1.6;
@@ -77,6 +84,12 @@
     --color-glow-sky: #19294a;
     --color-glow-teal: #102e37;
     --color-ink: #e9eef7;
+    --color-jlpt-n5: #4cc27a;
+    --color-jlpt-n4: #6aa5ff;
+    --color-jlpt-n3: #f2c230;
+    --color-jlpt-n2: #ff9447;
+    --color-jlpt-n1: #ff6b6b;
+    --color-jlpt-extra: #c9d1e0;
     --color-muted: #b4bfd2;
     --color-on-accent: #0f2038;
     --color-ribbon-kanji: #cdb8f2;
@@ -102,6 +115,12 @@
   --color-glow-sky: #19294a;
   --color-glow-teal: #102e37;
   --color-ink: #e9eef7;
+  --color-jlpt-n5: #4cc27a;
+  --color-jlpt-n4: #6aa5ff;
+  --color-jlpt-n3: #f2c230;
+  --color-jlpt-n2: #ff9447;
+  --color-jlpt-n1: #ff6b6b;
+  --color-jlpt-extra: #c9d1e0;
   --color-muted: #b4bfd2;
   --color-on-accent: #0f2038;
   --color-ribbon-kanji: #cdb8f2;

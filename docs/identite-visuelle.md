@@ -33,11 +33,17 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-on-accent` | `#ffffff` | `#0f2038` | Texte sur l'accent et sur les rubans |
 | `--color-shadow` (nouveau) | `rgb(30 58 95 / 0.12)` | `rgb(0 0 0 / 0.5)` | Couleur de `--shadow-soft` : le thème sombre ne redéfinit que la couleur |
 | `--color-border` | `#6b7a95` | `#8593ae` | Bordure des champs et des boutons secondaires, barre à zéro ; à 50 % d'opacité, lignes de repère des graphiques (D112) |
-| `--color-selected` | `#dce6f3` | `#24314a` | Icône de l'écran ouvert, piste des barres de progression |
+| `--color-selected` | `#dce6f3` | `#24314a` | Icône de l'écran ouvert |
 | `--color-success` | `#155c33` | `#8fd6a6` | Verdict juste |
 | `--color-error` | `#a3261b` | `#ffaca2` | Verdict faux, messages d'erreur, champ invalide |
 | `--color-ribbon-kanji` | `#5b3a8c` | `#cdb8f2` | Ruban « Kanji » (D98) |
 | `--color-ribbon-word` | `#0f5f66` | `#8fd3d9` | Ruban « Vocabulaire » (D98) |
+| `--color-jlpt-n5` (nouveau, D119) | `#1f8a4c` | `#4cc27a` | Anneau N5 de la complétion JLPT (vert) |
+| `--color-jlpt-n4` (nouveau, D119) | `#2563c9` | `#6aa5ff` | Anneau N4 (bleu) |
+| `--color-jlpt-n3` (nouveau, D119) | `#a87a00` | `#f2c230` | Anneau N3 (ambre en clair, le jaune pur y est illisible ; jaune en sombre) |
+| `--color-jlpt-n2` (nouveau, D119) | `#d0590c` | `#ff9447` | Anneau N2 (orange) |
+| `--color-jlpt-n1` (nouveau, D119) | `#c62828` | `#ff6b6b` | Anneau N1 (rouge) |
+| `--color-jlpt-extra` (nouveau, D119) | `#1f2533` | `#c9d1e0` | Anneau « Extra », kanji sans niveau (noir en clair, argent en sombre : le noir y disparaît) |
 
 ## Fond et taches
 
@@ -54,7 +60,7 @@ Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fi
 
 ## Tuiles en verre
 
-Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, niveaux JLPT, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
+Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, complétion JLPT, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
 - `backdrop-filter: blur(14px) saturate(140%)` ;
@@ -94,6 +100,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 - Barre du navigateur : `<meta name="theme-color">` dans `index.html`, une par thème (`media`), à la couleur du fond : `#f2f6fc` en clair, `#0f1420` en sombre. Un thème choisi dans les Paramètres pointe leur `media` sur lui (D107). Elle prime sur le `theme_color` du manifeste une fois l'appli ouverte : la barre se fond dans l'écran au lieu d'un bandeau indigo.
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
+- Anneaux de la complétion JLPT (D119) : un anneau par niveau, de la couleur de son jeton `--color-jlpt-*` ; le reste de l'anneau, non rempli, de la même couleur à 16 % d'opacité. Légende d'une ligne : pastille ronde de la couleur, niveau en `--color-muted`, taille `text-axis`.
 - Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 %, pleine à la base (D114) ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
 
 ## Contrastes
@@ -125,6 +132,17 @@ Les lignes de repère restent volontairement pâles, sous 3:1 : elles aident à 
 | Fond de l'écran, clair | 11,9:1 | 5,3:1 | 8,4:1 | 5,4:1 |
 | Tuiles, sombre (mêmes écrans) | 7,5:1 | 4,7:1 | 5,1:1 | 4,9:1 |
 | Fond de l'écran, sombre | 12,4:1 | 7,8:1 | 8,4:1 | 7,1:1 |
+
+Anneaux de la complétion JLPT (#91, D119), mêmes captures à 390 et 320 px : pixels de la tuile « Complétion JLPT » lus dans sa marge intérieure à gauche et à droite et dans les coins du dessin, hors des anneaux ; contraste de chaque couleur d'anneau contre le pixel le plus clair et le plus sombre (WCAG 1.4.11, au moins 3:1). Contre la piste pâle du même anneau (sa couleur à 16 % sur ces pixels, calculée), la partie remplie se lit aussi, sans seuil exigé : l'ordre des anneaux et la légende nomment les niveaux, le sous-écran porte les valeurs. Minimum :
+
+| Anneau | Clair, sur la tuile | Clair, sur sa piste | Sombre, sur la tuile | Sombre, sur sa piste |
+| --- | --- | --- | --- | --- |
+| N5 | 3,9:1 | 3,2:1 | 5,4:1 | 4,0:1 |
+| N4 | 5,0:1 | 4,0:1 | 4,9:1 | 3,7:1 |
+| N3 | 3,4:1 | 2,9:1 | 7,2:1 | 5,2:1 |
+| N2 | 3,6:1 | 3,0:1 | 5,5:1 | 4,3:1 |
+| N1 | 5,0:1 | 3,9:1 | 4,4:1 | 3,6:1 |
+| Extra | 13,5:1 | 9,9:1 | 7,9:1 | 5,4:1 |
 
 Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 

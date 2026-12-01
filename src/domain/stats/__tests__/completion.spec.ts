@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../card/card.ts'
 import { kanjiMeaningCardKey, wordJpFrCardKey } from '../../card/card-key.ts'
-import { completionPercentText, jlptCompletion } from '../completion.ts'
+import {
+  completionPercent,
+  completionPercentText,
+  jlptCompletion,
+  jlptLevelName,
+} from '../completion.ts'
 import type { Rating } from '../../card/review.ts'
 
 function card(cardKey: string, stability: number, lastRating: Rating = 'Good'): Card {
@@ -68,6 +73,32 @@ describe('jlptCompletion', () => {
     const cards = [card(wordJpFrCardKey(1), 30), kanjiCard('鬱', 30)]
 
     expect(jlptCompletion(KANJI, cards).every(({ completed }) => completed === 0)).toBe(true)
+  })
+})
+
+describe('jlptLevelName', () => {
+  it('names a level by itself, and the kanji without a level « Extra »', () => {
+    expect(jlptLevelName('N5')).toBe('N5')
+    expect(jlptLevelName(null)).toBe('Extra')
+  })
+})
+
+// The share filled on a ring (D119).
+describe('completionPercent', () => {
+  it('rounds down to the percent, so that 100 means every kanji is completed', () => {
+    expect(completionPercent(65, 79)).toBe(82)
+    expect(completionPercent(984, 985)).toBe(99)
+    expect(completionPercent(985, 985)).toBe(100)
+  })
+
+  it('gives 0 under 1 %, and for an empty level', () => {
+    expect(completionPercent(9, 985)).toBe(0)
+    expect(completionPercent(0, 0)).toBe(0)
+  })
+
+  it('keeps an exact percent whole', () => {
+    expect(completionPercent(7, 700)).toBe(1)
+    expect(completionPercent(29, 100)).toBe(29)
   })
 })
 
