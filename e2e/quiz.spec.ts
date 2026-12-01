@@ -321,8 +321,8 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   const review = page.getByRole('button', { name: 'Réviser', exact: true })
   await expect(review).toBeDisabled()
   await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
-  // No question left on screen: home's only heading is its score tile's (D109).
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('Dernière note')
+  // No question left on screen: home's only headings are its score tiles' (D109, D111).
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Dernière note', 'Moyenne'])
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 0 }),

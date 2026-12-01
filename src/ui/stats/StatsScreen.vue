@@ -5,14 +5,17 @@ import { loadMostFailed } from '../../application/session.ts'
 import {
   CHART_DAYS,
   completionPercentText,
+  loadAverageScore,
   loadDailyActivity,
   loadJlptCompletion,
   loadLatestScores,
+  type AverageScore,
   type DailyActivity,
   type FinishedSession,
   type LevelCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
+import AverageScoreTile from '../shared/AverageScoreTile.vue'
 import BarChart from '../shared/BarChart.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
@@ -25,6 +28,8 @@ const mostFailedCount = ref<number | null>(null)
 const daily = ref<readonly DailyActivity[] | null>(null)
 /** The last finished sessions, oldest first; null until read (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
+/** Average of the finished sessions; null until read, or without one (D111). */
+const average = ref<AverageScore | null>(null)
 const error = ref<string | null>(null)
 
 /** One row per level, its text the equivalent of its bar: « 2 / 79 (2 %) ». */
@@ -56,15 +61,18 @@ const subScreen = subScreenState()
 
 onMounted(async () => {
   try {
-    const [levels, mostFailed, latestScores, activity] = await Promise.all([
+    const now = new Date()
+    const [levels, mostFailed, latestScores, averaged, activity] = await Promise.all([
       loadJlptCompletion(),
       loadMostFailed(),
       loadLatestScores(),
-      loadDailyActivity(new Date()),
+      loadAverageScore(now),
+      loadDailyActivity(now),
     ])
     completion.value = levels
     mostFailedCount.value = mostFailed.length
     scores.value = latestScores
+    average.value = averaged
     daily.value = activity
   } catch (cause) {
     console.error(cause)
@@ -113,6 +121,8 @@ onMounted(async () => {
     </section>
     <!-- Home's tile, below the most failed one; none without a finished session (D109). -->
     <LastScoreTile v-if="scores" :scores="scores" heading="h3" />
+    <!-- Next to the last score; none without a finished session (D111). -->
+    <AverageScoreTile v-if="average" :average="average" heading="h3" />
     <!-- Daily charts last, below the tiles (D99); each tile opens its values, a sub-screen of
          Stats whose table is the chart's text alternative (D110). The sentences describe the
          hidden drawing: kept out of the link's name, like the chart. -->

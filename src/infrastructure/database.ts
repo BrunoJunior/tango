@@ -15,6 +15,7 @@ import {
   type SessionRecord,
 } from '../domain/session/session-record.ts'
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings.ts'
+import type { WeightedScore } from '../domain/stats/average-score.ts'
 import { studyDay } from '../domain/card/study-day.ts'
 
 // The study day is computed once, when the review is saved (4 a.m. rollover, DST). Indexed: the
@@ -117,6 +118,23 @@ export function loadLatestSession(): Promise<SessionRecord | undefined> {
  */
 export function loadFinishedSessions(count: number): Promise<FinishedSession[]> {
   return db.sessions.orderBy('startedAt').reverse().filter(isFinished).limit(count).toArray()
+}
+
+/**
+ * Every finished session's score and its number of answers, counted by the `sessionId` index
+ * without reading the reviews: far cheaper than reading them all (D111).
+ */
+export function loadWeightedScores(): Promise<WeightedScore[]> {
+  return db.transaction('r', db.sessions, db.reviews, async () => {
+    const finished = (await db.sessions.toArray()).filter(isFinished)
+    return Promise.all(
+      finished.map(async ({ id, endedAt, score }) => ({
+        endedAt,
+        score,
+        answers: await db.reviews.where('sessionId').equals(id).count(),
+      })),
+    )
+  })
 }
 
 /** The reviews saved in the session. */

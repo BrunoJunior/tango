@@ -1,9 +1,20 @@
+import { averageScore, type AverageScore } from '../domain/stats/average-score.ts'
 import { jlptCompletion, type LevelCompletion } from '../domain/stats/completion.ts'
 import { chartDays, dailyActivity, type DailyActivity } from '../domain/stats/daily-activity.ts'
 import type { FinishedSession } from '../domain/session/session-record.ts'
-import { loadCards, loadFinishedSessions, loadReviewsOn } from '../infrastructure/database.ts'
+import {
+  loadCards,
+  loadFinishedSessions,
+  loadReviewsOn,
+  loadWeightedScores,
+} from '../infrastructure/database.ts'
 import { loadKanji } from '../infrastructure/reference-data.ts'
 
+export {
+  AVERAGE_MONTHS,
+  type AverageScore,
+  type MonthlyAverage,
+} from '../domain/stats/average-score.ts'
 export { completionPercentText, type LevelCompletion } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'
@@ -25,4 +36,9 @@ export async function loadDailyActivity(now: Date): Promise<readonly DailyActivi
 /** The last SCORE_CHART_SESSIONS finished sessions, of any type, oldest first; reads only. */
 export async function loadLatestScores(): Promise<readonly FinishedSession[]> {
   return (await loadFinishedSessions(SCORE_CHART_SESSIONS)).reverse()
+}
+
+/** Average of the finished sessions, overall and per month; null without one. Reads only (D111). */
+export async function loadAverageScore(now: Date): Promise<AverageScore | null> {
+  return averageScore(await loadWeightedScores(), now)
 }

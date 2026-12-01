@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import AverageScreen from './stats/AverageScreen.vue'
 import BackupScreen from './backup/BackupScreen.vue'
 import DailyValuesScreen from './stats/DailyValuesScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
@@ -37,8 +38,9 @@ export const router = createRouter({
       component: DailyValuesScreen,
       props: { chart: 'errors' },
     },
-    // A sub-screen of home or Stats, pushed above the screen whose tile opened it (D82, D109).
+    // Sub-screens of home or Stats, pushed above the screen whose tile opens them (D82, D111).
     { path: '/scores', name: 'scores', component: ScoresScreen },
+    { path: '/average', name: 'average', component: AverageScreen },
     { path: '/backup', name: 'backup', component: BackupScreen },
     { path: '/settings', name: 'settings', component: SettingsScreen },
     { path: '/:unknown(.*)', redirect: { name: 'home' } },
