@@ -10,7 +10,7 @@
 | 4. Navigation | Des écrans dédiés, le retour arrière qui ne quitte pas l'appli | Reprise d'une session interrompue (rechargement, appli fermée) : « Reprendre la session (n / total) » sur l'accueil. Routes (vue-router ; Pinia n'est pas un routeur et reste exclu, `regles-codage.md` §6). Retour arrière d'Android : revient à l'écran précédent, pendant une session ramène à l'accueil. Icônes dans l'en-tête plutôt qu'un menu burger, tant qu'il y a peu d'écrans. Écran Sauvegarde (export, import de l'existant, restauration, sortis de l'accueil). Écran de paramètres (icône roue dentée, D46). Bouton de l'accueil avec le nombre de questions de la session, et le total dû quand la limite coupe (« Réviser (50 / 112) »). |
 | 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
 | 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre, tuiles de l'accueil (note de la dernière session, graphique des dernières notes). |
-| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte. |
+| 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; jamais les deux facettes d'un mot le même jour. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
@@ -20,13 +20,13 @@ Ordre du sprint 3 : #21 statuts et déblocage → #22 furigana → #23 quiz des 
 
 Ordre du sprint 4 : #45 reprise de session → #41 routes et en-tête → #42 écran Sauvegarde → #43 taille de session sur le bouton → #50 titre vers l'accueil → #44 réglages.
 
-Sprints 1 à 4 terminés.
-
 Ordre du sprint 5 : #58 disposition des écrans de l'en-tête → #63 Tailwind CSS → #53 écran Stats et complétion JLPT → #70 regroupement de `ui` et du domaine par fonctionnalité → #54 plus ratés et leur session → #64 graphiques par jour → #59 vérification automatique de la saisie → #56 question `fr_jp` → #57 cartes `fr_jp` et leur quota.
+
+Sprints 1 à 5 terminés.
 
 Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identité → #67 mode sombre → #55 tuiles de l'accueil.
 
-Ordre du sprint 7 : #60 modification des notes.
+Ordre du sprint 7 : #60 modification des notes → #77 une seule facette par mot et par jour.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
