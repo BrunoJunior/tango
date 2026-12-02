@@ -17,4 +17,4 @@ playwright/.cache/
 suivi_japonais.json
 
 # Reference data, generated from the sources by `npm run reference-data`
-public/data/
+generated/

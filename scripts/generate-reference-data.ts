@@ -1,4 +1,5 @@
-// Builds the reference JSON served with the app (public/data/) from the source files.
+// Builds the reference JSON shipped with the app (generated/) from the source files. The app imports
+// it as asset URLs, so Vite gives each file a hashed name (D122).
 // Run by `npm run build` and `npm run dev`, so the shipped data always matches the sources.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { orderIntroduction } from '../src/domain/reference/kanji.ts'
@@ -12,7 +13,7 @@ import {
 } from './reference-sources.ts'
 
 const root = new URL('..', import.meta.url)
-const outputDirectory = new URL('public/data/', root)
+const outputDirectory = new URL('generated/', root)
 
 function readSource<T>(file: string, parse: (text: string) => T): T {
   try {
@@ -36,4 +37,4 @@ const kanji = orderIntroduction(entries, words)
 mkdirSync(outputDirectory, { recursive: true })
 writeFileSync(new URL('kanji.json', outputDirectory), JSON.stringify(kanji))
 writeFileSync(new URL('words.json', outputDirectory), JSON.stringify(words))
-console.log(`Reference data: ${kanji.length} kanji and ${words.length} words in public/data/`)
+console.log(`Reference data: ${kanji.length} kanji and ${words.length} words in generated/`)

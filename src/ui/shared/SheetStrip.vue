@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends { readonly cardKey: string }">
-import { ref, useTemplateRef } from 'vue'
+import { defineComponent, ref, useTemplateRef } from 'vue'
 import AppButton from './AppButton.vue'
 
 /**
@@ -20,11 +20,24 @@ const position = ref(0)
 const leaving = ref(false)
 const sheets = useTemplateRef<HTMLElement>('sheets')
 
+/** Wraps a sheet's slot: `KeepAlive` keeps only a component, with the note typed in it. */
+const Sheet = defineComponent(
+  (_props, { slots }) =>
+    () =>
+      slots.default?.(),
+)
+
+/** Only the sheet in view and its neighbours are drawn: a swipe never shows an empty one (D122). */
+function isNear(index: number): boolean {
+  return Math.abs(index - position.value) <= 1
+}
+
 // One sheet per snap point, each as wide as the strip. Read once the scroll settles: midway, it
 // would undo the position a second quick tap on a button builds on.
 function onScrollEnd(): void {
   const strip = sheets.value
-  if (strip) position.value = Math.round(strip.scrollLeft / strip.clientWidth)
+  // Zero wide while hidden: no position to read.
+  if (strip?.clientWidth) position.value = Math.round(strip.scrollLeft / strip.clientWidth)
 }
 
 async function show(index: number): Promise<void> {
@@ -65,8 +78,19 @@ async function show(index: number): Promise<void> {
     class="flex snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain"
     @scrollend="onScrollEnd"
   >
-    <div v-for="item in items" :key="item.cardKey" class="w-full shrink-0 snap-start">
-      <slot :item="item" />
+    <!-- Each sheet keeps its width, drawn or not, for the snap points and the position; one sheet
+         per gesture, so a fling never crosses the empty ones (D122). Only the one in view is
+         reachable: Tab never lands on a sheet off screen. Kept alive once drawn: a swipe keeps the
+         note typed in a sheet (D120). -->
+    <div
+      v-for="(item, index) in items"
+      :key="item.cardKey"
+      class="w-full shrink-0 snap-start snap-always"
+      :inert="index !== position"
+    >
+      <KeepAlive>
+        <Sheet v-if="isNear(index)"><slot :item="item" /></Sheet>
+      </KeepAlive>
     </div>
   </div>
 </template>

@@ -1,6 +1,9 @@
 import type { FuriganaSegment } from '../domain/reference/furigana.ts'
 import { JLPT_LEVELS, type JlptLevel, type Kanji } from '../domain/reference/kanji.ts'
 import type { ExampleSentence, ParticleNote, Word } from '../domain/reference/word.ts'
+// Hashed names (D122): the service worker precaches them without a cache-busting second download.
+import kanjiUrl from '../../generated/kanji.json?url'
+import wordsUrl from '../../generated/words.json?url'
 
 /** The kanji fields the quiz uses; only these are validated and kept. */
 export type QuizKanji = Pick<
@@ -15,17 +18,26 @@ export type QuizKanji = Pick<
   | 'introductionRank'
 >
 
-export async function loadKanji(): Promise<readonly QuizKanji[]> {
-  return parseKanjiList(await fetchReferenceData('kanji'))
+export const loadKanji = loadOnce(async () => parseKanjiList(await fetchReferenceData(kanjiUrl)))
+
+export const loadWords = loadOnce(async () => parseWords(await fetchReferenceData(wordsUrl)))
+
+/**
+ * Loads and validates on the first call, then gives the same data: it only changes with a new
+ * deploy (D122). A failed load is forgotten, so that the next call tries again.
+ */
+function loadOnce<T>(load: () => Promise<T>): () => Promise<T> {
+  let loading: Promise<T> | null = null
+  return () =>
+    (loading ??= load().catch((error: unknown) => {
+      loading = null
+      throw error
+    }))
 }
 
-export async function loadWords(): Promise<readonly Word[]> {
-  return parseWords(await fetchReferenceData('words'))
-}
-
-async function fetchReferenceData(name: 'kanji' | 'words'): Promise<unknown> {
-  const response = await fetch(`${import.meta.env.BASE_URL}data/${name}.json`)
-  if (!response.ok) throw new Error(`Cannot load ${name} reference data: HTTP ${response.status}`)
+async function fetchReferenceData(url: string): Promise<unknown> {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error(`Cannot load reference data ${url}: HTTP ${response.status}`)
   return response.json()
 }
 

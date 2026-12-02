@@ -34,7 +34,7 @@ Node 24 (`.nvmrc`). Si `npm` n'est pas dans le PATH : `export PATH=~/.nvm/versio
 | `npm run format` | Prettier sur tout le dépôt, sauf le Markdown |
 | `npm run type-check` | Vérification des types (`vue-tsc`) |
 | `npm run build` | Données de référence, typage puis build dans `dist/` |
-| `npm run reference-data` | Génère `public/data/*.json` depuis les sources (aussi avant `dev` et `build`) |
+| `npm run reference-data` | Génère `generated/*.json` depuis les sources (aussi avant `dev` et `build`) |
 | `npm run deploy` | Tests e2e puis publication de `dist/` sur `gh-pages` |
 
 Tests : `<module>.spec.ts` dans un dossier `__tests__/` à côté du module testé (D31).

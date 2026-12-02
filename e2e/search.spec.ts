@@ -85,6 +85,25 @@ test('a kanji typed alone gives its sheet first; many matches are capped', async
   await search(page, 'a')
   await expect(page.getByText('50 premiers résultats sur', { exact: false })).toBeVisible()
   await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
+
+  // Only the sheet in view and its neighbours are drawn (D122); a swipe keeps the note typed in a
+  // sheet, even one swiped far away (D120).
+  const strip = page.getByRole('region', { name: 'Résultats, du plus proche au moins proche' })
+  expect(await strip.evaluate((element) => element.children.length)).toBe(50)
+  expect(
+    await strip.evaluate(
+      (element) => [...element.children].filter((child) => child.firstElementChild).length,
+    ),
+  ).toBe(2)
+  await sheet(page, 0).getByText('Ajouter une note').click()
+  const field = sheet(page, 0).getByRole('textbox', { name: /^Ta note/u })
+  await field.fill('pas encore enregistrée')
+  await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth * 49 }))
+  await expect(page.getByText('50 / 50', { exact: true })).toBeVisible()
+  await expect(sheet(page, 0)).toBeEmpty()
+  await strip.evaluate((element) => element.scrollTo({ left: 0 }))
+  await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
+  await expect(field).toHaveValue('pas encore enregistrée')
 })
 
 test('a note edited on a sheet is the jp_fr note of the word, there on the next search', async ({
