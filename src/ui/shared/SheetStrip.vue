@@ -1,0 +1,72 @@
+<script setup lang="ts" generic="T extends { readonly cardKey: string }">
+import { ref, useTemplateRef } from 'vue'
+import AppButton from './AppButton.vue'
+
+/**
+ * Sheets browsed one at a time, right to left (D98): « Précédent », the position, « Suivant », then
+ * a strip of native horizontal scroll. Each sheet goes in the slot. `beforeLeave` runs before a
+ * button moves away from the sheet in view; false keeps it there.
+ */
+const props = defineProps<{
+  items: readonly T[]
+  label: string
+  beforeLeave?: (item: T) => Promise<boolean>
+}>()
+defineSlots<{ default(props: { item: T }): unknown }>()
+
+/** Index of the sheet in view. */
+const position = ref(0)
+/** Waiting for `beforeLeave`: a second tap would run it again. */
+const leaving = ref(false)
+const sheets = useTemplateRef<HTMLElement>('sheets')
+
+// One sheet per snap point, each as wide as the strip. Read once the scroll settles: midway, it
+// would undo the position a second quick tap on a button builds on.
+function onScrollEnd(): void {
+  const strip = sheets.value
+  if (strip) position.value = Math.round(strip.scrollLeft / strip.clientWidth)
+}
+
+async function show(index: number): Promise<void> {
+  const current = props.items[position.value]
+  if (props.beforeLeave && current) {
+    leaving.value = true
+    const left = await props.beforeLeave(current).finally(() => (leaving.value = false))
+    if (!left) return
+  }
+  // Set at once: a second tap during the smooth scroll moves one sheet further.
+  position.value = index
+  const strip = sheets.value
+  strip?.scrollTo({ left: index * strip.clientWidth, behavior: 'smooth' })
+}
+</script>
+
+<template>
+  <div class="flex items-center justify-between gap-3">
+    <AppButton type="button" :disabled="leaving || position === 0" @click="show(position - 1)">
+      Précédent
+    </AppButton>
+    <p aria-live="polite">{{ position + 1 }} / {{ items.length }}</p>
+    <AppButton
+      type="button"
+      :disabled="leaving || position === items.length - 1"
+      @click="show(position + 1)"
+    >
+      Suivant
+    </AppButton>
+  </div>
+  <!-- Native scroll snap: swipe or arrow keys, one sheet at a time. Contained, so that the first
+       or last sheet never turns a swipe into a browser back or forward. -->
+  <div
+    ref="sheets"
+    role="region"
+    :aria-label="label"
+    tabindex="0"
+    class="flex snap-x snap-mandatory items-start overflow-x-auto overscroll-x-contain"
+    @scrollend="onScrollEnd"
+  >
+    <div v-for="item in items" :key="item.cardKey" class="w-full shrink-0 snap-start">
+      <slot :item="item" />
+    </div>
+  </div>
+</template>

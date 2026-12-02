@@ -6,9 +6,12 @@ import HomeScreen from './home/HomeScreen.vue'
 import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
 import ScoresScreen from './stats/ScoresScreen.vue'
+import SearchResultsScreen from './search/SearchResultsScreen.vue'
+import SearchScreen from './search/SearchScreen.vue'
 import SessionScreen from './session/SessionScreen.vue'
 import SettingsScreen from './settings/SettingsScreen.vue'
 import StatsScreen from './stats/StatsScreen.vue'
+import { useSearch } from './search/use-search.ts'
 import { useSession } from './session/use-session.ts'
 
 export const router = createRouter({
@@ -22,6 +25,23 @@ export const router = createRouter({
       component: SessionScreen,
       // No session in memory after a reload: home offers to resume it (D82).
       beforeEnter: () => useSession().session.value !== null || { name: 'home' },
+    },
+    {
+      path: '/search',
+      name: 'search',
+      component: SearchScreen,
+      // Only back from the sheets finds the query again (D120).
+      beforeEnter: (_to, from) => {
+        if (from.name !== 'searchResults') useSearch().clearSearch()
+      },
+    },
+    {
+      // The sheets found, a sub-screen of Search: back leads to the field, query kept (D120). None
+      // in memory (reload): the field.
+      path: '/search/results',
+      name: 'searchResults',
+      component: SearchResultsScreen,
+      beforeEnter: () => (useSearch().found.value?.total ?? 0) > 0 || { name: 'search' },
     },
     { path: '/stats', name: 'stats', component: StatsScreen },
     { path: '/settings', name: 'settings', component: SettingsScreen },
@@ -104,7 +124,9 @@ export function goBack(steps: number): Promise<unknown> {
  * to home first when it is behind, else in place of the current screen. Opens nothing when the
  * current screen refuses to be left (D86).
  */
-export async function openAboveHome(name: 'session' | 'stats' | 'settings'): Promise<void> {
+export async function openAboveHome(
+  name: 'session' | 'search' | 'stats' | 'settings',
+): Promise<void> {
   const steps = stepsToHome()
   if (steps === null) await router.replace({ name })
   else if (!(await goBack(steps))) await router.push({ name })
