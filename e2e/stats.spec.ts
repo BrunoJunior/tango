@@ -62,10 +62,11 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   // The one-line legend, no number.
   await expect(tile).toHaveText(/^Complétion JLPT\s*N5\s*N4\s*N3\s*N2\s*N1\s*Extra$/)
   // Six pale rings; only N5 filled: one kanji without a level is under 1 %, nothing to fill.
-  await expect(tile.locator('circle[stroke-opacity]')).toHaveCount(6)
+  // Two darker pale rings for in progress kanji, so a total of 8
+  await expect(tile.locator('circle[stroke-opacity]')).toHaveCount(8)
   const filled = tile.locator('circle[stroke-dasharray]')
-  await expect(filled).toHaveCount(1)
-  await expect(filled).toHaveAttribute('stroke-dasharray', `${Math.floor(200 / total('N5'))} 100`)
+  await expect(filled).toHaveCount(3)
+  await expect(filled.first()).toHaveAttribute('stroke-dasharray', `${Math.floor(100 / total('N5'))} 100`)
 
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
