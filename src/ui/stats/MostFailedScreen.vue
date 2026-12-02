@@ -75,7 +75,7 @@ async function start(): Promise<void> {
         <!-- The tile is the item itself: its ribbon sits in the tile's corner. -->
         <AppTile :as="ItemDetail" :item="item" heading="h3" class="px-3 py-4">
           <dt>Oublis</dt>
-          <dd>{{ item.lapses }}</dd>
+          <dd>{{ item.lapsesRate }}%</dd>
           <dt>Statut</dt>
           <dd>{{ STATUS_LABELS[item.status] }}</dd>
         </AppTile>

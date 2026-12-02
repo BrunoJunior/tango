@@ -132,9 +132,9 @@ test('the most failed items are browsed one card at a time, and their session as
   await expect(card(1)).toHaveAttribute('inert')
   await expect(card(0)).toContainText('Kanji')
   await expect(card(0)).toContainText(/Sens\s*être humain, personne/u)
-  await expect(card(0)).toContainText(/Oublis\s*3\s*Statut\s*vu/u)
+  await expect(card(0)).toContainText(/Oublis\s*50%\s*Statut\s*vu/u)
   await expect(card(1)).toContainText('Vocabulaire')
-  await expect(card(1)).toContainText(/Oublis\s*2\s*Statut\s*assimilé/u)
+  await expect(card(1)).toContainText(/Oublis\s*40%\s*Statut\s*assimilé/u)
 
   await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Précédent' })).toBeDisabled()
@@ -142,7 +142,7 @@ test('the most failed items are browsed one card at a time, and their session as
   await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
   await expectShown(1)
   await expect(card(2).getByRole('heading', { level: 3 })).toHaveText('見')
-  await expect(card(2)).toContainText(/Oublis\s*2\s*Statut\s*connu/u)
+  await expect(card(2)).toContainText(/Oublis\s*40%\s*Statut\s*connu/u)
   await page.getByRole('button', { name: 'Précédent' }).click()
   await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
   // A swipe scrolls the strip: the position follows the card in view.
@@ -150,9 +150,9 @@ test('the most failed items are browsed one card at a time, and their session as
   await expect(page.getByText('5 / 5', { exact: true })).toBeVisible()
   await expectShown(4)
   await expect(card(3).getByRole('heading', { level: 3 })).toHaveText('日')
-  await expect(card(3)).toContainText(/Oublis\s*2\s*Statut\s*en cours/u)
+  await expect(card(3)).toContainText(/Oublis\s*40%\s*Statut\s*en cours/u)
   await expect(card(4).getByRole('heading', { level: 3 })).toHaveText('分')
-  await expect(card(4)).toContainText(/Oublis\s*1\s*Statut\s*connu/u)
+  await expect(card(4)).toContainText(/Oublis\s*25%\s*Statut\s*connu/u)
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeDisabled()
   // The strip takes the focus: the arrow keys scroll it, one card at a time.
   await strip.focus()
