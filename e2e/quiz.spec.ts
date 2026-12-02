@@ -337,6 +337,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
     Math.random = () => 0.999
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Importer l’ancien suivi').setInputFiles({
     name: 'suivi_japonais.json',
@@ -351,7 +352,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Import réussi/u)
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1, 31)
@@ -388,6 +389,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
     lastRating,
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango.json',
@@ -407,7 +409,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser' }).click()
 
   // 1 due, 20 new kanji, 10 new words, and the new readings of 言う and 言葉 (D117).
@@ -430,6 +432,7 @@ test('long kun readings wrap inside the correction on a phone, even before 〜',
     Math.random = () => 0.999
   })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango.json',
@@ -459,7 +462,7 @@ test('long kun readings wrap inside the correction on a phone, even before 〜',
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: /^Réviser/u }).click()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('付')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -524,6 +527,7 @@ async function restoreCards(
   sessions: readonly object[] = [],
 ): Promise<void> {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango.json',
@@ -540,7 +544,7 @@ async function restoreCards(
     ),
   })
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
 }
 
 /** Answers 言 right by free recall, then 人 right after "Pas sûr": L+ then Q+. */

@@ -24,6 +24,7 @@ export const router = createRouter({
       beforeEnter: () => useSession().session.value !== null || { name: 'home' },
     },
     { path: '/stats', name: 'stats', component: StatsScreen },
+    { path: '/settings', name: 'settings', component: SettingsScreen },
     // A sub-screen of Stats, pushed above it: back leads to Stats (D82, D98).
     { path: '/stats/most-failed', name: 'mostFailed', component: MostFailedScreen },
     // The values of the JLPT rings (D119) and of each daily chart (D110), sub-screens of Stats too.
@@ -43,23 +44,22 @@ export const router = createRouter({
     // Sub-screens of home or Stats, pushed above the screen whose tile opens them (D82, D111).
     { path: '/scores', name: 'scores', component: ScoresScreen },
     { path: '/average', name: 'average', component: AverageScreen },
+    // A sub-screen of Settings, pushed above it: back leads to Settings (D82, D84).
     { path: '/backup', name: 'backup', component: BackupScreen },
-    { path: '/settings', name: 'settings', component: SettingsScreen },
     { path: '/:unknown(.*)', redirect: { name: 'home' } },
   ],
 })
 
 /**
  * History state of a sub-screen pushed from the current screen: when that screen is right above
- * home, home is two entries back from the sub-screen (D82, D98). `replace` keeps it, so a header
- * screen replacing the sub-screen knows it too.
+ * home, home is two entries back from the sub-screen (D82, D98).
  */
 export function subScreenState(): { twoAboveHome?: true } {
   return stepsToHome() === 1 ? { twoAboveHome: true } : {}
 }
 
 /** How many entries back home is; null when it is not behind (direct open, reload). */
-function stepsToHome(): number | null {
+export function stepsToHome(): number | null {
   const state: unknown = history.state
   if (typeof state !== 'object' || state === null) return null
   if ('back' in state && state.back === '/') return 1
@@ -72,25 +72,40 @@ export function goHome(): void {
   // Header screens replace each other (D82): home, when there, is one or two entries behind.
   const steps = stepsToHome()
   if (steps === null) void router.replace({ name: 'home' })
-  else router.go(-steps)
+  else void goBack(steps)
+}
+
+/** Set while going back: a second tap would go back as far again, past home (D82). */
+let goingBack = false
+
+/**
+ * Goes `steps` entries back, once even on a double tap; resolves with the navigation failure, if
+ * any (a refusal of D86), or true when already going back.
+ */
+export function goBack(steps: number): Promise<unknown> {
+  if (goingBack) return Promise.resolve(true)
+  goingBack = true
+  return new Promise((resolve) => {
+    // An unexpected error skips afterEach: onError ends the wait too, or the flag would stay up.
+    const done = (failure: unknown): void => {
+      stopAfterEach()
+      stopOnError()
+      goingBack = false
+      resolve(failure)
+    }
+    const stopAfterEach = router.afterEach((_to, _from, failure) => done(failure))
+    const stopOnError = router.onError(() => done(true))
+    router.go(-steps)
+  })
 }
 
 /**
- * Opens the session in memory right above home, as from home, so that back during the session
- * leads home (D82, D98): back to home first when it is behind, else in place of the current screen.
+ * Opens a screen right above home, as from home, so that back from it leads home (D82, D98): back
+ * to home first when it is behind, else in place of the current screen. Opens nothing when the
+ * current screen refuses to be left (D86).
  */
-export async function openSessionAboveHome(): Promise<void> {
+export async function openAboveHome(name: 'session' | 'stats' | 'settings'): Promise<void> {
   const steps = stepsToHome()
-  if (steps === null) {
-    await router.replace({ name: 'session' })
-    return
-  }
-  await new Promise<void>((resolve) => {
-    const stop = router.afterEach(() => {
-      stop()
-      resolve()
-    })
-    router.go(-steps)
-  })
-  await router.push({ name: 'session' })
+  if (steps === null) await router.replace({ name })
+  else if (!(await goBack(steps))) await router.push({ name })
 }

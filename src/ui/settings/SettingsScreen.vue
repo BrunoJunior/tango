@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import {
   checkSettings,
   InvalidSettingError,
@@ -12,7 +13,9 @@ import {
 import AppButton from '../shared/AppButton.vue'
 import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
+import TileChevron from '../shared/TileChevron.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
+import { subScreenState } from '../router.ts'
 
 type NumberKey = keyof typeof SETTING_BOUNDS
 /** Its title gives the bounds its quotas share: its fields leave them out (D118). */
@@ -33,6 +36,8 @@ const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
 const keysOf = (title: (typeof GROUPS)[number]) =>
   (Object.keys(SETTING_BOUNDS) as NumberKey[]).filter((key) => GROUP_OF[key] === title)
 const ERROR_ID = 'settings-error'
+// Read when Settings shows: its own history entry, under the backup screen (D84, D98).
+const subScreen = subScreenState()
 
 /** The form as typed: an empty or unreadable number input gives back a string. */
 const values = ref<Record<keyof Settings, number | string> | null>(null)
@@ -170,5 +175,19 @@ async function onSave(): Promise<void> {
     </form>
     <p v-if="status" role="status">{{ status }}</p>
     <p v-if="error && !errorKey" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>
+    <!-- Last: a screen opened now and then, pushed above Settings (D84). -->
+    <section aria-labelledby="backup">
+      <AppTile
+        :as="RouterLink"
+        :to="{ name: 'backup', state: subScreen }"
+        class="flex items-center gap-3 text-ink no-underline"
+      >
+        <div class="flex-1">
+          <h3 id="backup" class="text-lg font-bold">Sauvegarde</h3>
+          <p>Exporter, restaurer, importer l’ancien suivi.</p>
+        </div>
+        <TileChevron />
+      </AppTile>
+    </section>
   </HeaderScreen>
 </template>

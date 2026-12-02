@@ -6,13 +6,48 @@ test('back from a header screen returns home, even after the other one, then lea
   page,
 }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Statistiques' })).toBeVisible()
   await page.getByRole('link', { name: 'Paramètres' }).click()
   await expect(page.getByRole('heading', { name: 'Paramètres' })).toBeVisible()
 
   await page.goBack()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+  await page.goBack()
+  expect(page.url()).toBe('about:blank')
+})
+
+test('the backup screen stacks once above Settings; another header screen opens above home', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const home = page.getByRole('button', { name: /^Réviser/ })
+  const settings = page.getByRole('heading', { name: 'Paramètres', level: 2 })
+  const openBackup = async () => {
+    await page.getByRole('link', { name: 'Paramètres' }).click()
+    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
+  }
+
+  await openBackup()
+  await page.goBack()
+  await expect(settings).toBeVisible()
+  await page.goBack()
+  await expect(home).toBeVisible()
+
+  // The Settings icon goes back to Settings instead of stacking it twice (D98).
+  await openBackup()
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await expect(settings).toBeVisible()
+  await page.goBack()
+  await expect(home).toBeVisible()
+
+  // The Stats icon opens Stats right above home, not above Settings (D82).
+  await openBackup()
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(home).toBeVisible()
   await page.goBack()
   expect(page.url()).toBe('about:blank')
 })
@@ -27,11 +62,14 @@ test('the title leads home without stacking an entry: back from home still leave
   expect((await title.boundingBox())?.height).toBeGreaterThanOrEqual(48)
   await title.click()
 
-  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByRole('link', { name: 'Statistiques' }).click()
   await title.click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
-  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  // Two entries back from the backup screen, above Settings.
+  await page.getByRole('link', { name: 'Statistiques' }).click()
   await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
   await title.click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
   await page.goBack()
@@ -44,6 +82,7 @@ test('the title leads home after a reload or a direct open, back from home still
   await page.goto('/#/settings')
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.reload()
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
@@ -52,11 +91,31 @@ test('the title leads home after a reload or a direct open, back from home still
   expect(page.url()).toBe('about:blank')
 })
 
+test('a double tap on a header icon or the title goes back once (D82)', async ({ page }) => {
+  await page.goto('/#/stats')
+  await page.goto('/#/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByRole('link', { name: 'Statistiques' }).dblclick()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
+  await page.getByRole('link', { name: 'Tango, accueil' }).dblclick()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+})
+
+test('the header fits on one line at 320 px with a 125 % text size (D84)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+  await page.evaluate(() => (document.documentElement.style.fontSize = '125%'))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const box = await page.getByRole('link', { name: 'Statistiques' }).boundingBox()
+  expect(box).toMatchObject({ width: 48, height: 48 })
+})
+
 test('back during a session returns home, which offers to resume it', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser' }).click()
   await expect(page.getByText('1 / 30', { exact: true })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Sauvegarde' })).toBeHidden()
+  await expect(page.getByRole('link', { name: 'Paramètres' })).toBeHidden()
   await expect(page.getByRole('link', { name: 'Tango, accueil' })).toBeHidden()
   await expect(page.getByRole('heading', { name: 'Tango' })).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
@@ -113,6 +172,7 @@ test.describe('while reference data loads', () => {
   }) => {
     const release = await holdWords(page)
     await page.goto('/')
+    await page.getByRole('link', { name: 'Paramètres' }).click()
     await page.getByRole('link', { name: 'Sauvegarde' }).click()
     await page
       .getByLabel('Importer l’ancien suivi')
@@ -120,12 +180,13 @@ test.describe('while reference data loads', () => {
     await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
 
     await page.getByRole('link', { name: 'Paramètres' }).click()
+    await page.getByRole('link', { name: 'Statistiques' }).click()
     await page.getByRole('link', { name: 'Tango, accueil' }).click()
     await page.goBack()
     release()
 
     await expect(page.getByRole('status')).toHaveText('Import réussi : 3 kanji, 2 mots et 3 notes.')
-    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
     expect(new URL(page.url()).hash).toBe('#/backup')
   })
 
@@ -139,11 +200,11 @@ test.describe('while reference data loads', () => {
     const release = await holdWords(page)
     await review.click()
     await expect(review).toBeDisabled()
-    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    await page.getByRole('link', { name: 'Paramètres' }).click()
     release()
 
     await expect.poll(() => storedSessionCount(page)).toBe(1)
-    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Paramètres', level: 2 })).toBeVisible()
     await expect(page.getByText('1 / 30', { exact: true })).toBeHidden()
     // Stored at its start (D75): home offers to resume it, and back from home still leaves.
     await page.goBack()
@@ -156,6 +217,7 @@ test.describe('while reference data loads', () => {
     page,
   }) => {
     await page.goto('/')
+    await page.getByRole('link', { name: 'Paramètres' }).click()
     await page.getByRole('link', { name: 'Sauvegarde' }).click()
     const failed = {
       cardKey: 'kanji:人:meaning',
@@ -183,14 +245,18 @@ test.describe('while reference data loads', () => {
     const release = await holdWords(page)
     await review.click()
     await expect(review).toBeDisabled()
-    await page.getByRole('link', { name: 'Sauvegarde' }).click()
+    // From the browse screen, two above home: Settings opens right above home (D82).
+    await page.getByRole('link', { name: 'Paramètres' }).click()
     release()
 
     await expect.poll(() => storedSessionCount(page)).toBe(1)
-    await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Paramètres', level: 2 })).toBeVisible()
     await expect(page.getByText('1 / 1', { exact: true })).toBeHidden()
-    // Stored at its start (D75): home offers to resume it, like a normal session (D79).
-    await page.getByRole('link', { name: 'Tango, accueil' }).click()
+    // Stored at its start (D75): home offers to resume it, like a normal session (D79). Settings
+    // sits right above home, and back from home leaves.
+    await page.goBack()
     await expect(page.getByRole('button', { name: 'Reprendre la session (1 / 1)' })).toBeVisible()
+    await page.goBack()
+    expect(page.url()).toBe('about:blank')
   })
 })

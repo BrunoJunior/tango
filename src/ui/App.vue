@@ -55,6 +55,7 @@ watch(shown, () => {
         fill="none"
         stroke="currentColor"
         stroke-width="2"
+        stroke-linecap="round"
         stroke-linejoin="round"
       >
         <path d="M3 11l9-8 9 8M5 9v12h14V9" />
@@ -63,14 +64,9 @@ watch(shown, () => {
       <h1 class="my-4 text-2xl font-bold">Tango</h1>
     </a>
     <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
-    <nav v-if="!inSession" class="flex gap-1">
+    <nav v-if="!inSession" class="flex">
       <HeaderIconLink to="stats" label="Statistiques">
-        <path d="M3 3v18h18" />
-        <path d="M7 21v-7h3v7M12 21V9h3v12M17 21V5h3v16" />
-      </HeaderIconLink>
-      <HeaderIconLink to="backup" label="Sauvegarde">
-        <path d="M4 4h12l4 4v12H4z" />
-        <path d="M8 4v5h7V4M7 20v-6h10v6" />
+        <path d="M5 20V10M12 20V4M19 20v-7" />
       </HeaderIconLink>
       <HeaderIconLink to="settings" label="Paramètres">
         <path
