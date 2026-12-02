@@ -40,12 +40,12 @@ const KANJI = [
 describe('jlptCompletion', () => {
   it('gives every level from N5 to N1, then the kanji without a level, even when empty', () => {
     expect(jlptCompletion(KANJI, [])).toEqual([
-      { level: 'N5', completed: 0, total: 3 },
-      { level: 'N4', completed: 0, total: 1 },
-      { level: 'N3', completed: 0, total: 0 },
-      { level: 'N2', completed: 0, total: 0 },
-      { level: 'N1', completed: 0, total: 0 },
-      { level: null, completed: 0, total: 1 },
+      { level: 'N5', completed: 0, inProgress: 0, mastered: 0, total: 3 },
+      { level: 'N4', completed: 0, inProgress: 0, mastered: 0, total: 1 },
+      { level: 'N3', completed: 0, inProgress: 0, mastered: 0, total: 0 },
+      { level: 'N2', completed: 0, inProgress: 0, mastered: 0, total: 0 },
+      { level: 'N1', completed: 0, inProgress: 0, mastered: 0, total: 0 },
+      { level: null, completed: 0, inProgress: 0, mastered: 0, total: 1 },
     ])
   })
 
@@ -59,8 +59,8 @@ describe('jlptCompletion', () => {
 
     const [n5, , , , , withoutLevel] = jlptCompletion(KANJI, cards)
 
-    expect(n5).toEqual({ level: 'N5', completed: 2, total: 3 })
-    expect(withoutLevel).toEqual({ level: null, completed: 1, total: 1 })
+    expect(n5).toEqual({ level: 'N5', completed: 1, inProgress: 1, mastered: 1, total: 3 })
+    expect(withoutLevel).toEqual({ level: null, completed: 0, inProgress: 0, mastered: 1, total: 1 })
   })
 
   it('does not count a kanji whose last review was Again, whatever its stability', () => {

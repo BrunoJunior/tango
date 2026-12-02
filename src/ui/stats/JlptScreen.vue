@@ -17,10 +17,10 @@ const error = ref<string | null>(null)
 /** « N5 », « 62 / 79 (78 %) » (D95). */
 const rows = computed(() =>
   completion.value?.map(
-    ({ level, completed, total }) =>
+    ({ level, inProgress, completed, mastered, total }) =>
       [
         jlptLevelName(level),
-        `${completed} / ${total} (${completionPercentText(completed, total)})`,
+        `${completed + mastered} / ${total} (${completionPercentText(completed + mastered, total)})`,
       ] as const,
   ),
 )

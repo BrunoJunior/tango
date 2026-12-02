@@ -1,12 +1,14 @@
 import { JLPT_LEVELS, type KanjiEntry } from '../reference/kanji.ts'
 import type { Card } from '../card/card.ts'
 import { kanjiMeaningCardKey } from '../card/card-key.ts'
-import { cardStatus, isKnownOrBetter } from '../card/status.ts'
+import {cardStatus, isKnownOrBetter, type Status} from '../card/status.ts'
 
 /** Completed kanji of a JLPT level, or of the kanji without a level (`null`). */
 export interface LevelCompletion {
   readonly level: KanjiEntry['jlpt']
   readonly completed: number
+  readonly inProgress: number
+  readonly mastered: number
   readonly total: number
 }
 
@@ -21,10 +23,16 @@ export function jlptCompletion(
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   return [...JLPT_LEVELS, null].map((level) => {
     const ofLevel = kanji.filter((entry) => entry.jlpt === level)
-    const completed = ofLevel.filter(({ character }) =>
-      isKnownOrBetter(cardStatus(cardsByKey.get(kanjiMeaningCardKey(character)))),
-    ).length
-    return { level, completed, total: ofLevel.length }
+    const countBy = (status: Status) => ofLevel.filter(({ character }) =>
+        cardStatus(cardsByKey.get(kanjiMeaningCardKey(character))) === status,
+      ).length
+    return {
+      level,
+      completed: countBy("known"),
+      inProgress: countBy("inProgress"),
+      mastered: countBy("mastered"),
+      total: ofLevel.length,
+    }
   })
 }
 
@@ -41,6 +49,10 @@ export function jlptLevelName(
  */
 export function completionPercent(completed: number, total: number): number {
   return total === 0 ? 0 : Math.floor((completed * 100) / total)
+}
+
+export function completionOffset(previousOffset: number, percentage: number): number {
+  return previousOffset + Math.floor(360 * percentage / 100)
 }
 
 /**
