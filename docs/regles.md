@@ -276,7 +276,7 @@ Validé :
 - Furigana, lecture, traduction, exemple JP + FR, remarque du CSV.
 - Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 
-**Les deux** : notes d'erreurs éventuelles. Validé (D115) : la note personnelle de la carte (au plus une, celle du fichier de l'ancien suivi à l'import) s'ajoute, se modifie ou s'efface dans le champ « Ta note (500 caractères au plus) » sous la correction, dans une tuile repliée sous « Ajouter une note » si la carte n'a pas encore de note (ouverte, « Modifier la note », si elle en a une), par « Enregistrer la note », sans quitter la session ni changer la réponse enregistrée. Espaces de bord retirés ; vide, la note est supprimée ; plus de 500 caractères, ou un début « Historique : », refusés, le champ marqué et focalisé. « Suivant » (ou « J'avais juste », « J'avais faux ») enregistre d'abord une note modifiée et non enregistrée ; si elle ne peut pas l'être, on reste sur la correction, le texte gardé. Les notes « Historique : … » de l'import (§8) restent affichées, jamais modifiables. La note revient aux corrections suivantes de la carte, sur la fiche des plus ratés, et dans la sauvegarde (§15).
+**Les deux** : notes d'erreurs éventuelles. Validé (D115) : la note personnelle de la carte (au plus une, celle du fichier de l'ancien suivi à l'import) s'ajoute, se modifie ou s'efface dans le champ « Ta note (500 caractères au plus) » sous la correction, dans une tuile repliée sous « Ajouter une note » si la carte n'a pas encore de note (ouverte, « Modifier la note », si elle en a une), par « Enregistrer la note », sans quitter la session ni changer la réponse enregistrée. Espaces de bord retirés ; vide, la note est supprimée ; plus de 500 caractères, ou un début « Historique : », refusés, le champ marqué et focalisé. « Suivant » (ou « J'avais juste », « J'avais faux ») enregistre d'abord une note modifiée et non enregistrée ; si elle ne peut pas l'être, on reste sur la correction, le texte gardé. Les notes « Historique : … » de l'import (§8) restent affichées, jamais modifiables. La note revient aux corrections suivantes de la carte, sur la fiche des plus ratés et sur celle de la recherche, où elle se modifie aussi (§17), et dans la sauvegarde (§15).
 
 **Mot en `fr_jp`** (D101) : même correction qu'en `jp_fr`, plus la ligne « Question : Français → japonais » ; le bandeau reste « Vocabulaire ».
 
@@ -321,3 +321,16 @@ Validé :
 - En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
 - La rétention cible est la part des cartes que FSRS vise à faire retrouver à leur date de révision : plus basse, des intervalles plus longs ; plus haute, plus courts. Un changement ne vaut que pour les réponses suivantes : les dates de révision déjà calculées ne bougent pas (D89).
 - Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres, comme l'import de l'ancien suivi, ne les change pas (D91).
+
+## 17. Recherche (V1, validé)
+
+Validé (D120, #105) :
+
+- La loupe de l'en-tête, avant Statistiques, ouvre l'écran « Recherche » : un champ vide, qui prend le focus, et, à sa droite, un bouton loupe ; Entrée cherche aussi.
+- On cherche dans tout le référentiel, kanji et mots, vus ou non.
+- En alphabet latin : dans les sens des kanji et les traductions des mots, sans casse ni accents. Les précisions entre parenthèses comptent aussi, mais seulement comme « contient » : une correspondance hors parenthèses passe devant. Pas de conversion romaji vers kana.
+- Avec un kana ou un kanji : dans les lectures et formes kanji des mots, le caractère des kanji et leurs lectures on et kun ; hiragana et katakana confondus, points d'okurigana et 〜 ignorés. Une saisie mixte (食べる) ne cherche que dans les mots.
+- Ordre : un kanji tapé seul donne sa fiche en premier ; puis les correspondances exactes, puis celles qui commencent par la saisie, puis celles qui la contiennent ; à rang égal, les mots (du plus fréquent au moins fréquent), puis les kanji (ordre d'introduction, §6).
+- Au plus 50 fiches ; au-delà, « 50 premiers résultats sur N ». Aucune : « Aucun résultat pour « … » », sous le champ.
+- Les fiches se parcourent une à une, comme les plus ratés (§11) : contenu de la correction (§13) et statut, puis la note personnelle, modifiable comme sur la correction ; « Précédent » et « Suivant » l'enregistrent d'abord si elle a changé (refusée, on reste sur la fiche). Un mot n'a qu'une fiche : sa note modifiable est celle de sa carte `jp_fr` ; les notes de ses cartes `fr_jp` et lecture s'affichent, en lecture seule, précédées de leur facette. Une note posée sur un élément jamais vu s'affiche à sa première correction.
+- Retour depuis les fiches : le champ, la saisie gardée ; encore un retour : l'accueil.

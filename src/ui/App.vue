@@ -65,6 +65,10 @@ watch(shown, () => {
     </a>
     <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
     <nav v-if="!inSession" class="flex">
+      <HeaderIconLink to="search" label="Recherche">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="M15.25 15.25L20 20" />
+      </HeaderIconLink>
       <HeaderIconLink to="stats" label="Statistiques">
         <path d="M5 20V10M12 20V4M19 20v-7" />
       </HeaderIconLink>

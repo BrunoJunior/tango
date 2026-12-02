@@ -39,13 +39,14 @@ export function matchesJapanese(typed: string, forms: readonly string[]): boolea
 }
 
 // NFKC first: full-width letters and "…" become what a keyboard types, before the split.
-function meaningKeys(text: string): string[] {
+export function meaningKeys(text: string): string[] {
   return splitMeanings(text.normalize('NFKC'))
     .map(meaningKey)
     .filter((key) => key !== '')
 }
 
-function meaningKey(meaning: string): string {
+/** A meaning compared without case, Latin accents or surrounding punctuation (D100). */
+export function meaningKey(meaning: string): string {
   return meaning
     .toLowerCase()
     .replace(/œ/gu, 'oe')
@@ -57,7 +58,8 @@ function meaningKey(meaning: string): string {
     .replace(SURROUNDING_PUNCTUATION, '')
 }
 
-function japaneseKey(text: string): string {
+/** Japanese compared hiragana and katakana alike, half and full width alike, spaces ignored. */
+export function japaneseKey(text: string): string {
   return text
     .normalize('NFKC')
     .replace(/\s+/gu, '')

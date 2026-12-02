@@ -223,7 +223,7 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
  * Adds to each item the notes of its card and, for a kanji, its seen words (D73); for a fr_jp
  * word, what its question shows (D101).
  */
-async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
+export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   items: readonly T[],
   words: readonly Word[],
   cards: readonly Card[],

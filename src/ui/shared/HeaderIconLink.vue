@@ -3,12 +3,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { goBack, openAboveHome, stepsToHome } from '../router.ts'
 
 /** A header icon leading to a header screen; the icon's paths go in the slot (D84). */
-const props = defineProps<{ to: 'stats' | 'settings'; label: string }>()
+const props = defineProps<{ to: 'search' | 'stats' | 'settings'; label: string }>()
 const route = useRoute()
 const router = useRouter()
 
 /**
- * Back when the screen is the one just behind (Stats or Settings under one of its sub-screens): it
+ * Back when the screen is the one just behind (Search, Stats or Settings under one of its
+ * sub-screens): it
  * would otherwise be in the history twice (D98). From any other sub-screen two above home, back
  * to home then open the screen, so that back from it leads home (D82).
  */
