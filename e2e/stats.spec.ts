@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 /** Kanji per JLPT level (`null`: without a level), from the reference data the app loads. */
-const kanji = JSON.parse(readFileSync('public/data/kanji.json', 'utf8')) as {
+const kanji = JSON.parse(readFileSync('generated/kanji.json', 'utf8')) as {
   jlpt: string | null
 }[]
 function total(level: string | null): number {

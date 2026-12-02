@@ -35,7 +35,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // json: the reference data in public/data/.
+        // json: the reference data, hashed in assets/ like the scripts, so Workbox does not
+        // download it again to bust the cache (D122).
         globPatterns: ['**/*.{js,css,html,ico,json}'],
       },
     }),

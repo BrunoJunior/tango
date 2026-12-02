@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 
 test('app and its screens still render offline once the service worker controls the page', async ({
@@ -16,14 +17,22 @@ test('app and its screens still render offline once the service worker controls 
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Tango' })).toBeVisible()
 
-  // Reference data is precached too (#3); the app loads it from #5 on.
-  const counts = await page.evaluate(() =>
-    Promise.all(
-      ['data/kanji.json', 'data/words.json'].map(async (path) => {
-        const data: unknown = await (await fetch(path)).json()
-        return Array.isArray(data) ? data.length : 0
-      }),
-    ),
+  // Reference data is precached too (#3); the app loads it from #5 on. Hashed names (D122), read
+  // here: the build only exists once the tests run.
+  const assets = readdirSync('dist/assets')
+  const dataFiles = ['kanji', 'words'].map(
+    (name) =>
+      `assets/${assets.find((file) => file.startsWith(`${name}-`) && file.endsWith('.json'))}`,
+  )
+  const counts = await page.evaluate(
+    (paths) =>
+      Promise.all(
+        paths.map(async (path) => {
+          const data: unknown = await (await fetch(path)).json()
+          return Array.isArray(data) ? data.length : 0
+        }),
+      ),
+    dataFiles,
   )
   expect(counts).toEqual([2136, 2000])
 

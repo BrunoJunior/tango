@@ -1,7 +1,7 @@
 japonais_2000_mots_frequents.csv
 joyo-kanji.jsonl
 package-lock.json
-public/data/
+generated/
 
 # Markdown is read raw by people and AI agents: aligned tables cost tokens and churn diffs.
 *.md

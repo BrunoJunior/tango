@@ -188,10 +188,8 @@ test('the backup screen cannot be left during a restore, so its outcome is never
   expect(new URL(page.url()).hash).toBe('#/backup')
 })
 
-test.describe('while reference data loads', () => {
-  // Reference data from the network, not the precache: the test holds it to keep the app busy.
-  test.use({ serviceWorkers: 'block' })
-
+// Reference data is loaded once (D122): the start of a session waits on the held database instead.
+test.describe('while a session start waits', () => {
   function storedSessionCount(page: Page): Promise<number> {
     return page.evaluate(
       () =>
@@ -211,17 +209,6 @@ test.describe('while reference data loads', () => {
     )
   }
 
-  /** Holds `words.json` until the returned function is called. */
-  async function holdWords(page: Page): Promise<() => void> {
-    let release = (): void => {}
-    const held = new Promise<void>((resolve) => (release = resolve))
-    await page.route('**/data/words.json', async (route) => {
-      await held
-      await route.continue()
-    })
-    return release
-  }
-
   test('a session started then left for another screen does not open there (D82)', async ({
     page,
   }) => {
@@ -229,11 +216,11 @@ test.describe('while reference data loads', () => {
     // Held once home has counted the session (D87): only the start of the session waits.
     const review = page.getByRole('button', { name: 'Réviser (30)', exact: true })
     await expect(review).toBeVisible()
-    const release = await holdWords(page)
+    const release = await holdDatabase(page)
     await review.click()
     await expect(review).toBeDisabled()
     await page.getByRole('link', { name: 'Paramètres' }).click()
-    release()
+    await release()
 
     await expect.poll(() => storedSessionCount(page)).toBe(1)
     await expect(page.getByRole('heading', { name: 'Paramètres', level: 2 })).toBeVisible()
@@ -274,12 +261,12 @@ test.describe('while reference data loads', () => {
     await page.getByRole('link', { name: /^Les plus ratés/ }).click()
     const review = page.getByRole('button', { name: 'Réviser les plus ratés (1)' })
     await expect(review).toBeVisible()
-    const release = await holdWords(page)
+    const release = await holdDatabase(page)
     await review.click()
     await expect(review).toBeDisabled()
     // From the browse screen, two above home: Settings opens right above home (D82).
     await page.getByRole('link', { name: 'Paramètres' }).click()
-    release()
+    await release()
 
     await expect.poll(() => storedSessionCount(page)).toBe(1)
     await expect(page.getByRole('heading', { name: 'Paramètres', level: 2 })).toBeVisible()
