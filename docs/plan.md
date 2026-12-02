@@ -11,7 +11,8 @@
 | 5. Stats | Suivre sa progression | Disposition commune des écrans de l'en-tête, Tailwind CSS (sans changement de rendu). Écran Stats : complétion JLPT (avec « hors JLPT »), éléments les plus ratés et leur session dédiée, graphiques par jour. Vérification automatique de la réponse saisie. Facette `fr_jp` (question, cartes et quota du jour). |
 | 6. Identité visuelle | Une appli qui a son style | Identité visuelle (documentée, puis appliquée), mode sombre et choix du thème, tuiles « Dernière note » et « Moyenne » (accueil et Stats) avec leur sous-écran de détail, détails des graphiques en sous-écrans, lignes de repère et base des graphiques, Paramètres en tuiles. Tests e2e plus légers. |
 | 7. Confort | Annoter ses cartes depuis l'appli | Modification des notes d'une carte ; erreur des Paramètres visible près du champ refusé ; jamais les deux facettes d'un mot le même jour ; facette lecture des mots ; lectures longues des kanji qui ne débordent plus. |
-| 8. JLPT & Recherche | Voir sa progression JLPT d'un coup d'œil, retrouver n'importe quel élément | Complétion JLPT en anneaux concentriques (N5 au centre, « Extra », ex-hors JLPT, à l'extérieur). Écran de recherche (icône loupe de l'en-tête) : sens et traductions en alphabet latin, lectures, kanji et formes en kana ou kanji ; fiches complètes parcourues une à une, note modifiable. |
+| 8. JLPT & Recherche | Voir sa progression JLPT d'un coup d'œil, retrouver n'importe quel élément | Complétion JLPT en anneaux concentriques (N5 au centre, « Extra », ex-hors JLPT, à l'extérieur). Écran de recherche (icône loupe de l'en-tête) : sens et traductions en alphabet latin, lectures, kanji et formes en kana ou kanji ; fiches complètes parcourues une à une, note modifiable. En-tête allégé (Sauvegarde sous Paramètres). Retrait de l'import de l'ancien suivi. |
+| 9. Accessibilité & sobriété | Une appli utilisable à grand texte et au lecteur d'écran, qui ne gaspille ni données ni batterie | Corrections des audits du 2 décembre 2026 : pas de débordement à grand texte sur 320 px ; focus, titre de page et annonces à chaque écran ; référentiel chargé une fois, seules les fiches voisines rendues, données téléchargées une fois ; taille maximale d'une sauvegarde, CSP, vérification du déploiement. |
 
 Ordre du sprint 1 : #1 scaffold → #2 PWA → #6 déploiement (page minimale) → #3 données de référence → #4 Dexie → #5 quiz.
 
@@ -27,9 +28,11 @@ Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identi
 
 Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour) → #103 lectures longues des kanji.
 
-Sprints 1 à 7 terminés.
+Sprints 1 à 8 terminés.
 
 Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous Paramètres → #105 recherche → #110 retrait de l'import de l'ancien suivi.
+
+Ordre du sprint 9 : #116 référentiel chargé une fois, fiches voisines seulement → #114 grand texte sans débordement → #115 focus, titre et annonces → #117 taille de sauvegarde, CSP et déploiement. #116 d'abord, choix de l'utilisateur : il allège la bande des fiches que #114 et #115 retouchent ensuite.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
