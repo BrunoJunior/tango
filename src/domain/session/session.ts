@@ -316,8 +316,8 @@ function wordItem<W extends UnlockableWord>(word: W, facet: WordFacet): WordItem
 }
 
 /**
- * The items whose card is due, most overdue first. Ties (e.g. cards replayed at the same legacy
- * quiz time) follow the order of `items`, not the storage order.
+ * The items whose card is due, most overdue first. Ties (e.g. imported cards replayed at the same
+ * quiz time, D52) follow the order of `items`, not the storage order.
  */
 function dueItems<T extends { readonly cardKey: string }>(
   items: readonly T[],

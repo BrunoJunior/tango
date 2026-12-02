@@ -1,6 +1,6 @@
 /**
  * A note attached to a card: the learner's personal note, typed on the correction (D115) or
- * imported from the legacy progress file, or the legacy history kept verbatim (D54).
+ * imported from the old progress file, or the history kept verbatim at that import (D54).
  */
 export interface CardNote {
   readonly cardKey: string
@@ -10,7 +10,7 @@ export interface CardNote {
 /** Longest personal note, counted as the field's `maxlength` counts (D115). */
 export const NOTE_MAX_LENGTH = 500
 
-/** Starts the note keeping a legacy history (D54): it is shown, never edited (D115). */
+/** Starts the note keeping an imported history (D54): it is shown, never edited (D115). */
 export const HISTORY_NOTE_PREFIX = 'Historique : '
 
 export function isHistoryNote(text: string): boolean {

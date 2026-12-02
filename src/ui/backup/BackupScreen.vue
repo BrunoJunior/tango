@@ -3,39 +3,33 @@ import { ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import { exportBackup, importBackup, type BackupFile } from '../../application/backup.ts'
 import { InvalidFileError } from '../../application/imported-file.ts'
-import { importLegacyProgress } from '../../application/legacy-import.ts'
 import AppButton from '../shared/AppButton.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { applyTheme } from '../shared/apply-theme.ts'
 
 /** Local: no session runs while this screen shows, so nothing else needs to know (D85). */
 const busy = ref(false)
-/** Outcome of the last export or import. */
+/** Outcome of the last export or restore. */
 const fileStatus = ref<string | null>(null)
 const fileError = ref<string | null>(null)
 
-// Leaving during an import would drop its outcome unseen: header icons and Android back wait (D86).
+// Leaving during a restore would drop its outcome unseen: header icons and Android back wait (D86).
 onBeforeRouteLeave(() => !busy.value)
 
 const OVERWRITE_QUESTION = 'Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'
 
-function onLegacyFile(event: Event): Promise<void> {
-  return importPickedFile(event, 'Fichier de suivi invalide', async (content, confirmOverwrite) => {
-    const imported = await importLegacyProgress(content, confirmOverwrite)
-    return (
-      imported &&
-      `Import réussi : ${imported.kanji} kanji, ${imported.words} mots et ${imported.notes} notes.`
-    )
-  })
-}
-
-function onBackupFile(event: Event): Promise<void> {
-  return importPickedFile(
-    event,
-    'Fichier de sauvegarde invalide',
-    async (content, confirmOverwrite) => {
-      const restored = await importBackup(content, confirmOverwrite)
-      if (!restored) return null
+async function onBackupFile(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  // Cleared so that picking the same file again still fires a change.
+  input.value = ''
+  if (!file) return
+  await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
+    try {
+      const restored = await importBackup(await file.text(), () =>
+        window.confirm(OVERWRITE_QUESTION),
+      )
+      if (!restored) return
       // A version 4 or 5 file has no theme: the stored one, shown, stays (D107).
       if (restored.settings?.theme) applyTheme(restored.settings.theme)
       const parts = [
@@ -46,31 +40,11 @@ function onBackupFile(event: Event): Promise<void> {
         // Only a version 4 to 7 file carries settings; an older one leaves them as they are (D91).
         ...(restored.settings ? ['les paramètres'] : []),
       ]
-      return `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`
-    },
-  )
-}
-
-/** Imports the picked file; `importFile` gives the success message, or null when declined. */
-async function importPickedFile(
-  event: Event,
-  invalidFile: string,
-  importFile: (content: string, confirmOverwrite: () => boolean) => Promise<string | null>,
-): Promise<void> {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  // Cleared so that picking the same file again still fires a change.
-  input.value = ''
-  if (!file) return
-  await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
-    try {
-      fileStatus.value = await importFile(await file.text(), () =>
-        window.confirm(OVERWRITE_QUESTION),
-      )
+      fileStatus.value = `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`
     } catch (cause) {
       if (!(cause instanceof InvalidFileError)) throw cause
       console.error(cause)
-      fileError.value = `${invalidFile} : ${cause.message}. Rien n’a été importé.`
+      fileError.value = `Fichier de sauvegarde invalide : ${cause.message}. Rien n’a été importé.`
     }
   })
 }
@@ -124,16 +98,6 @@ function count(value: number, noun: string): string {
         class="border-dashed"
         :disabled="busy"
         @change="onBackupFile"
-      />
-    </label>
-    <label>
-      Importer l’ancien suivi (<code>suivi_japonais.json</code>)
-      <input
-        type="file"
-        accept="application/json,.json"
-        class="border-dashed"
-        :disabled="busy"
-        @change="onLegacyFile"
       />
     </label>
     <p v-if="fileStatus" role="status">{{ fileStatus }}</p>

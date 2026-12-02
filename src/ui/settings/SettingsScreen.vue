@@ -184,7 +184,7 @@ async function onSave(): Promise<void> {
       >
         <div class="flex-1">
           <h3 id="backup" class="text-lg font-bold">Sauvegarde</h3>
-          <p>Exporter, restaurer, importer l’ancien suivi.</p>
+          <p>Exporter ou restaurer une sauvegarde.</p>
         </div>
         <TileChevron />
       </AppTile>

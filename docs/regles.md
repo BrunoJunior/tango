@@ -131,9 +131,9 @@ Configuration FSRS (validé) :
 - Une réponse hors de la liste officielle de sens peut être acceptée si elle est juste (ex. « bien » pour 良). La décision est notée.
 - Les erreurs significatives sont notées : confusion avec un autre kanji (持 / 寺), avec un homophone (よる), avec un autre mot (ずっと / とても).
 
-## 8. Import de l'existant (validé)
+## 8. Import de l'existant (retiré, D121)
 
-L'import se lance depuis l'écran Sauvegarde (tuile de l'écran Paramètres, D84, D85) : « Importer l'ancien suivi (`suivi_japonais.json`) ».
+Retiré (#110, D121) : l'ancien suivi a été importé une fois pour toutes ; l'écran Sauvegarde ne propose plus « Importer l'ancien suivi (`suivi_japonais.json`) ». L'export et la restauration d'une sauvegarde suffisent (§15). Les règles ci-dessous restent pour comprendre les données importées, qui vivent dans la base et dans les sauvegardes : cartes sans révision dont la dernière note est déduite de l'intervalle (D52, D58), notes « Historique : … » jamais modifiables (D54, D115).
 
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
@@ -276,7 +276,7 @@ Validé :
 - Furigana, lecture, traduction, exemple JP + FR, remarque du CSV.
 - Particules : une note explique leur rôle, avec plusieurs exemples d'emploi (voir section 14).
 
-**Les deux** : notes d'erreurs éventuelles. Validé (D115) : la note personnelle de la carte (au plus une, celle du fichier de l'ancien suivi à l'import) s'ajoute, se modifie ou s'efface dans le champ « Ta note (500 caractères au plus) » sous la correction, dans une tuile repliée sous « Ajouter une note » si la carte n'a pas encore de note (ouverte, « Modifier la note », si elle en a une), par « Enregistrer la note », sans quitter la session ni changer la réponse enregistrée. Espaces de bord retirés ; vide, la note est supprimée ; plus de 500 caractères, ou un début « Historique : », refusés, le champ marqué et focalisé. « Suivant » (ou « J'avais juste », « J'avais faux ») enregistre d'abord une note modifiée et non enregistrée ; si elle ne peut pas l'être, on reste sur la correction, le texte gardé. Les notes « Historique : … » de l'import (§8) restent affichées, jamais modifiables. La note revient aux corrections suivantes de la carte, sur la fiche des plus ratés et sur celle de la recherche, où elle se modifie aussi (§17), et dans la sauvegarde (§15).
+**Les deux** : notes d'erreurs éventuelles. Validé (D115) : la note personnelle de la carte (au plus une, éventuellement venue du fichier de l'ancien suivi, §8) s'ajoute, se modifie ou s'efface dans le champ « Ta note (500 caractères au plus) » sous la correction, dans une tuile repliée sous « Ajouter une note » si la carte n'a pas encore de note (ouverte, « Modifier la note », si elle en a une), par « Enregistrer la note », sans quitter la session ni changer la réponse enregistrée. Espaces de bord retirés ; vide, la note est supprimée ; plus de 500 caractères, ou un début « Historique : », refusés, le champ marqué et focalisé. « Suivant » (ou « J'avais juste », « J'avais faux ») enregistre d'abord une note modifiée et non enregistrée ; si elle ne peut pas l'être, on reste sur la correction, le texte gardé. Les notes « Historique : … » importées de l'ancien suivi (§8) restent affichées, jamais modifiables. La note revient aux corrections suivantes de la carte, sur la fiche des plus ratés et sur celle de la recherche, où elle se modifie aussi (§17), et dans la sauvegarde (§15).
 
 **Mot en `fr_jp`** (D101) : même correction qu'en `jp_fr`, plus la ligne « Question : Français → japonais » ; le bandeau reste « Vocabulaire ».
 
@@ -291,14 +291,14 @@ Validé :
 
 ## 15. Sauvegarde (V1, validé)
 
-- L'écran Sauvegarde (tuile « Sauvegarde » de l'écran Paramètres, D84, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision, et les tuiles « Dernière note » et « Moyenne » (§11, D109, D111). Pendant une de ces opérations, on ne quitte pas l'écran (icônes et titre de l'en-tête, retour arrière) : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
+- L'écran Sauvegarde (tuile « Sauvegarde » de l'écran Paramètres, D84, D85) propose « Exporter une sauvegarde », et « Restaurer une sauvegarde » ; l'import de l'existant (§8) est retiré (D121). L'accueil ne garde que ce qui lance une révision, et les tuiles « Dernière note » et « Moyenne » (§11, D109, D111). Pendant une de ces opérations, on ne quitte pas l'écran (icônes et titre de l'en-tête, retour arrière) : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
 - « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions, paramètres), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note de la carte (`lastRating`, format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).
 - Validé (D77) : une sauvegarde exportée avant l'enregistrement des sessions (format version 1 ou 2) reste restaurable, sans session : les sessions déjà en base sont remplacées par aucune, comme le reste.
 - Validé (D80) : la liste des questions d'une session interrompue n'est pas sauvegardée ; une session restaurée n'est donc pas reprise.
-- Validé (D91) : la restauration d'une sauvegarde au format version 4 à 7 remplace aussi les paramètres, et son message le dit : « Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres. » Une sauvegarde exportée avant les paramètres (format version 1 à 3) les laisse tels quels, comme l'import de l'ancien suivi. Une sauvegarde en version 4, exportée avant le quota `fr_jp`, remplace les quatre autres et garde le quota `fr_jp` actuel (D104). Une sauvegarde en version 4 ou 5, exportée avant le choix du thème, garde le thème actuel (D107). Une sauvegarde en version 4 à 6, exportée avant le quota de lectures, garde le quota de lectures actuel, ou, sans quota de lectures enregistré, prend le quota de mots (de la sauvegarde) (D117). Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
-- Base non vide : même question que l'import de l'existant, « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
+- Validé (D91) : la restauration d'une sauvegarde au format version 4 à 7 remplace aussi les paramètres, et son message le dit : « Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres. » Une sauvegarde exportée avant les paramètres (format version 1 à 3) les laisse tels quels. Une sauvegarde en version 4, exportée avant le quota `fr_jp`, remplace les quatre autres et garde le quota `fr_jp` actuel (D104). Une sauvegarde en version 4 ou 5, exportée avant le choix du thème, garde le thème actuel (D107). Une sauvegarde en version 4 à 6, exportée avant le quota de lectures, garde le quota de lectures actuel, ou, sans quota de lectures enregistré, prend le quota de mots (de la sauvegarde) (D117). Des paramètres seuls ne déclenchent pas la question « Données déjà existantes ».
+- Base non vide : question « Données déjà existantes, êtes-vous sûr de vouloir les écraser ? ». Oui : tout est remplacé par le contenu du fichier. Non : rien ne change (D45).
 - Une réponse datée avant la dernière révision de sa carte (horloge du téléphone reculée, sauvegarde venue d'un appareil en avance) ne fait jamais échouer l'enregistrement : la carte est reprogrammée comme si la réponse avait eu lieu à sa dernière révision. La révision garde sa vraie date (D57).
 
 ## 16. Paramètres (V1, validé)
@@ -320,7 +320,7 @@ Validé :
 - Les quotas et la taille s'appliquent dès la session suivante, et au nombre du bouton de l'accueil, toujours égal à la taille de la session qui démarrerait (D87).
 - En cours de journée : un quota abaissé sous les nouveautés déjà vues aujourd'hui donne 0 nouveauté (jamais moins) ; une session interrompue reprise garde ses questions, même au-delà de la nouvelle taille (D90).
 - La rétention cible est la part des cartes que FSRS vise à faire retrouver à leur date de révision : plus basse, des intervalles plus longs ; plus haute, plus courts. Un changement ne vaut que pour les réponses suivantes : les dates de révision déjà calculées ne bougent pas (D89).
-- Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres, comme l'import de l'ancien suivi, ne les change pas (D91).
+- Les paramètres font partie de la sauvegarde (§15). Une sauvegarde d'avant les paramètres ne les change pas (D91).
 
 ## 17. Recherche (V1, validé)
 

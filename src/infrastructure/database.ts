@@ -48,7 +48,8 @@ db.version(2)
   .upgrade((transaction) => transaction.table('reviews').clear())
 db.version(3).stores({ notes: '++id, cardKey' })
 // Cards record their last rating from now on: restored from the latest review, or inferred from
-// the interval for a card without review, such as a legacy import (D52, D58).
+// the interval for a card without review, such as one imported from the old progress file
+// (D52, D58).
 db.version(4)
   .stores({})
   .upgrade(async (transaction) => {
@@ -237,8 +238,7 @@ export function loadUserData(): Promise<UserData> {
 /**
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
  * study day of each review is derived as when it was first saved (D39). The settings given replace
- * the saved ones; the others stay: the legacy import and a backup from before the settings have
- * none (D91), a version 4 backup has no fr_jp quota (D104), a version 4 or 5 backup no theme
+ * the saved ones; the others stay: a backup from before the settings has none (D91), a version 4 backup has no fr_jp quota (D104), a version 4 or 5 backup no theme
  * (D107), a version 4 to 6 backup no reading quota (D117). Without a saved reading quota either,
  * it starts at the words quota of the backup, not at the saved one.
  */

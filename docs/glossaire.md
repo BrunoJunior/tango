@@ -85,9 +85,9 @@
 | Particule | `isParticle()`, `PARTICLE_CATEGORY` | Mot dont la catégorie est exactement « particule » (40 mots, D71) |
 | Note de particule | `ParticleNote`, `particleNote` | Rôle d'une particule et 2 ou 3 exemples d'emploi (`ExampleSentence` : `japanese`, `french`), tirés de `particle-notes.json` et affichés dans la correction (D72) |
 | Note de carte | `CardNote` | Note d'erreur rattachée à une carte (`cardKey`, `text`), affichée avec la correction : la note personnelle ou un historique de l'import |
-| Note personnelle | `personalNote`, `personalNoteText()`, `savePersonalNote()`, `NOTE_MAX_LENGTH` | Note de carte saisie dans le champ « Ta note » de la correction (500 caractères au plus) ou venue du fichier de l'ancien suivi ; au plus une par carte, toute note de la carte qui n'est pas un historique (D115) |
-| Note d'historique | `isHistoryNote()`, `HISTORY_NOTE_PREFIX` | Note de carte « Historique : … » écrite par l'import de l'existant (D54) ; jamais modifiable (D115) |
-| Ancien suivi | `LegacyProgress` | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) |
-| Ancien quiz | `LegacyQuiz` | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5`. Sa date est fixée par `legacyQuizDate()` |
+| Note personnelle | `personalNote`, `personalNoteText()`, `savePersonalNote()`, `NOTE_MAX_LENGTH` | Note de carte saisie dans le champ « Ta note » de la correction (500 caractères au plus) ou venue du fichier de l'ancien suivi (import retiré, D121) ; au plus une par carte, toute note de la carte qui n'est pas un historique (D115) |
+| Note d'historique | `isHistoryNote()`, `HISTORY_NOTE_PREFIX` | Note de carte « Historique : … » écrite par l'import de l'existant (D54, import retiré, D121) ; jamais modifiable (D115) |
+| Ancien suivi | — | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) ; import retiré, `LegacyProgress` supprimé (D121) |
+| Ancien quiz | — | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5` (`regles.md` §8) ; `LegacyQuiz` et `legacyQuizDate()` supprimés avec l'import (D121) |
 | Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions, paramètres. Les données de référence n'en font pas partie (D20) |
 | Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'écran Sauvegarde (`regles.md` §15, D56, D85) |

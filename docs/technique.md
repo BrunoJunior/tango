@@ -122,7 +122,7 @@ Composition d'une session (#14, #23, `regles.md` §9) : `composeSession(kanji, w
 
 Note personnelle (#60, `regles.md` §13, D115) : `CorrectionScreen.vue` montre sous la tuile de l'élément `PersonalNoteTile.vue` (`src/ui/shared/`, aussi sur les fiches de la recherche, D120), une tuile `details` (`AppTile as="details"`, ouverte au montage si `item.personalNote` n'est pas vide ; résumé « Ajouter une note » ou « Modifier la note ») qui contient le formulaire « Ta note (500 caractères au plus) » (`textarea`, `maxlength` = `NOTE_MAX_LENGTH`, `field-sizing: content`), pré-rempli de `item.personalNote` ; `ItemDetail.vue` reçoit `hidePersonalNote` pour ne pas la répéter (ailleurs, elle ouvre la liste « Notes », avant les historiques). « Enregistrer la note » : `personalNoteText(texte)` (`src/domain/card/card-note.ts`) valide et retire les espaces de bord, puis `savePersonalNote(cardKey, texte)` (`infrastructure/database.ts`) supprime dans une transaction les notes de la carte qui ne sont pas des historiques (`isHistoryNote`) et ajoute la nouvelle si elle n'est pas vide. L'état du champ (saisi, enregistré, écriture en cours, message) est local à l'écran : il n'entre ni dans `useSession()` ni dans la session en mémoire, relue de la base à la reprise (D78). Refus de `personalNoteText` : `aria-invalid` et focus sur le champ (identifiant `useId()`, unique d'une fiche à l'autre), effacés à la saisie (D92). « Suivant », « J'avais juste » et « J'avais faux » passent par `leave()`, qui appelle d'abord `saveUnsaved()` de la tuile (exposé avec `saving`) : une note modifiée (comparée sans espaces de bord des deux côtés) est enregistrée avant de quitter. Aucune montée de version de la base ni de la sauvegarde : une note reste `{ cardKey, text }`.
 
-Import de l'existant (#15, `regles.md` §8) : `importLegacyProgress(contenu, confirmOverwrite)` (`src/application/legacy-import.ts`) charge les kanji et les mots du référentiel (`loadWords()`) et la rétention cible, puis `parseLegacyProgress(data, reference, targetRetention)` (`src/domain/backup/legacy-progress.ts`) valide tout le fichier et rejoue chaque historique avec `reviewCard` (`legacy-history.ts` lit les jetons et donne les dates des quiz). Un écart lève `InvalidFileError` (`src/application/imported-file.ts`, commun à l'import de l'existant et à la sauvegarde), dont le message en français nomme l'entrée fautive ; l'écran Sauvegarde l'affiche (`role="alert"`). Base non vide (`hasUserData()`) : `confirm()` natif (D45, D55). Écriture : `replaceUserData({ cards, reviews, notes, sessions })` vide `cards`, `reviews`, `notes` et `sessions` puis écrit les cartes et les notes (aucune révision ni session, D52), dans une seule transaction ; sans `settings`, les réglages restent tels quels (D91).
+Import de l'existant (#15, `regles.md` §8) : retiré (#110, D121), son code et ses tests sont supprimés. Restent, pour les données déjà importées : `restoreLastRating` (cartes sans révision, D52, D58), `isHistoryNote` et `HISTORY_NOTE_PREFIX` (D54, D115). `InvalidFileError` (`src/application/imported-file.ts`) et `validation.ts` ne servent plus qu'à la sauvegarde.
 
 Sauvegarde (#16, `regles.md` §15, D56) :
 
@@ -155,7 +155,7 @@ Reprise d'une session interrompue (#45, D78 à D80) : `startSession` enregistre 
 
 ## 4. Tests (validé)
 
-Vitest, sur la logique uniquement : composition de session, règles de déblocage, import de l'existant, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests unitaires de composants Vue.
+Vitest, sur la logique uniquement : composition de session, règles de déblocage, sauvegarde, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests unitaires de composants Vue.
 
 Playwright, pour quelques tests de bout en bout (fumée) sur le build de production : PWA hors ligne, parcours nominal du quiz, retour arrière (`page.goBack()`, D82). Chrome du système (`channel: 'chrome'`), aucun navigateur téléchargé. Hors du hook de pre-commit ; lancés avant chaque déploiement (D34).
 
@@ -178,12 +178,12 @@ src/
     reference/      # Kanji, Word : référentiel en lecture seule
     card/           # Card, CardKey, CardNote, Review, statuts, jour d'étude
     session/        # composition de session, plus ratés, QCM, vérification de la saisie, mots vus, déblocage, SessionRecord et note sur 20
-    backup/         # sauvegarde, import de l'ancien suivi, validation des fichiers
+    backup/         # sauvegarde, validation du fichier
     settings/       # Settings
     stats/          # complétion JLPT, activité par jour, moyenne
     search/         # recherche dans le référentiel (D120)
   application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
-                    # importLegacyProgress, exportBackup, importBackup, loadJlptCompletion,
+                    # exportBackup, importBackup, loadJlptCompletion,
                     # loadDailyActivity, loadLatestScores, loadAverageScore, searchItems
   infrastructure/   # Dexie (stockage), chargement des JSON de référence
   ui/               # Vue 3 : appelle uniquement les cas d'usage. App.vue, router.ts, style.css
@@ -224,7 +224,7 @@ Règles :
 | `/stats/answers`, `/stats/error-rate` | `dailyAnswers`, `dailyErrors` | `DailyValuesScreen.vue` | Sous-écrans de Statistiques, ouverts par la tuile de chaque graphique par jour (D110) : « Réponses par jour » ou « Taux d'erreur par jour », tableau des 30 jours d'étude (« Jour », « Réponses » ou « Taux d'erreur »), le plus récent en bas |
 | `/scores` | `scores` | `ScoresScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Dernière note » (D109) : « Dernières notes », tableau des 7 dernières sessions terminées au plus (« Session », « Note »), la plus récente en bas, ou « Aucune session terminée pour l'instant. » |
 | `/average` | `average` | `AverageScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Moyenne » (D111) : « Moyenne par mois », tableau des 12 derniers mois (« Mois », « Moyenne » avec le nombre de sessions), le plus récent en bas, ou « Aucune session terminée pour l'instant. » |
-| `/backup` | `backup` | `BackupScreen.vue` | Sous-écran de Paramètres, ouvert par sa tuile « Sauvegarde » (D84 amendée) : export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
+| `/backup` | `backup` | `BackupScreen.vue` | Sous-écran de Paramètres, ouvert par sa tuile « Sauvegarde » (D84 amendée) : export et restauration, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
 | `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des six réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés par jour (0 à 100) », dont les champs n'ont pas de bornes, D118 ; « Révisions » ; « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`), focalisé, son message dessous (D92) ; pas de garde de sortie ; en bas, la tuile « Sauvegarde », qui ouvre `/backup` (D84 amendée) |
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise ; `/search/results` sans fiches en mémoire mène au champ.

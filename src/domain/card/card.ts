@@ -87,7 +87,8 @@ export function reviewCard(
 
 /**
  * Gives each card the rating of its latest review, the reviews being in saving order. A card with
- * no review (legacy import, D52) gets a rating inferred from its interval (D58).
+ * no review (imported from the old progress file, D52) gets a rating inferred from its interval
+ * (D58).
  */
 export function restoreLastRating(
   cards: readonly CardWithoutLastRating[],
@@ -102,7 +103,7 @@ export function restoreLastRating(
 
 // Without fuzz or short-term steps, ts-fsrs schedules Again at least one day out and Hard at
 // least one day after Again: a one-day interval means Again. The converse fails once the interval
-// has grown (Again after two Goods lands two days out); legacy cards had at most six answers in
+// has grown (Again after two Goods lands two days out); imported cards had at most six answers in
 // four days, and the real file has no such case. Hard and Good cannot be told apart and give the
 // same status: Good stands for both.
 function inferredLastRating(card: CardWithoutLastRating): Rating {

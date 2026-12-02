@@ -161,7 +161,7 @@ describe('parseBackup', () => {
   })
 
   it('reads a version 1 file, whose cards have no last rating, as the database upgrade does', () => {
-    // 学 has no review, like a legacy import (D52): its one-day interval means Again (D58).
+    // 学 has no review, like a card imported from the old progress file (D52): its one-day interval means Again (D58).
     const failedCard = reviewCard(
       undefined,
       {

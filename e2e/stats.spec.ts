@@ -225,10 +225,10 @@ test('the average tile shows the weighted average of the finished sessions and o
         ...BACKUP,
         version: 3,
         cards: [],
-        // Legacy history, without a session: left out too.
+        // A review restored from a version 1 or 2 backup, without its session.
         reviews: [
           ...sessions.flatMap(({ reviews }) => reviews),
-          { ...review(new Date(2026, 10, 1, 9, 0), '?', 'Again'), sessionId: 'legacy' },
+          { ...review(new Date(2026, 10, 1, 9, 0), '?', 'Again'), sessionId: 'restored-v2' },
         ],
         sessions: sessions.map(({ session }) => session),
       }),
