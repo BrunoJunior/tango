@@ -29,7 +29,7 @@ Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres vi
 
 Sprints 1 à 7 terminés.
 
-Ordre du sprint 8 : #91 anneaux JLPT → #105 recherche.
+Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous Paramètres → #105 recherche → #110 retrait de l'import de l'ancien suivi.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 

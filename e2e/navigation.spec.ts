@@ -133,6 +133,61 @@ test('back during a session returns home, which offers to resume it', async ({ p
   expect(page.url()).toBe('about:blank')
 })
 
+/** Holds every table in a write transaction until the returned function is called. */
+async function holdDatabase(page: Page): Promise<() => Promise<void>> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        // Never create the database: the app must have opened it first.
+        open.onupgradeneeded = () => open.transaction?.abort()
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const database = open.result
+          const transaction = database.transaction([...database.objectStoreNames], 'readwrite')
+          const store = transaction.objectStore(database.objectStoreNames[0] ?? '')
+          const held = window as unknown as { tangoHeld: boolean }
+          held.tangoHeld = true
+          // A transaction stays open while it has a pending request: one after another.
+          const keepOpen = (): void => {
+            if (held.tangoHeld) store.count().onsuccess = keepOpen
+          }
+          keepOpen()
+          transaction.oncomplete = () => database.close()
+          resolve()
+        }
+      }),
+  )
+  return () =>
+    page.evaluate(() => {
+      ;(window as unknown as { tangoHeld: boolean }).tangoHeld = false
+    })
+}
+
+test('the backup screen cannot be left during a restore, so its outcome is never lost (D86)', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
+  const release = await holdDatabase(page)
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles('e2e/fixtures/backup.json')
+  await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
+
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await page.goBack()
+  await release()
+
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.',
+  )
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
+  expect(new URL(page.url()).hash).toBe('#/backup')
+})
+
 test.describe('while reference data loads', () => {
   // Reference data from the network, not the precache: the test holds it to keep the app busy.
   test.use({ serviceWorkers: 'block' })
@@ -166,29 +221,6 @@ test.describe('while reference data loads', () => {
     })
     return release
   }
-
-  test('the backup screen cannot be left during an import, so its outcome is never lost (D86)', async ({
-    page,
-  }) => {
-    const release = await holdWords(page)
-    await page.goto('/')
-    await page.getByRole('link', { name: 'Paramètres' }).click()
-    await page.getByRole('link', { name: 'Sauvegarde' }).click()
-    await page
-      .getByLabel('Importer l’ancien suivi')
-      .setInputFiles('e2e/fixtures/legacy-progress.json')
-    await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeDisabled()
-
-    await page.getByRole('link', { name: 'Paramètres' }).click()
-    await page.getByRole('link', { name: 'Statistiques' }).click()
-    await page.getByRole('link', { name: 'Tango, accueil' }).click()
-    await page.goBack()
-    release()
-
-    await expect(page.getByRole('status')).toHaveText('Import réussi : 3 kanji, 2 mots et 3 notes.')
-    await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
-    expect(new URL(page.url()).hash).toBe('#/backup')
-  })
 
   test('a session started then left for another screen does not open there (D82)', async ({
     page,

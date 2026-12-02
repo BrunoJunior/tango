@@ -220,3 +220,55 @@ test('the commands sit at the top, right under the title (D93)', async ({ page }
   // One gap of the main column (1rem), not the empty height of the screen.
   expect(exportTop - titleBottom).toBeLessThanOrEqual(16)
 })
+
+test('a restored card imported from the old progress file shows its history, never editable (D54, D115)', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 11, 1, 10, 0) })
+  // Each draw keeps its position: the session stays in priority order (D50).
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/')
+  await openBackupScreen(page)
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        version: 1,
+        exportedAt: '2026-11-30T20:00:00.000Z',
+        // No lastRating: inferred from the interval (D58).
+        cards: [
+          {
+            cardKey: 'kanji:人:meaning',
+            state: 'review',
+            due: '2026-11-29T08:00:00.000Z',
+            stability: 0.4,
+            difficulty: 7,
+            scheduledDays: 1,
+            learningSteps: 0,
+            reps: 2,
+            lapses: 0,
+            lastReview: '2026-11-28T08:00:00.000Z',
+          },
+        ],
+        reviews: [],
+        notes: [
+          { cardKey: 'kanji:人:meaning', text: 'confondu avec 入' },
+          { cardKey: 'kanji:人:meaning', text: 'Historique : 5:L- sens 5:Q+' },
+        ],
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 0 révision, 2 notes et 0 session.',
+  )
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await page.getByRole('button', { name: 'Réviser' }).click()
+
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText('人')
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByRole('textbox', { name: /^Ta note/u })).toHaveValue('confondu avec 入')
+  await expect(page.getByText('Historique : 5:L- sens 5:Q+')).toBeVisible()
+})

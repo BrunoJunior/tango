@@ -1,5 +1,5 @@
-// Helpers for the files that cross a boundary (legacy progress, backup): any deviation throws a
-// French message naming the faulty entry.
+// Helpers for the backup file, which crosses a boundary: any deviation throws a French message
+// naming the faulty entry.
 
 /** Runs the check, prefixing any error message with the name of the entry being checked. */
 export function withEntryName<T>(name: string, check: () => T): T {

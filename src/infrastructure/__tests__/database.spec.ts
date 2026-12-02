@@ -217,9 +217,10 @@ describe('database', () => {
     await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 1)))
     await saveReview(review('kanji:二:meaning', endedAt))
     await finishSession('session-1', endedAt)
-    // An answer of the interrupted session, and one of the legacy history, without a session.
+    // An answer of the interrupted session.
     await saveReview({ ...review('kanji:三:meaning', endedAt), sessionId: 'session-2' })
-    await saveReview({ ...review('kanji:四:meaning', endedAt), sessionId: 'legacy' })
+    // A review restored from a version 1 or 2 backup, without its session.
+    await saveReview({ ...review('kanji:四:meaning', endedAt), sessionId: 'restored-v2' })
 
     expect(await loadWeightedScores()).toEqual([{ endedAt, score: 20, answers: 2 }])
   })
@@ -344,7 +345,7 @@ describe('user data replacement', () => {
     const noData = { cards: [], reviews: [], notes: [], sessions: [] }
     await saveSettings(saved)
 
-    // The legacy import and a backup from before the settings have none: they stay (D91).
+    // A backup from before the settings has none: they stay (D91).
     await replaceUserData(noData)
     expect(await loadSettings()).toEqual(saved)
 
@@ -688,7 +689,7 @@ describe('database upgrade to version 4', () => {
     sprint2.version(3).stores({ notes: '++id, cardKey' })
     // Answered in the app: the reviews tell the last rating, here Hard after Again.
     const answered = storedBeforeVersion4('kanji:一:meaning', ['Again', 'Hard'])
-    // Imported from the legacy file, no reviews (D52): a one-day interval means Again (D58).
+    // Imported from the old progress file, no reviews (D52): a one-day interval means Again (D58).
     const importedFailed = storedBeforeVersion4('kanji:持:meaning', ['Good', 'Again'])
     const importedKnown = storedBeforeVersion4('word:25:jp_fr', ['Good', 'Good'])
     await sprint2

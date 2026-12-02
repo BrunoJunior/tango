@@ -339,19 +339,34 @@ test('the correction of a particle shows its note', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await page.getByLabel('Importer l’ancien suivi').setInputFiles({
-    name: 'suivi_japonais.json',
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango.json',
     mimeType: 'application/json',
     buffer: Buffer.from(
       JSON.stringify({
-        version: 5,
-        kanji: {},
-        vocab: { 1: { m: 'の', jp_fr: ['en_cours', 5, 6, '5:L-'] } },
-        notes: {},
+        version: 2,
+        exportedAt: '2026-11-30T20:00:00.000Z',
+        cards: [
+          {
+            cardKey: 'word:1:jp_fr',
+            state: 'review',
+            due: '2026-12-01T08:00:00.000Z',
+            stability: 0.4,
+            difficulty: 7,
+            scheduledDays: 3,
+            learningSteps: 0,
+            reps: 1,
+            lapses: 0,
+            lastReview: '2026-11-28T18:00:00.000Z',
+            lastRating: 'Again',
+          },
+        ],
+        reviews: [],
+        notes: [],
       }),
     ),
   })
-  await expect(page.getByRole('status')).toHaveText(/^Import réussi/u)
+  await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser' }).click()
 

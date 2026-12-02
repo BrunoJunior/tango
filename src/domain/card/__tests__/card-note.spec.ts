@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isHistoryNote, NOTE_MAX_LENGTH, personalNote, personalNoteText } from '../card-note.ts'
 
 describe('isHistoryNote', () => {
-  it('tells the history kept by the legacy import from a personal note (D54)', () => {
+  it('tells an imported history from a personal note (D54)', () => {
     expect(isHistoryNote('Historique : 5:L- sens 5:Q+')).toBe(true)
     expect(isHistoryNote('confondu avec 入')).toBe(false)
   })
