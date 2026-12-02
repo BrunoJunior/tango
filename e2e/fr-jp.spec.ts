@@ -57,6 +57,7 @@ const BACKUP = {
 async function startSession(page: Page): Promise<void> {
   await page.clock.install({ time: new Date(2026, 10, 30, 10, 0) })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango-backup-2026-11-29.json',
@@ -64,7 +65,7 @@ async function startSession(page: Page): Promise<void> {
     buffer: Buffer.from(JSON.stringify(BACKUP)),
   })
   await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
 }

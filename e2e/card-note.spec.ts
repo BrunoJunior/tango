@@ -28,8 +28,9 @@ function noteField(page: Page) {
 }
 
 async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
 }
 
 test('a note saved on a correction comes back on the next one, after a restore too', async ({
@@ -92,7 +93,7 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await expect(freshPage.getByRole('status')).toHaveText(
     'Sauvegarde restaurée : 1 carte, 1 révision, 1 note, 1 session et les paramètres.',
   )
-  await freshPage.goBack()
+  await freshPage.getByRole('link', { name: 'Tango, accueil' }).click()
   await freshPage.getByRole('button', { name: 'Réviser' }).click()
   await freshPage.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(freshPage.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')

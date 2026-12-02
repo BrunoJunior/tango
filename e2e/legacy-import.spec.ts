@@ -43,8 +43,9 @@ function legacyFileInput(page: Page) {
 }
 
 async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
 }
 
 /**
@@ -88,7 +89,7 @@ async function startAfterImport(page: Page): Promise<void> {
   await openBackupScreen(page)
   await legacyFileInput(page).setInputFiles(FIXTURE)
   await expect(page.getByRole('status')).toHaveText(IMPORTED)
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser' }).click()
 }
 

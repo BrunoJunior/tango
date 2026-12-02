@@ -39,8 +39,9 @@ async function saveTheme(page: Page, label: string): Promise<void> {
 }
 
 async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
 }
 
 test('the next session and the home button follow the maximum session size', async ({ page }) => {

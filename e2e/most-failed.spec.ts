@@ -65,6 +65,7 @@ const NOW = new Date(2026, 10, 30, 10, 0)
 async function restore(page: Page): Promise<void> {
   await page.clock.install({ time: NOW })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango-backup-2026-11-29.json',

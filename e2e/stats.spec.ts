@@ -44,6 +44,7 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   page,
 }) => {
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango-backup-2026-11-29.json',
@@ -104,6 +105,7 @@ test('the daily charts show the answers and the error rate of the last 30 study 
   // Mid-morning of study day 2026-11-30: the charts run from 1 to 30 November.
   await page.clock.install({ time: new Date(2026, 10, 30, 10, 0) })
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango-backup-2026-11-30.json',
@@ -213,6 +215,7 @@ test('the average tile shows the weighted average of the finished sessions and o
     scoredSession('interrupted', new Date(2026, 10, 30, 18, 10), undefined, ['L+', 'L+']),
   ]
   await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
     name: 'tango-backup-2026-12-01.json',
@@ -232,7 +235,7 @@ test('the average tile shows the weighted average of the finished sessions and o
     ),
   })
   await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
-  await page.goBack()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
 
   // 9 points over 14 answers: 12,9, where the plain mean of the five scores would give 12,5.
   const tile = page.getByRole('link', { name: /^Moyenne/u })

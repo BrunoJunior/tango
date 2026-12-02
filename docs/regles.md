@@ -133,7 +133,7 @@ Configuration FSRS (validé) :
 
 ## 8. Import de l'existant (validé)
 
-L'import se lance depuis l'écran Sauvegarde (icône de l'en-tête, D85) : « Importer l'ancien suivi (`suivi_japonais.json`) ».
+L'import se lance depuis l'écran Sauvegarde (tuile de l'écran Paramètres, D84, D85) : « Importer l'ancien suivi (`suivi_japonais.json`) ».
 
 Dates des quiz (premier quiz il y a 4 jours, quiz 4 et 5 le même jour, matin et soir) :
 
@@ -291,7 +291,7 @@ Validé :
 
 ## 15. Sauvegarde (V1, validé)
 
-- L'écran Sauvegarde (icône disquette de l'en-tête, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision, et les tuiles « Dernière note » et « Moyenne » (§11, D109, D111). Pendant une de ces opérations, on ne quitte pas l'écran (icônes et titre de l'en-tête, retour arrière) : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
+- L'écran Sauvegarde (tuile « Sauvegarde » de l'écran Paramètres, D84, D85) propose « Exporter une sauvegarde », « Restaurer une sauvegarde » et l'import de l'existant (§8). L'accueil ne garde que ce qui lance une révision, et les tuiles « Dernière note » et « Moyenne » (§11, D109, D111). Pendant une de ces opérations, on ne quitte pas l'écran (icônes et titre de l'en-tête, retour arrière) : le message de résultat reste visible (D86). Exception : après un rechargement ou une ouverture directe de l'écran Sauvegarde, le retour arrière d'Android quitte l'appli et le message est perdu ; l'opération, elle, est faite en entier ou pas du tout.
 - « Exporter une sauvegarde » : un fichier JSON avec toutes les données personnelles (cartes, révisions, notes de carte, sessions, paramètres), jamais les données de référence (D20). Format : `technique.md` §3.
 - « Restaurer une sauvegarde » lit un tel fichier. Il est vérifié en entier avant toute question ; le moindre écart affiche la raison, sans rien demander ni écrire (D56).
 - Une sauvegarde exportée avant l'enregistrement de la dernière note de la carte (`lastRating`, format version 1) reste restaurable : la dernière note de chaque carte est retrouvée comme à la montée de version de la base (D58).

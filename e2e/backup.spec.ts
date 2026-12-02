@@ -51,8 +51,9 @@ function backupFileInput(page: Page) {
 }
 
 async function openBackupScreen(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
 }
 
 /**
@@ -211,7 +212,7 @@ test('the commands sit at the top, right under the title (D93)', async ({ page }
   await openBackupScreen(page)
 
   const titleBottom = await page
-    .getByRole('heading', { name: 'Sauvegarde' })
+    .getByRole('heading', { name: 'Sauvegarde', level: 2 })
     .evaluate((title) => title.getBoundingClientRect().bottom)
   const exportTop = await page
     .getByRole('button', { name: 'Exporter une sauvegarde' })

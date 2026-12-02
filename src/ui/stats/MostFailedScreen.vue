@@ -13,7 +13,7 @@ import AppButton from '../shared/AppButton.vue'
 import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import ItemDetail from '../shared/ItemDetail.vue'
-import { openSessionAboveHome } from '../router.ts'
+import { openAboveHome } from '../router.ts'
 import { useSession } from '../session/use-session.ts'
 
 const router = useRouter()
@@ -81,7 +81,7 @@ async function start(): Promise<void> {
     // stored, so home offers to resume it (D79).
     if (router.currentRoute.value.name !== 'mostFailed') return
     showSession(started, 0)
-    await openSessionAboveHome()
+    await openAboveHome('session')
   })
 }
 </script>

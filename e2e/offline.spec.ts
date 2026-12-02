@@ -28,7 +28,8 @@ test('app and its screens still render offline once the service worker controls 
   expect(counts).toEqual([2136, 2000])
 
   // Hash routes: a screen reloads from the same precached index.html (D81).
+  await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Sauvegarde' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
 })

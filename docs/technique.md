@@ -217,21 +217,22 @@ Règles :
 | `/stats/answers`, `/stats/error-rate` | `dailyAnswers`, `dailyErrors` | `DailyValuesScreen.vue` | Sous-écrans de Statistiques, ouverts par la tuile de chaque graphique par jour (D110) : « Réponses par jour » ou « Taux d'erreur par jour », tableau des 30 jours d'étude (« Jour », « Réponses » ou « Taux d'erreur »), le plus récent en bas |
 | `/scores` | `scores` | `ScoresScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Dernière note » (D109) : « Dernières notes », tableau des 7 dernières sessions terminées au plus (« Session », « Note »), la plus récente en bas, ou « Aucune session terminée pour l'instant. » |
 | `/average` | `average` | `AverageScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Moyenne » (D111) : « Moyenne par mois », tableau des 12 derniers mois (« Mois », « Moyenne » avec le nombre de sessions), le plus récent en bas, ou « Aucune session terminée pour l'instant. » |
-| `/backup` | `backup` | `BackupScreen.vue` | Export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
-| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des six réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés par jour (0 à 100) », dont les champs n'ont pas de bornes, D118 ; « Révisions » ; « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`), focalisé, son message dessous (D92) ; pas de garde de sortie |
+| `/backup` | `backup` | `BackupScreen.vue` | Sous-écran de Paramètres, ouvert par sa tuile « Sauvegarde » (D84 amendée) : export, restauration et import de l'ancien suivi, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
+| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des six réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés par jour (0 à 100) », dont les champs n'ont pas de bornes, D118 ; « Révisions » ; « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`), focalisé, son message dessous (D92) ; pas de garde de sortie ; en bas, la tuile « Sauvegarde », qui ouvre `/backup` (D84 amendée) |
 
 Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise.
 
-En-tête : « Tango », puis, hors session, trois liens-icônes en SVG, dans cet ordre (graphique en barres « Statistiques », disquette « Sauvegarde », roue dentée « Paramètres », `aria-label`, D84 amendée) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien vers l'accueil (maison en SVG, nom accessible « Tango, accueil ») : `goHome()` fait `router.back()` si l'accueil est juste derrière, sinon `replace` (ouverture directe), sans jamais ajouter d'entrée (D84).
+En-tête : « Tango », puis, hors session, deux liens-icônes en SVG, dans cet ordre (trois barres « Statistiques », roue dentée « Paramètres », `aria-label`, D84 amendée), de taille fixe en px (cible de 48 px, dessin de 28 px) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien vers l'accueil (maison en SVG, nom accessible « Tango, accueil ») : `goHome()` fait `router.back()` si l'accueil est juste derrière, sinon `replace` (ouverture directe), sans jamais ajouter d'entrée (D84).
 
 Retour arrière (Android ou navigateur, D82) :
 
 | Écran | Retour |
 | --- | --- |
 | Accueil | Quitte l'appli |
-| Statistiques, Sauvegarde, Paramètres | Accueil : depuis un autre écran que l'accueil, les icônes de l'en-tête remplacent l'entrée courante (D82) ; depuis un sous-écran, l'icône de l'écran juste derrière revient en arrière (D98). Exception : Sauvegarde ou Paramètres ouvert depuis un sous-écran de Statistiques le remplace, Statistiques reste derrière : le retour mène à Statistiques (D82 amendée) |
+| Statistiques, Paramètres | Accueil : depuis un autre écran que l'accueil, les icônes de l'en-tête remplacent l'entrée courante (D82) ; depuis un sous-écran, l'icône de l'écran juste derrière revient en arrière (D98), celle d'un autre écran revient à l'accueil puis y ouvre son écran (`openAboveHome()`, D82 amendée) |
 | Parcours des plus ratés, valeurs d'un graphique par jour | Statistiques (sous-écran, ouvert par `push`, D98, D110) |
-| Session : question, QCM, correction | Accueil ; les réponses déjà enregistrées le restent (D42), « Reprendre la session (n / total) ». Une session plus ratés s'ouvre aussi juste au-dessus de l'accueil (`openSessionAboveHome`, D97) ; si l'accueil n'est pas derrière (ouverture directe, rechargement), elle remplace le parcours et le retour mène à l'écran d'avant, ou quitte l'appli |
+| Sauvegarde | Paramètres (sous-écran, ouvert par `push`, D84 amendée) |
+| Session : question, QCM, correction | Accueil ; les réponses déjà enregistrées le restent (D42), « Reprendre la session (n / total) ». Une session plus ratés s'ouvre aussi juste au-dessus de l'accueil (`openAboveHome('session')`, D97) ; si l'accueil n'est pas derrière (ouverture directe, rechargement), elle remplace le parcours et le retour mène à l'écran d'avant, ou quitte l'appli |
 | Session : fin | Accueil (session terminée : « Réviser (N) », relu) |
 | Erreur | Accueil |
 
