@@ -102,8 +102,8 @@ describe('loadMostFailed and startMostFailedSession', () => {
 
   it('lists the forgotten items, most lapses first, with their details', async () => {
     expect(await loadMostFailed(NOW)).toEqual([
-      expect.objectContaining({ cardKey: 'kanji:三:meaning', kanji: SAN, lapses: 2, notes: [] }),
-      expect.objectContaining({ cardKey: 'kanji:一:meaning', kanji: ICHI, lapses: 1, notes: [] }),
+      expect.objectContaining({ cardKey: 'kanji:三:meaning', kanji: SAN, lapsesRate: 50, notes: [] }),
+      expect.objectContaining({ cardKey: 'kanji:一:meaning', kanji: ICHI, lapsesRate: 33, notes: [] }),
     ])
   })
 

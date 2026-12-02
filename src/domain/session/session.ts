@@ -1,6 +1,6 @@
 import type { Kanji } from '../reference/kanji.ts'
 import { hasReadingFacet, type Word } from '../reference/word.ts'
-import { isDue, type Card } from '../card/card.ts'
+import {isDue, type Card} from '../card/card.ts'
 import {
   kanjiMeaningCardKey,
   wordFrJpCardKey,
@@ -173,8 +173,9 @@ function isFrJpUnlocked(
 
 /** A session item with what the most failed list shows of its card. */
 export type FailedItem<K, W> = SessionItem<K, W> & {
-  readonly lapses: number
+  // readonly lapses: number
   readonly status: Status
+  readonly lapsesRate: number
 }
 
 /**
@@ -203,11 +204,11 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
   const order = (card: Card) => position.get(card.cardKey) ?? 0
   return cards
     .filter((card) => card.lapses > 0 && position.has(card.cardKey))
-    .sort((a, b) => b.lapses - a.lapses || a.due.getTime() - b.due.getTime() || order(a) - order(b))
+    .sort((a, b) => failureRateComparison(a, b) || order(a) - order(b))
     .slice(0, max)
     .flatMap((card) => {
       const item = items[order(card)]
-      return item ? [{ ...item, lapses: card.lapses, status: cardStatus(card) }] : []
+      return item ? [{ ...item, lapsesRate: getLapsesRate(card), status: cardStatus(card) }] : []
     })
 }
 
@@ -376,4 +377,14 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
     ;[shuffled[index], shuffled[other]] = [shuffled[other] as T, shuffled[index] as T]
   }
   return shuffled
+}
+
+function failureRateComparison(cardA: Card, cardB: Card): number
+{
+  return getLapsesRate(cardB) - getLapsesRate(cardA) || cardA.due.getTime() - cardB.due.getTime()
+}
+
+export function getLapsesRate(card: Card): number
+{
+  return Math.floor((card.lapses * 100) / card.reps)
 }

@@ -928,7 +928,7 @@ describe('mostFailedItems', () => {
         kind: 'kanji',
         cardKey: kanjiKeys(0, 1)[0],
         kanji: KANJI[0],
-        lapses: 2,
+        lapsesRate: 100,
         status: 'seen',
       },
       {
@@ -936,7 +936,7 @@ describe('mostFailedItems', () => {
         facet: 'jp_fr',
         cardKey: 'word:2:jp_fr',
         word: WORDS[1],
-        lapses: 1,
+        lapsesRate: 50,
         status: 'inProgress',
       },
     ])
