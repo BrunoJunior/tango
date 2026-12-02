@@ -32,7 +32,7 @@ Sprints 1 à 8 terminés.
 
 Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous Paramètres → #105 recherche → #110 retrait de l'import de l'ancien suivi.
 
-Ordre du sprint 9 : #114 grand texte sans débordement → #115 focus, titre et annonces → #116 référentiel chargé une fois, fiches voisines seulement → #117 taille de sauvegarde, CSP et déploiement. #114 d'abord : il est bloquant (Paramètres inaccessible au toucher à 200 %) ; #116 après #114 et #115, qui touchent aussi la bande des fiches.
+Ordre du sprint 9 : #116 référentiel chargé une fois, fiches voisines seulement → #114 grand texte sans débordement → #115 focus, titre et annonces → #117 taille de sauvegarde, CSP et déploiement. #116 d'abord, choix de l'utilisateur : il allège la bande des fiches que #114 et #115 retouchent ensuite.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
