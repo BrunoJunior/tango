@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The docs quote class names (`backdrop-filter`…): not app sources. */
+@source not '../../docs';
 
 /*
  * Design tokens: the only place for colours, fonts and text sizes. Tailwind's own palette and text
@@ -103,7 +105,8 @@
     --color-shadow: rgb(0 0 0 / 0.5);
     --color-success: #8fd6a6;
     --color-surface: #0f1420;
-    --color-tile: rgb(255 255 255 / 0.07);
+    /* Cool tint instead of white: stands in for the saturation of the dropped blur (D126). */
+    --color-tile: rgb(150 180 255 / 0.11);
     --color-tile-edge: rgb(255 255 255 / 0.12);
     --color-tile-solid: #1b2234;
   }
@@ -136,7 +139,7 @@
   --color-shadow: rgb(0 0 0 / 0.5);
   --color-success: #8fd6a6;
   --color-surface: #0f1420;
-  --color-tile: rgb(255 255 255 / 0.07);
+  --color-tile: rgb(150 180 255 / 0.11);
   --color-tile-edge: rgb(255 255 255 / 0.12);
   --color-tile-solid: #1b2234;
 }
@@ -152,7 +155,7 @@
     -webkit-tap-highlight-color: revert;
   }
 
-  /* Colour patches fixed to the screen: the content scrolling over them shows the tiles' blur. */
+  /* Colour patches fixed to the screen: the content scrolling over them shows through the tiles. */
   body::before {
     content: '';
     position: fixed;
