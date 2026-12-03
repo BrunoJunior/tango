@@ -138,9 +138,18 @@ test('the most failed items are browsed one card at a time, and their session as
   await expect(card(0)).not.toHaveAttribute('inert')
   await expect(card(1)).toHaveAttribute('inert')
   await expect(card(0)).toContainText('Kanji')
+  // The ribbon takes the colour of the facet: the kanji meaning, then jp_fr for 見る (D125).
+  await expect(card(0).getByText('Kanji', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(225, 29, 72)',
+  )
   await expect(card(0)).toContainText(/Sens\s*être humain, personne/u)
   await expect(card(0)).toContainText(/Taux d’oubli\s*75\s% \(3 \/ 4\)\s*Statut\s*vu/u)
   await expect(card(1)).toContainText('Vocabulaire')
+  await expect(card(1).getByText('Vocabulaire', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(67, 56, 202)',
+  )
   await expect(card(1)).toContainText(/Taux d’oubli\s*50\s% \(2 \/ 4\)\s*Statut\s*assimilé/u)
 
   await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()

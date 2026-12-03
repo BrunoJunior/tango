@@ -99,6 +99,11 @@ test('a typed reading is found right, then the correction shows the whole word',
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供こども')
   await expect(page.getByText('Vocabulaire', { exact: true })).toBeVisible()
+  // The ribbon in the colour of the facet asked, FR → JP (D125).
+  await expect(page.getByText('Vocabulaire', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(3, 105, 161)',
+  )
   const detail = page.getByRole('definition')
   await expect(detail).toContainText(['Français → japonais', 'nom', 'こども', 'enfant'])
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()

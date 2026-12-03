@@ -102,6 +102,92 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })
 
+/** Ranks from `first` to `last`. */
+function ranks(first: number, last: number): number[] {
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index)
+}
+
+/** Reference words; those in jōyō kanji have a reading to ask (D117). */
+const words = JSON.parse(readFileSync('generated/words.json', 'utf8')) as {
+  prerequisiteKanji: string[]
+}[]
+
+test('the facet tile shows a ring per facet and opens their table, back leads to Stats', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-11-29.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...BACKUP,
+        cards: [
+          ...BACKUP.cards,
+          card('word:31:fr_jp', 3), // 見る, in progress
+          card('word:31:reading', 10), // known
+          card('word:28:reading', 30), // 人, mastered
+          // JP → FR: words 1 to 40 mastered (word 1 in BACKUP), 41 to 60 known, 61 to 80 in progress.
+          ...ranks(2, 40).map((rank) => card(`word:${rank}:jp_fr`, 30)),
+          ...ranks(41, 60).map((rank) => card(`word:${rank}:jp_fr`, 10)),
+          ...ranks(61, 80).map((rank) => card(`word:${rank}:jp_fr`, 3)),
+        ],
+      }),
+    ),
+  })
+  await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  const stats = page.getByRole('heading', { name: 'Statistiques', level: 2 })
+  await expect(stats).toBeVisible()
+
+  // Right after the JLPT tile, the same drawing: rings and legend hidden, the link named by its
+  // title (D125).
+  await expect(page.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Complétion par type')
+  const tile = page.getByRole('link', { name: 'Complétion par type', exact: true })
+  await expect(tile).toHaveText(/^Complétion par type\s*Kanji\s*FR\s→\sJP\s*Lecture\s*JP\s→\sFR$/)
+  await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(4)
+  // Under 1 %, the kanji, FR → JP and reading rings draw nothing; JP → FR draws its three shades,
+  // in the colour of its facet (D124).
+  const filled = tile.locator('circle[stroke-dasharray]')
+  await expect(filled).toHaveCount(3)
+  const bound = (wordsSoFar: number) => Math.floor((wordsSoFar * 100) / words.length)
+  const shades = [
+    { opacity: '1', start: 0, end: bound(40) },
+    { opacity: '0.75', start: bound(40), end: bound(60) },
+    { opacity: '0.5', start: bound(60), end: bound(80) },
+  ]
+  for (const [index, { opacity, start, end }] of shades.entries()) {
+    const segment = filled.nth(index)
+    await expect(segment).toHaveClass('stroke-facet-jp-fr')
+    await expect(segment).toHaveAttribute('stroke-opacity', opacity)
+    await expect(segment).toHaveAttribute('stroke-dasharray', `${end - start} 100`)
+    await expect(segment).toHaveAttribute('stroke-dashoffset', String(-start))
+  }
+
+  await tile.click()
+  await expect(page.getByRole('heading', { name: 'Complétion par type', level: 2 })).toBeVisible()
+  const readings = words.filter(({ prerequisiteKanji }) => prerequisiteKanji.length > 0).length
+  await expect(page.getByRole('row')).toHaveText([
+    /^Type\s*Complétés$/,
+    new RegExp(
+      `^Kanji\\s*3 / ${kanji.length} \\(<\\s1\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`,
+    ),
+    new RegExp(`^FR\\s→\\sJP\\s*0 / ${words.length} \\(0\\s%\\)\\s; 1\\sen\\scours$`),
+    new RegExp(`^Lecture\\s*2 / ${readings} \\(<\\s1\\s%\\), dont 1\\sassimilé$`),
+    new RegExp(
+      `^JP\\s→\\sFR\\s*60 / ${words.length} \\(${bound(60)}\\s%\\), dont 40\\sassimilés\\s; 20\\sen\\scours$`,
+    ),
+  ])
+
+  // A sub-screen stacked once above Stats (D110): back leads to Stats, then home (D82).
+  await page.goBack()
+  await expect(stats).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+})
+
 /** One answer on 人, at a local time. */
 function review(answeredAt: Date, path: string, rating: string) {
   return {

@@ -34,7 +34,7 @@ function readings(list: readonly string[]): readonly string[] {
 
 <template>
   <div class="relative flex flex-col gap-4">
-    <ItemRibbon :kind="item.kind" />
+    <ItemRibbon :item="item" />
     <component
       :is="heading"
       v-if="item.kind === 'kanji'"

@@ -1,18 +1,37 @@
 import { JLPT_LEVELS, type KanjiEntry } from '../reference/kanji.ts'
+import { hasReadingFacet, type Word } from '../reference/word.ts'
 import type { Card } from '../card/card.ts'
-import { kanjiMeaningCardKey } from '../card/card-key.ts'
+import {
+  kanjiMeaningCardKey,
+  wordFrJpCardKey,
+  wordJpFrCardKey,
+  wordReadingCardKey,
+} from '../card/card-key.ts'
 import { cardStatus, type Status } from '../card/status.ts'
+import type { WordFacet } from '../session/session.ts'
 
 /**
- * Kanji of a JLPT level, or of the kanji without a level (`null`), by status: the completed ones
- * are the known and the mastered ones (D95, D124).
+ * Items of a group, a JLPT level or a facet, by status: the completed ones are the known and the
+ * mastered ones (D95, D124).
  */
-export interface LevelCompletion {
-  readonly level: KanjiEntry['jlpt']
+export interface GroupCompletion {
   readonly inProgress: number
   readonly known: number
   readonly mastered: number
   readonly total: number
+}
+
+/** Kanji of a JLPT level, or of the kanji without a level (`null`), by status. */
+export interface LevelCompletion extends GroupCompletion {
+  readonly level: KanjiEntry['jlpt']
+}
+
+/** What the facet completion tells apart: the meaning of a kanji, or a facet of a word (D125). */
+export type CompletionFacet = 'meaning' | WordFacet
+
+/** Items that can have a facet, by the status of their card of that facet (D125). */
+export interface FacetCompletion extends GroupCompletion {
+  readonly facet: CompletionFacet
 }
 
 /**
@@ -23,21 +42,57 @@ export function jlptCompletion(
   kanji: readonly Pick<KanjiEntry, 'character' | 'jlpt'>[],
   cards: readonly Card[],
 ): readonly LevelCompletion[] {
-  const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
-  return [...JLPT_LEVELS, null].map((level) => {
-    const ofLevel = kanji.filter((entry) => entry.jlpt === level)
-    const count = (status: Status) =>
-      ofLevel.filter(
-        ({ character }) => cardStatus(cardsByKey.get(kanjiMeaningCardKey(character))) === status,
-      ).length
-    return {
-      level,
-      inProgress: count('inProgress'),
-      known: count('known'),
-      mastered: count('mastered'),
-      total: ofLevel.length,
-    }
-  })
+  const cardsByKey = indexByKey(cards)
+  return [...JLPT_LEVELS, null].map((level) => ({
+    level,
+    ...groupCompletion(
+      kanji.filter((entry) => entry.jlpt === level).map(({ character }) => character),
+      kanjiMeaningCardKey,
+      cardsByKey,
+    ),
+  }))
+}
+
+/**
+ * Completion of each facet, from the centre of the rings outwards: kanji meaning, FR → JP, reading,
+ * JP → FR (regles.md §11, D125). Each counts every item that can have it, card or not: every kanji,
+ * every word for FR → JP and JP → FR, the words with a reading to ask for the reading (D117).
+ */
+export function facetCompletion(
+  kanji: readonly Pick<KanjiEntry, 'character'>[],
+  words: readonly Pick<Word, 'rank' | 'prerequisiteKanji'>[],
+  cards: readonly Card[],
+): readonly FacetCompletion[] {
+  const cardsByKey = indexByKey(cards)
+  const characters = kanji.map(({ character }) => character)
+  const ranks = words.map(({ rank }) => rank)
+  const readingRanks = words.filter(hasReadingFacet).map(({ rank }) => rank)
+  return [
+    { facet: 'meaning', ...groupCompletion(characters, kanjiMeaningCardKey, cardsByKey) },
+    { facet: 'fr_jp', ...groupCompletion(ranks, wordFrJpCardKey, cardsByKey) },
+    { facet: 'reading', ...groupCompletion(readingRanks, wordReadingCardKey, cardsByKey) },
+    { facet: 'jp_fr', ...groupCompletion(ranks, wordJpFrCardKey, cardsByKey) },
+  ]
+}
+
+function indexByKey(cards: readonly Card[]): ReadonlyMap<string, Card> {
+  return new Map(cards.map((card) => [card.cardKey, card]))
+}
+
+/** The items of a group by the status of their card; a card of an item outside it is ignored. */
+function groupCompletion<T>(
+  items: readonly T[],
+  cardKey: (item: T) => string,
+  cardsByKey: ReadonlyMap<string, Card>,
+): GroupCompletion {
+  const statuses = items.map((item) => cardStatus(cardsByKey.get(cardKey(item))))
+  const count = (status: Status) => statuses.filter((itemStatus) => itemStatus === status).length
+  return {
+    inProgress: count('inProgress'),
+    known: count('known'),
+    mastered: count('mastered'),
+    total: items.length,
+  }
 }
 
 /** Name of a level in the legend and the table; the kanji without a level are « Extra » (D119). */
@@ -47,15 +102,28 @@ export function jlptLevelName(
   return level ?? 'Extra'
 }
 
+// Non-breaking spaces: « FR → JP » never wraps in the table at 320 px.
+const FACET_NAMES: Readonly<Record<CompletionFacet, string>> = {
+  meaning: 'Kanji',
+  fr_jp: 'FR\u00a0→\u00a0JP',
+  reading: 'Lecture',
+  jp_fr: 'JP\u00a0→\u00a0FR',
+}
+
+/** Name of a facet in the legend and the table (D125). */
+export function completionFacetName(facet: CompletionFacet): string {
+  return FACET_NAMES[facet]
+}
+
 /**
- * Percent of completed kanji, rounded down: 100 only once every kanji is completed (D95); the
- * share filled on a level's ring (D119). 0 for a level without kanji.
+ * Percent of completed items, rounded down: 100 only once every item is completed (D95); the
+ * share filled on a ring (D119). 0 for a group without items.
  */
 export function completionPercent(completed: number, total: number): number {
   return total === 0 ? 0 : Math.floor((completed * 100) / total)
 }
 
-/** Where each shade of a level's ring ends, in percent of the ring from 12 o'clock (D124). */
+/** Where each shade of a ring ends, in percent of the ring from 12 o'clock (D124). */
 export interface RingBounds {
   readonly mastered: number
   readonly known: number
@@ -63,11 +131,11 @@ export interface RingBounds {
 }
 
 /**
- * Cumulative bounds, each rounded down from the kanji counted so far: the mastered shade ends at
+ * Cumulative bounds, each rounded down from the items counted so far: the mastered shade ends at
  * the mastered share, the known one at the completion percent of the table, the in progress one
- * at the share of the kanji in progress or better (D119, D124).
+ * at the share of the items in progress or better (D119, D124).
  */
-export function ringBounds({ mastered, known, inProgress, total }: LevelCompletion): RingBounds {
+export function ringBounds({ mastered, known, inProgress, total }: GroupCompletion): RingBounds {
   return {
     mastered: completionPercent(mastered, total),
     known: completionPercent(mastered + known, total),
@@ -76,7 +144,7 @@ export function ringBounds({ mastered, known, inProgress, total }: LevelCompleti
 }
 
 /**
- * Share of completed kanji, rounded down: 100 % only once every kanji is completed, and « < 1 % »
+ * Share of completed items, rounded down: 100 % only once every item is completed, and « < 1 % »
  * rather than 0 % once one is (D95).
  */
 export function completionPercentText(completed: number, total: number): string {
@@ -85,11 +153,11 @@ export function completionPercentText(completed: number, total: number): string 
 }
 
 /**
- * The table cell of a level: « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours ». The completed
- * kanji, of which the mastered ones, then the kanji in progress, outside the completed ones; a part
- * whose count is 0 is left out (D95, D124).
+ * The table cell of a group: « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours ». The completed
+ * items, of which the mastered ones, then the items in progress, outside the completed ones; a part
+ * whose count is 0 is left out (D95, D124, D125).
  */
-export function completionText({ mastered, known, inProgress, total }: LevelCompletion): string {
+export function completionText({ mastered, known, inProgress, total }: GroupCompletion): string {
   const completed = known + mastered
   // Non-breaking spaces: a count never wraps away from its noun, nor « ; » to a new line.
   const ofWhichMastered =

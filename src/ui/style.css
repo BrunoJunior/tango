@@ -10,6 +10,12 @@
   --color-accent: #1e3a5f;
   --color-border: #6b7a95;
   --color-error: #a3261b;
+  /* One per facet (D125), rings of the facet completion and corner ribbon of an item: each at
+     least 3:1 against the tile, and on-accent text on each at least 4.5:1. */
+  --color-facet-meaning: #e11d48;
+  --color-facet-fr-jp: #0369a1;
+  --color-facet-reading: #1d4ed8;
+  --color-facet-jp-fr: #4338ca;
   --color-field: #fff;
   --color-glow-lavender: #e2d6f8;
   --color-glow-sky: #c9defa;
@@ -24,9 +30,6 @@
   --color-jlpt-extra: #1f2533;
   --color-muted: #4b5770;
   --color-on-accent: #fff;
-  /* Corner ribbon of an item (D98): on-accent text on each at least 4.5:1. */
-  --color-ribbon-kanji: #5b3a8c;
-  --color-ribbon-word: #0f5f66;
   --color-selected: #dce6f3;
   --color-shadow: rgb(30 58 95 / 0.12);
   --color-success: #155c33;
@@ -64,7 +67,7 @@
   --text-2xl: 1.5rem;
   --text-score: 2rem;
   --text-ribbon: 0.75rem;
-  /* Axis hints and reference line values of the bar charts (D99, D112); JLPT legend (D119). */
+  /* Axis hints and reference line values of the bar charts (D99, D112); ring legends (D119, D125). */
   --text-axis: 0.875rem;
   --text-word: clamp(2.5rem, 12vw, 4rem);
   --text-word--line-height: 1.6;
@@ -79,6 +82,10 @@
     --color-accent: #a9c8f0;
     --color-border: #8593ae;
     --color-error: #ffaca2;
+    --color-facet-meaning: #fb7185;
+    --color-facet-fr-jp: #38bdf8;
+    --color-facet-reading: #60a5fa;
+    --color-facet-jp-fr: #a5b4fc;
     --color-field: #182031;
     --color-glow-lavender: #251d44;
     --color-glow-sky: #19294a;
@@ -92,8 +99,6 @@
     --color-jlpt-extra: #c9d1e0;
     --color-muted: #b4bfd2;
     --color-on-accent: #0f2038;
-    --color-ribbon-kanji: #cdb8f2;
-    --color-ribbon-word: #8fd3d9;
     --color-selected: #24314a;
     --color-shadow: rgb(0 0 0 / 0.5);
     --color-success: #8fd6a6;
@@ -110,6 +115,10 @@
   --color-accent: #a9c8f0;
   --color-border: #8593ae;
   --color-error: #ffaca2;
+  --color-facet-meaning: #fb7185;
+  --color-facet-fr-jp: #38bdf8;
+  --color-facet-reading: #60a5fa;
+  --color-facet-jp-fr: #a5b4fc;
   --color-field: #182031;
   --color-glow-lavender: #251d44;
   --color-glow-sky: #19294a;
@@ -123,8 +132,6 @@
   --color-jlpt-extra: #c9d1e0;
   --color-muted: #b4bfd2;
   --color-on-accent: #0f2038;
-  --color-ribbon-kanji: #cdb8f2;
-  --color-ribbon-word: #8fd3d9;
   --color-selected: #24314a;
   --color-shadow: rgb(0 0 0 / 0.5);
   --color-success: #8fd6a6;
