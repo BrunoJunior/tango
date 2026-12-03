@@ -20,6 +20,7 @@ export {
   completionPercent,
   completionPercentText,
   jlptLevelName,
+  ringBounds,
   type LevelCompletion,
 } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'

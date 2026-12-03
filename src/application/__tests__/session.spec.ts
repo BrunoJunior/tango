@@ -96,14 +96,28 @@ function failedCard(character: string, lapses: number): Card {
 describe('loadMostFailed and startMostFailedSession', () => {
   beforeEach(async () => {
     await Promise.all(db.tables.map((table) => table.clear()))
-    // 三 is introduced after 一 but forgotten more: it comes first.
+    // 三 is introduced after 一 but has the higher lapse rate: it comes first.
     await db.cards.bulkPut([failedCard('一', 1), failedCard('三', 2)])
   })
 
-  it('lists the forgotten items, most lapses first, with their details', async () => {
+  it('lists the forgotten items, highest lapse rate first, with their details', async () => {
     expect(await loadMostFailed(NOW)).toEqual([
-      expect.objectContaining({ cardKey: 'kanji:三:meaning', kanji: SAN, lapsesRate: 50, notes: [] }),
-      expect.objectContaining({ cardKey: 'kanji:一:meaning', kanji: ICHI, lapsesRate: 33, notes: [] }),
+      expect.objectContaining({
+        cardKey: 'kanji:三:meaning',
+        kanji: SAN,
+        lapses: 2,
+        reviews: 4,
+        lapseRate: 50,
+        notes: [],
+      }),
+      expect.objectContaining({
+        cardKey: 'kanji:一:meaning',
+        kanji: ICHI,
+        lapses: 1,
+        reviews: 3,
+        lapseRate: 33,
+        notes: [],
+      }),
     ])
   })
 

@@ -1,6 +1,6 @@
 import type { Kanji } from '../reference/kanji.ts'
 import { hasReadingFacet, type Word } from '../reference/word.ts'
-import {isDue, type Card} from '../card/card.ts'
+import { isDue, type Card } from '../card/card.ts'
 import {
   kanjiMeaningCardKey,
   wordFrJpCardKey,
@@ -173,18 +173,23 @@ function isFrJpUnlocked(
 
 /** A session item with what the most failed list shows of its card. */
 export type FailedItem<K, W> = SessionItem<K, W> & {
-  // readonly lapses: number
+  readonly lapses: number
+  /** Reviews the lapse rate is computed on: never fewer than the lapses. */
+  readonly reviews: number
+  /** Lapses per hundred reviews, rounded down (D123). */
+  readonly lapseRate: number
   readonly status: Status
-  readonly lapsesRate: number
 }
 
 /**
- * The items forgotten at least once, most lapses first, at most `max` (the maximum session size):
- * the most failed list and its session (regles.md §11, D96). Ties: earliest due date first, then
- * kanji (introduction order) before words (CSV order). Due or not: a card not due yet is reviewed
- * early. No new item: an item without a card has no lapse. One facet per word: the one with the
- * most lapses, then the one reviewed least recently (D96, D103), and none on the study day another
- * facet of the word was reviewed (D116). Cards of unknown items are ignored.
+ * The items forgotten at least once, highest lapse rate first, at most `max` (the maximum session
+ * size): the most failed list and its session (regles.md §11, D96, D123). Ties: most lapses first,
+ * then earliest due date, then kanji (introduction order) before words (CSV order). Due or not: a
+ * card not due yet is reviewed early. No new item: an item without a card has no lapse. A card
+ * passed on the current study day is left out until the next one; a failed one stays (D123). One
+ * facet per word: the one with the highest lapse rate, then the most lapses, then the one reviewed
+ * least recently (D96, D103), and none on the study day another facet of the word was reviewed
+ * (D116). Cards of unknown items are ignored.
  */
 export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -194,22 +199,54 @@ export function mostFailedItems<K extends RankedKanji, W extends UnlockableWord>
   now: Date,
 ): FailedItem<K, W>[] {
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
+  const listed = (card: Card) => card.lapses > 0 && !passedToday(card, now)
   const items: SessionItem<K, W>[] = [
     ...kanjiInLearningOrder(kanji),
     ...wordsInCsvOrder(words, 'jp_fr'),
     ...wordsInCsvOrder(words, 'fr_jp'),
     ...wordsInCsvOrder(words, 'reading'),
-  ].filter(oneFacetPerWord(cardsByKey, now, (card) => card.lapses > 0, failedMore))
+  ].filter(oneFacetPerWord(cardsByKey, now, listed, failedMore))
   const position = new Map(items.map((item, index) => [item.cardKey, index]))
   const order = (card: Card) => position.get(card.cardKey) ?? 0
   return cards
-    .filter((card) => card.lapses > 0 && position.has(card.cardKey))
-    .sort((a, b) => failureRateComparison(a, b) || order(a) - order(b))
+    .filter((card) => listed(card) && position.has(card.cardKey))
+    .sort((a, b) => failedFirst(a, b) || a.due.getTime() - b.due.getTime() || order(a) - order(b))
     .slice(0, max)
     .flatMap((card) => {
       const item = items[order(card)]
-      return item ? [{ ...item, lapsesRate: getLapsesRate(card), status: cardStatus(card) }] : []
+      return item
+        ? [
+            {
+              ...item,
+              lapses: card.lapses,
+              reviews: reviewCount(card),
+              lapseRate: lapseRate(card),
+              status: cardStatus(card),
+            },
+          ]
+        : []
     })
+}
+
+// Passed, a card leaves the list until the next study day; failed, it stays: the most failed
+// session can be run again until every card is passed (D123).
+function passedToday(card: Card, now: Date): boolean {
+  return reviewedToday(card, now) && card.lastRating !== 'Again'
+}
+
+// A restored backup only checks reps >= 0: counting at least the lapses keeps the rate within
+// 100 % and never divides by zero.
+function reviewCount(card: Card): number {
+  return Math.max(card.reps, card.lapses)
+}
+
+function lapseRate(card: Card): number {
+  return card.lapses === 0 ? 0 : Math.floor((card.lapses * 100) / reviewCount(card))
+}
+
+/** Negative when `a` comes first: the highest lapse rate, then the most lapses (D123). */
+function failedFirst(a: Card, b: Card): number {
+  return lapseRate(b) - lapseRate(a) || b.lapses - a.lapses
 }
 
 /** A card of a word with the facet it tests. */
@@ -258,8 +295,8 @@ function reviewedFirst(own: FacetCard, other: FacetCard): boolean {
 }
 
 function failedMore(own: FacetCard, other: FacetCard): boolean {
-  const gap = own.card.lapses - other.card.lapses
-  return gap > 0 || (gap === 0 && reviewedFirst(own, other))
+  const gap = failedFirst(own.card, other.card)
+  return gap < 0 || (gap === 0 && reviewedFirst(own, other))
 }
 
 /** The due items first, at most `max`, then the new items in the room left. */
@@ -377,14 +414,4 @@ export function shuffle<T>(items: readonly T[], random: () => number): T[] {
     ;[shuffled[index], shuffled[other]] = [shuffled[other] as T, shuffled[index] as T]
   }
   return shuffled
-}
-
-function failureRateComparison(cardA: Card, cardB: Card): number
-{
-  return getLapsesRate(cardB) - getLapsesRate(cardA) || cardA.due.getTime() - cardB.due.getTime()
-}
-
-export function getLapsesRate(card: Card): number
-{
-  return Math.floor((card.lapses * 100) / card.reps)
 }
