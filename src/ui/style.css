@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The docs quote class names (`backdrop-filter`…): not app sources. */
+@source not '../../docs';
 
 /*
  * Design tokens: the only place for colours, fonts and text sizes. Tailwind's own palette and text

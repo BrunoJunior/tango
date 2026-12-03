@@ -3,8 +3,8 @@ import { defineConfig } from '@playwright/test'
 // Runs against the production build: the service worker does not exist in dev.
 export default defineConfig({
   testDir: './e2e',
-  // At most 4 Chrome (D108): the default, half the cores, saturates the machine and times out.
-  workers: 4,
+  // At most 2 Chrome (D108): the default, half the cores, saturates the machine and times out.
+  workers: 2,
   use: {
     baseURL: 'http://localhost:4173',
     // System Chrome: no Playwright browser download.
