@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
-  completionPercentText,
+  completionText,
   jlptLevelName,
   loadJlptCompletion,
   type LevelCompletion,
@@ -14,14 +14,11 @@ import ValuesTable from '../shared/ValuesTable.vue'
 const completion = ref<readonly LevelCompletion[] | null>(null)
 const error = ref<string | null>(null)
 
-/** « N5 », « 62 / 79 (78 %) » (D95). */
+/** « N5 », « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours » (D95, D124). */
 const rows = computed(() =>
   completion.value?.map(
-    ({ level, inProgress, completed, mastered, total }) =>
-      [
-        jlptLevelName(level),
-        `${completed + mastered} / ${total} (${completionPercentText(completed + mastered, total)})`,
-      ] as const,
+    (levelCompletion) =>
+      [jlptLevelName(levelCompletion.level), completionText(levelCompletion)] as const,
   ),
 )
 
@@ -39,6 +36,7 @@ onMounted(async () => {
   <HeaderScreen title="Complétion JLPT">
     <AppTile v-if="rows" as="div" class="flex flex-col gap-3">
       <p>Kanji au statut « connu » ou mieux. Les mots n’ont pas de niveau JLPT.</p>
+      <p>Sur les anneaux, du plus vif au plus effacé : kanji assimilés, connus, en cours.</p>
       <p>Dans l’ordre des anneaux, du centre vers l’extérieur.</p>
       <ValuesTable :headers="['Niveau', 'Kanji complétés']" :rows="rows" />
     </AppTile>

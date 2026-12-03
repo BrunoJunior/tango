@@ -19,8 +19,11 @@ export { countChartMax, rateChartMax, referenceLines } from '../domain/stats/cha
 export {
   completionPercent,
   completionPercentText,
+  completionText,
   jlptLevelName,
+  ringBounds,
   type LevelCompletion,
+  type RingBounds,
 } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'

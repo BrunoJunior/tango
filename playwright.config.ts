@@ -16,5 +16,4 @@ export default defineConfig({
     command: 'npm run build && npm run preview -- --port 4173 --strictPort',
     url: 'http://localhost:4173',
   },
-  // reporter: 'html',
 })

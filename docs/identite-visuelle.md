@@ -101,7 +101,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 - Icônes de l'interface : SVG dessinés pour Tango (D84), trait de 2 px, extrémités et angles arrondis, `currentColor` en `--color-accent`. Pas de remplissage, pas de police ni de bibliothèque d'icônes.
 - Icônes de l'en-tête (D84 amendée, #109) : dessin de 28 px dans une cible de 48 px, tailles fixes en px (seul le texte grandit avec la taille du texte), trait de 1,5 sur 24 aux extrémités arrondies : le même poids que la maison devant « Tango » (2 sur 24 dessinée à 20 px). Statistiques : trois barres arrondies, sans axes (`M5 20V10M12 20V4M19 20v-7`). Recherche (D120) : une loupe, cercle de rayon 6,5 centré en (10,5 ; 10,5) et manche `M15.25 15.25L20 20`, la même dans le bouton « Rechercher » du champ (dessin de 28 px sur l'accent).
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
-- Anneaux de la complétion JLPT (D119) : un anneau par niveau, de la couleur de son jeton `--color-jlpt-*` ; le reste de l'anneau, non rempli, de la même couleur à 16 % d'opacité. Légende d'une ligne (passe à la ligne entre deux niveaux si le texte est agrandi) : pastille ronde de la couleur, niveau en `--color-muted`, taille `text-axis`.
+- Anneaux de la complétion JLPT (D119, D124) : un anneau par niveau, de la couleur de son jeton `--color-jlpt-*`, rempli depuis midi en trois teintes de cette couleur : kanji assimilés à 100 % d'opacité, connus à 75 %, en cours à 50 % ; le reste de l'anneau, non rempli, de la même couleur à 16 % d'opacité. Légende d'une ligne (passe à la ligne entre deux niveaux si le texte est agrandi) : pastille ronde de la couleur, niveau en `--color-muted`, taille `text-axis`.
 - Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 %, pleine à la base (D114) ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
 
 ## Contrastes
@@ -144,6 +144,19 @@ Anneaux de la complétion JLPT (#91, D119), mêmes captures à 390 et 320 px : p
 | N2 | 3,6:1 | 3,0:1 | 5,5:1 | 4,3:1 |
 | N1 | 5,0:1 | 3,9:1 | 4,4:1 | 3,6:1 |
 | Extra | 13,5:1 | 9,9:1 | 7,9:1 | 5,4:1 |
+
+Teintes des anneaux (#122, D124), mêmes captures à 390 et 320 px et mêmes pixels de la tuile : couleur de l'anneau à 75 % (connus) et à 50 % (en cours) composée sur le pixel le plus clair et le plus sombre, contraste contre ce pixel ; valeurs recoupées par les pixels lus au milieu de chaque teinte (égaux ou un peu plus élevés). Écart entre deux teintes voisines (75 % contre 100 %, 50 % contre 75 %), lu sur le rendu : de 1,3:1 à 1,5:1 (Extra en clair : 1,9:1). Minimum :
+
+| Anneau | Clair, 75 % | Clair, 50 % | Sombre, 75 % | Sombre, 50 % |
+| --- | --- | --- | --- | --- |
+| N5 | 2,7:1 | 1,9:1 | 3,8:1 | 2,5:1 |
+| N4 | 3,2:1 | 2,1:1 | 3,5:1 | 2,3:1 |
+| N3 | 2,5:1 | 1,8:1 | 4,8:1 | 2,9:1 |
+| N2 | 2,7:1 | 1,9:1 | 3,7:1 | 2,4:1 |
+| N1 | 3,6:1 | 2,3:1 | 3,0:1 | 2,0:1 |
+| Extra | 6,4:1 | 3,0:1 | 5,2:1 | 3,2:1 |
+
+Sous 3:1, couleurs inchangées : le dessin est masqué aux lecteurs d'écran, et le tableau du sous-écran porte le détail de chaque teinte (complétés, dont assimilés ; en cours) : l'alternative textuelle est complète ; la teinte pleine garde au moins 3:1 (D124).
 
 Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 

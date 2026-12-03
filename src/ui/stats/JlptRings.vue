@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { completionPercent, jlptLevelName, type LevelCompletion } from '../../application/stats.ts'
-import {completionOffset} from "@/domain/stats/completion.ts";
+import {
+  jlptLevelName,
+  ringBounds,
+  type LevelCompletion,
+  type RingBounds,
+} from '../../application/stats.ts'
 
 const props = defineProps<{
   /** Completion of each level, N5 first: N5 is the inner ring, « Extra » the outer one. */
@@ -26,24 +30,41 @@ const INNER_RADIUS = 24
 const WIDTH = 16
 const GAP = 3
 
+// Most opaque first: mastered, known, then in progress kanji (D124).
+const MASTERED_OPACITY = 1
+const KNOWN_OPACITY = 0.75
+const IN_PROGRESS_OPACITY = 0.5
+
+/** One shade of a ring, named by the status of its kanji. */
+interface Segment {
+  readonly status: keyof RingBounds
+  readonly start: number
+  readonly end: number
+  readonly opacity: number
+}
+
+/** The non-empty shades, each from where the previous one ends. */
+function segments(bounds: RingBounds): Segment[] {
+  const all: Segment[] = [
+    { status: 'mastered', start: 0, end: bounds.mastered, opacity: MASTERED_OPACITY },
+    { status: 'known', start: bounds.mastered, end: bounds.known, opacity: KNOWN_OPACITY },
+    {
+      status: 'inProgress',
+      start: bounds.known,
+      end: bounds.inProgress,
+      opacity: IN_PROGRESS_OPACITY,
+    },
+  ]
+  return all.filter(({ start, end }) => end > start)
+}
+
 const rings = computed(() =>
-  props.completion.map(({ level, completed, inProgress, mastered, total }, index) => {
-    const name = jlptLevelName(level)
-    const masteredOffest = -90
-    const masteredPercent = completionPercent(mastered, total)
-    const completedOffset = completionOffset(masteredOffest, masteredPercent)
-    const completedPercent = completionPercent(completed, total)
-    const inProgressOffset = completionOffset(completedOffset, completedPercent)
-    const inProgressPercent = completionPercent(inProgress, total)
+  props.completion.map((levelCompletion, index) => {
+    const name = jlptLevelName(levelCompletion.level)
     return {
       name,
       radius: INNER_RADIUS + index * (WIDTH + GAP) + WIDTH / 2,
-      inProgressPercent,
-      inProgressOffset,
-      completedPercent,
-      completedOffset,
-      masteredPercent,
-      masteredOffest,
+      segments: segments(ringBounds(levelCompletion)),
       tone: TONES[name],
     }
   }),
@@ -54,8 +75,8 @@ const rings = computed(() =>
   <!-- Hidden from screen readers: the table of the sub-screen the tile opens carries the values. -->
   <div aria-hidden="true" class="flex flex-col gap-3">
     <svg :viewBox="`0 0 ${SIZE} ${SIZE}`" class="mx-auto block w-full max-w-70">
-      <!-- Each ring whole and pale, so that 0 % shows, then filled clockwise from 12 o'clock:
-           `pathLength` makes the dash a percent of the ring. -->
+      <!-- Each ring whole and pale, so that 0 % shows, then filled clockwise from 12 o'clock, one
+           dash per shade: `pathLength` makes the dash and its offset percents of the ring. -->
       <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="WIDTH">
         <circle
           :cx="SIZE / 2"
@@ -64,42 +85,18 @@ const rings = computed(() =>
           :class="ring.tone.stroke"
           stroke-opacity="0.16"
         />
-        <!-- Mastered kanji will have the 100% opacity. -->
         <circle
-          v-if="ring.masteredPercent > 0"
+          v-for="segment in ring.segments"
+          :key="segment.status"
           :cx="SIZE / 2"
           :cy="SIZE / 2"
           :r="ring.radius"
           :class="ring.tone.stroke"
+          :stroke-opacity="segment.opacity"
           pathLength="100"
-          :stroke-dasharray="`${ring.masteredPercent} 100`"
-          :transform="`rotate(${ring.masteredOffest} ${SIZE / 2} ${SIZE / 2})`"
-        />
-
-        <!-- Then we add an offset to display completed percentage with 75% of opacity. -->
-        <circle
-          v-if="ring.completedPercent > 0"
-          :cx="SIZE / 2"
-          :cy="SIZE / 2"
-          :r="ring.radius"
-          :class="ring.tone.stroke"
-          pathLength="100"
-          :stroke-dasharray="`${ring.completedPercent} 100`"
-          :transform="`rotate(${ring.completedOffset} ${SIZE / 2} ${SIZE / 2})`"
-          stroke-opacity="0.75"
-        />
-
-        <!-- Then we add another offset to display in progress percentage with 50% of opacity. -->
-        <circle
-          v-if="ring.inProgressPercent > 0"
-          :cx="SIZE / 2"
-          :cy="SIZE / 2"
-          :r="ring.radius"
-          :class="ring.tone.stroke"
-          pathLength="100"
-          :stroke-dasharray="`${ring.inProgressPercent} 100`"
-          :transform="`rotate(${ring.inProgressOffset} ${SIZE / 2} ${SIZE / 2})`"
-          stroke-opacity="0.5"
+          :stroke-dasharray="`${segment.end - segment.start} 100`"
+          :stroke-dashoffset="-segment.start"
+          :transform="`rotate(-90 ${SIZE / 2} ${SIZE / 2})`"
         />
       </g>
     </svg>

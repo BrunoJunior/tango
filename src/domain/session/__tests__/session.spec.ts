@@ -909,26 +909,32 @@ describe('mostFailedItems', () => {
     return mostFailedItems(KANJI, WORDS, cards, max, now).map((item) => item.cardKey)
   }
 
-  it('keeps the items forgotten at least once, most lapses first', () => {
+  it('keeps the items forgotten at least once, highest lapse rate first', () => {
+    // By lapse count, word 1 would come first.
     const cards = [
-      kanjiCard(0, { lapses: 1 }),
+      kanjiCard(0, { lapses: 1, reps: 2 }),
       kanjiCard(1),
-      wordCard(1, { lapses: 3 }),
-      kanjiCard(2, { lapses: 2 }),
+      wordCard(1, { lapses: 3, reps: 10 }),
+      kanjiCard(2, { lapses: 2, reps: 3 }),
     ]
 
-    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', ...kanjiKeys(2, 3), ...kanjiKeys(0, 1)])
+    expect(failedKeys(cards)).toEqual([...kanjiKeys(2, 3), ...kanjiKeys(0, 1), 'word:1:jp_fr'])
   })
 
-  it('gives each item its kind, its lapses and its status', () => {
-    const cards = [kanjiCard(0, { lapses: 2, lastRating: 'Again' }), wordCard(2, { lapses: 1 })]
+  it('gives each item its kind, its lapses, its reviews, its lapse rate rounded down and its status', () => {
+    const cards = [
+      kanjiCard(0, { lapses: 2, reps: 3, lastRating: 'Again' }),
+      wordCard(2, { lapses: 1, reps: 3 }),
+    ]
 
     expect(mostFailedItems(KANJI, WORDS, cards, 50, NOW)).toEqual([
       {
         kind: 'kanji',
         cardKey: kanjiKeys(0, 1)[0],
         kanji: KANJI[0],
-        lapsesRate: 100,
+        lapses: 2,
+        reviews: 3,
+        lapseRate: 66,
         status: 'seen',
       },
       {
@@ -936,13 +942,51 @@ describe('mostFailedItems', () => {
         facet: 'jp_fr',
         cardKey: 'word:2:jp_fr',
         word: WORDS[1],
-        lapsesRate: 50,
+        lapses: 1,
+        reviews: 3,
+        lapseRate: 33,
         status: 'inProgress',
       },
     ])
   })
 
-  it('breaks ties by due date, earliest first, then kanji before words in learning order', () => {
+  it('counts at least as many reviews as lapses: no division by zero, never over 100 %', () => {
+    // A restored backup only checks reps >= 0.
+    const cards = [
+      kanjiCard(0, { lapses: 2, reps: 0 }),
+      kanjiCard(1, { lapses: 3, reps: 1 }),
+      kanjiCard(2, { lapses: 3, reps: 4 }),
+    ]
+
+    expect(
+      mostFailedItems(KANJI, WORDS, cards, 50, NOW).map(
+        ({ cardKey, lapses, reviews, lapseRate }) => ({
+          cardKey,
+          lapses,
+          reviews,
+          lapseRate,
+        }),
+      ),
+    ).toEqual([
+      { cardKey: kanjiKeys(1, 2)[0], lapses: 3, reviews: 3, lapseRate: 100 },
+      { cardKey: kanjiKeys(0, 1)[0], lapses: 2, reviews: 2, lapseRate: 100 },
+      { cardKey: kanjiKeys(2, 3)[0], lapses: 3, reviews: 4, lapseRate: 75 },
+    ])
+  })
+
+  it('breaks a tie of lapse rate by lapse count, most first', () => {
+    const cards = [kanjiCard(0, { lapses: 1, reps: 2 }), kanjiCard(1, { lapses: 2, reps: 4 })]
+
+    expect(failedKeys(cards)).toEqual([...kanjiKeys(1, 2), ...kanjiKeys(0, 1)])
+  })
+
+  it('compares the rate shown, rounded down: 1 / 3 and 33 / 100 tie at 33 %', () => {
+    const cards = [kanjiCard(0, { lapses: 1, reps: 3 }), kanjiCard(1, { lapses: 33, reps: 100 })]
+
+    expect(failedKeys(cards)).toEqual([...kanjiKeys(1, 2), ...kanjiKeys(0, 1)])
+  })
+
+  it('breaks other ties by due date, earliest first, then kanji before words in learning order', () => {
     const early = new Date(2026, 10, 25, 9, 0)
     const cards = [
       wordCard(2, { lapses: 1 }),
@@ -971,42 +1015,68 @@ describe('mostFailedItems', () => {
   })
 
   it('stops at the maximum session size', () => {
-    const cards = Array.from({ length: 12 }, (_, index) => kanjiCard(index, { lapses: 12 - index }))
+    const cards = Array.from({ length: 12 }, (_, index) =>
+      kanjiCard(index, { lapses: 12 - index, reps: 13 }),
+    )
 
     expect(failedKeys(cards, 10)).toEqual(kanjiKeys(0, 10))
   })
 
-  it('keeps one facet per word, the one with the most lapses', () => {
+  it('hides a card passed on the current study day until the next one, keeps a failed one', () => {
     const cards = [
-      frJpCard(1, { lapses: 2 }),
-      wordCard(1, { lapses: 4 }),
-      frJpCard(2, { lapses: 3 }),
-      wordCard(2, { lapses: 1 }),
+      kanjiCard(0, { lapses: 1, lastReview: NOW, lastRating: 'Good' }),
+      kanjiCard(1, { lapses: 1, lastReview: NOW, lastRating: 'Hard' }),
+      kanjiCard(2, { lapses: 2, reps: 3, lastReview: NOW, lastRating: 'Again' }),
+      // Before the 4 am switch: the previous study day.
+      kanjiCard(3, { lapses: 1, lastReview: new Date(2026, 10, 29, 3, 0) }),
+      // Its jp_fr card passed today: no facet of word 1 either (D116).
+      frJpCard(1, { lapses: 3, reps: 4 }),
+      wordCard(1, { lapses: 1, lastReview: NOW }),
+    ]
+
+    expect(failedKeys(cards)).toEqual([...kanjiKeys(2, 4)])
+    expect(failedKeys(cards, 50, new Date(2026, 10, 30, 20, 0))).toEqual([
+      'word:1:fr_jp',
+      ...kanjiKeys(2, 3),
+      ...kanjiKeys(0, 2),
+      ...kanjiKeys(3, 4),
+    ])
+  })
+
+  it('keeps one facet per word, the one with the highest lapse rate', () => {
+    // By lapse count, the jp_fr card of word 1 would be kept.
+    const cards = [
+      frJpCard(1, { lapses: 2, reps: 4 }),
+      wordCard(1, { lapses: 3, reps: 10 }),
+      frJpCard(2, { lapses: 3, reps: 4 }),
+      wordCard(2, { lapses: 1, reps: 4 }),
       frJpCard(3),
       wordCard(3, { lapses: 1 }),
     ]
 
-    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:2:fr_jp', 'word:3:jp_fr'])
+    expect(failedKeys(cards)).toEqual(['word:2:fr_jp', 'word:1:fr_jp', 'word:3:jp_fr'])
   })
 
-  it('keeps the facet reviewed least recently on a tie of lapses, the fr_jp card on a full tie', () => {
+  it('keeps the facet with the most lapses on a tie of rate, then the one reviewed least recently, the fr_jp card on a full tie', () => {
     const cards = [
-      frJpCard(1, { lapses: 2, lastReview: new Date(2026, 10, 25, 9, 0) }),
-      wordCard(1, { lapses: 2, lastReview: new Date(2026, 10, 20, 9, 0) }),
+      frJpCard(1, { lapses: 2, reps: 4, lastReview: new Date(2026, 10, 25, 9, 0) }),
+      wordCard(1, { lapses: 2, reps: 4, lastReview: new Date(2026, 10, 20, 9, 0) }),
       frJpCard(2, { lapses: 1 }),
       wordCard(2, { lapses: 1 }),
+      frJpCard(3, { lapses: 1, lastReview: new Date(2026, 10, 20, 9, 0) }),
+      wordCard(3, { lapses: 2, reps: 4 }),
     ]
 
-    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:2:fr_jp'])
+    expect(failedKeys(cards)).toEqual(['word:1:jp_fr', 'word:3:jp_fr', 'word:2:fr_jp'])
   })
 
   it('leaves out a facet on the study day the other facet of the word was reviewed', () => {
-    // Word 1: the jp_fr card, reviewed today, is kept over the fr_jp card despite fewer lapses.
+    // Word 1: the jp_fr card, failed today, is kept over the fr_jp card despite a higher rate.
     const cards = [
-      frJpCard(1, { lapses: 3 }),
-      wordCard(1, { lapses: 1, lastReview: NOW }),
-      frJpCard(2, { lapses: 2 }),
-      wordCard(2, { lastReview: NOW }),
+      frJpCard(1, { lapses: 3, reps: 4 }),
+      wordCard(1, { lapses: 1, lastReview: NOW, lastRating: 'Again' }),
+      frJpCard(2, { lapses: 2, reps: 4 }),
+      wordCard(2, { lastReview: NOW, lastRating: 'Again' }),
     ]
 
     expect(failedKeys(cards)).toEqual(['word:1:jp_fr'])
@@ -1016,15 +1086,15 @@ describe('mostFailedItems', () => {
     ])
   })
 
-  it('keeps one facet per word of three, the most lapses first, then fr_jp, reading, jp_fr on a tie', () => {
+  it('keeps one facet per word of three, the highest rate first, then fr_jp, reading, jp_fr on a tie', () => {
     const words = wordList(2, [character(0)])
     const cards = [
-      wordCard(1, { lapses: 2 }),
-      frJpCard(1, { lapses: 1 }),
-      readingCard(1, { lapses: 3 }),
-      wordCard(2, { lapses: 2 }),
-      frJpCard(2, { lapses: 1 }),
-      readingCard(2, { lapses: 2 }),
+      wordCard(1, { lapses: 2, reps: 4 }),
+      frJpCard(1, { lapses: 1, reps: 4 }),
+      readingCard(1, { lapses: 3, reps: 4 }),
+      wordCard(2, { lapses: 2, reps: 4 }),
+      frJpCard(2, { lapses: 1, reps: 4 }),
+      readingCard(2, { lapses: 2, reps: 4 }),
     ]
 
     expect(mostFailedItems([], words, cards, 50, NOW).map((item) => item.cardKey)).toEqual([
@@ -1036,10 +1106,10 @@ describe('mostFailedItems', () => {
   it('ignores the cards of items missing from the reference', () => {
     expect(
       failedKeys([
-        wordCard(999, { lapses: 4 }),
-        frJpCard(999, { lapses: 4 }),
+        wordCard(999, { lapses: 1 }),
+        frJpCard(999, { lapses: 1 }),
         // Word 1 is written in kana: no reading facet.
-        readingCard(1, { lapses: 4 }),
+        readingCard(1, { lapses: 1 }),
       ]),
     ).toEqual([])
   })

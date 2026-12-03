@@ -62,22 +62,35 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   // The one-line legend, no number.
   await expect(tile).toHaveText(/^Complétion JLPT\s*N5\s*N4\s*N3\s*N2\s*N1\s*Extra$/)
   // Six pale rings; only N5 filled: one kanji without a level is under 1 %, nothing to fill.
-  // Two darker pale rings for in progress kanji, so a total of 8
-  await expect(tile.locator('circle[stroke-opacity]')).toHaveCount(8)
+  await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(6)
+  // N5: one shade per status, mastered (見), known (人) then in progress (日), each from where the
+  // previous one ends; the known one ends at the percent of the table (D124).
   const filled = tile.locator('circle[stroke-dasharray]')
   await expect(filled).toHaveCount(3)
-  await expect(filled.first()).toHaveAttribute('stroke-dasharray', `${Math.floor(100 / total('N5'))} 100`)
+  const bound = (kanjiSoFar: number) => Math.floor((kanjiSoFar * 100) / total('N5'))
+  const shades = [
+    { opacity: '1', start: 0, end: bound(1) },
+    { opacity: '0.75', start: bound(1), end: bound(2) },
+    { opacity: '0.5', start: bound(2), end: bound(3) },
+  ]
+  for (const [index, { opacity, start, end }] of shades.entries()) {
+    const segment = filled.nth(index)
+    await expect(segment).toHaveAttribute('stroke-opacity', opacity)
+    await expect(segment).toHaveAttribute('stroke-dasharray', `${end - start} 100`)
+    await expect(segment).toHaveAttribute('stroke-dashoffset', String(-start))
+  }
 
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
   await expect(page.getByRole('row')).toHaveText([
     /^Niveau\s*Kanji complétés$/,
-    new RegExp(`^N5\\s*2 / ${total('N5')} \\(`),
+    // Completed: 人 and 見, of which 見 mastered; then 日 in progress (D124).
+    new RegExp(`^N5\\s*2 / ${total('N5')} \\(\\d+\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`),
     new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
     new RegExp(`^N3\\s*0 / ${total('N3')} \\(`),
     new RegExp(`^N2\\s*0 / ${total('N2')} \\(`),
     new RegExp(`^N1\\s*0 / ${total('N1')} \\(`),
-    // Over 100 kanji without a level: one completed is under 1 %.
+    // Over 100 kanji without a level: one completed is under 1 %; known, none mastered.
     new RegExp(`^Extra\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
   ])
 

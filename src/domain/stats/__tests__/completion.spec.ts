@@ -4,8 +4,10 @@ import { kanjiMeaningCardKey, wordJpFrCardKey } from '../../card/card-key.ts'
 import {
   completionPercent,
   completionPercentText,
+  completionText,
   jlptCompletion,
   jlptLevelName,
+  ringBounds,
 } from '../completion.ts'
 import type { Rating } from '../../card/review.ts'
 
@@ -40,16 +42,16 @@ const KANJI = [
 describe('jlptCompletion', () => {
   it('gives every level from N5 to N1, then the kanji without a level, even when empty', () => {
     expect(jlptCompletion(KANJI, [])).toEqual([
-      { level: 'N5', completed: 0, inProgress: 0, mastered: 0, total: 3 },
-      { level: 'N4', completed: 0, inProgress: 0, mastered: 0, total: 1 },
-      { level: 'N3', completed: 0, inProgress: 0, mastered: 0, total: 0 },
-      { level: 'N2', completed: 0, inProgress: 0, mastered: 0, total: 0 },
-      { level: 'N1', completed: 0, inProgress: 0, mastered: 0, total: 0 },
-      { level: null, completed: 0, inProgress: 0, mastered: 0, total: 1 },
+      { level: 'N5', inProgress: 0, known: 0, mastered: 0, total: 3 },
+      { level: 'N4', inProgress: 0, known: 0, mastered: 0, total: 1 },
+      { level: 'N3', inProgress: 0, known: 0, mastered: 0, total: 0 },
+      { level: 'N2', inProgress: 0, known: 0, mastered: 0, total: 0 },
+      { level: 'N1', inProgress: 0, known: 0, mastered: 0, total: 0 },
+      { level: null, inProgress: 0, known: 0, mastered: 0, total: 1 },
     ])
   })
 
-  it('counts a kanji as completed from the known status on', () => {
+  it('counts the kanji in progress, known and mastered apart', () => {
     const cards = [
       kanjiCard('人', 7),
       kanjiCard('見', 21),
@@ -59,20 +61,24 @@ describe('jlptCompletion', () => {
 
     const [n5, , , , , withoutLevel] = jlptCompletion(KANJI, cards)
 
-    expect(n5).toEqual({ level: 'N5', completed: 1, inProgress: 1, mastered: 1, total: 3 })
-    expect(withoutLevel).toEqual({ level: null, completed: 0, inProgress: 0, mastered: 1, total: 1 })
+    expect(n5).toEqual({ level: 'N5', inProgress: 1, known: 1, mastered: 1, total: 3 })
+    expect(withoutLevel).toEqual({ level: null, inProgress: 0, known: 0, mastered: 1, total: 1 })
   })
 
   it('does not count a kanji whose last review was Again, whatever its stability', () => {
     const [n5] = jlptCompletion(KANJI, [kanjiCard('人', 30, 'Again')])
 
-    expect(n5?.completed).toBe(0)
+    expect(n5).toEqual({ level: 'N5', inProgress: 0, known: 0, mastered: 0, total: 3 })
   })
 
   it('ignores word cards and cards of kanji missing from the reference', () => {
     const cards = [card(wordJpFrCardKey(1), 30), kanjiCard('鬱', 30)]
 
-    expect(jlptCompletion(KANJI, cards).every(({ completed }) => completed === 0)).toBe(true)
+    expect(
+      jlptCompletion(KANJI, cards).every(
+        ({ inProgress, known, mastered }) => inProgress + known + mastered === 0,
+      ),
+    ).toBe(true)
   })
 })
 
@@ -102,6 +108,31 @@ describe('completionPercent', () => {
   })
 })
 
+// Each shade of a ring ends where the next starts (D124).
+describe('ringBounds', () => {
+  it('gives cumulative bounds: the known one is the completion percent of the table', () => {
+    // Rounded apart, 40 % mastered and 41 % known would fill 81 % of the ring, not 82 %.
+    expect(ringBounds({ level: 'N5', mastered: 32, known: 33, inProgress: 5, total: 79 })).toEqual({
+      mastered: 40,
+      known: completionPercent(65, 79),
+      inProgress: 88,
+    })
+  })
+
+  it('gives 0 everywhere for an empty level, and 100 once every kanji is in progress or better', () => {
+    expect(ringBounds({ level: 'N3', mastered: 0, known: 0, inProgress: 0, total: 0 })).toEqual({
+      mastered: 0,
+      known: 0,
+      inProgress: 0,
+    })
+    expect(ringBounds({ level: 'N4', mastered: 1, known: 1, inProgress: 1, total: 3 })).toEqual({
+      mastered: 33,
+      known: 66,
+      inProgress: 100,
+    })
+  })
+})
+
 // Non-breaking spaces: « < 1 % » never wraps.
 describe('completionPercentText', () => {
   it('rounds down, so that 100 % means every kanji is completed', () => {
@@ -120,5 +151,44 @@ describe('completionPercentText', () => {
   it('shows 0 % when no kanji is completed, or the level is empty', () => {
     expect(completionPercentText(0, 79)).toBe('0\u00a0%')
     expect(completionPercentText(0, 0)).toBe('0\u00a0%')
+  })
+})
+
+// The table cell of a level: the completed kanji, then the shades of the ring (D124); non-breaking
+// spaces keep each count with its noun, and « ; » on its line.
+describe('completionText', () => {
+  const level = (mastered: number, known: number, inProgress: number, total: number) => ({
+    level: 'N5' as const,
+    mastered,
+    known,
+    inProgress,
+    total,
+  })
+
+  it('gives the completed kanji, of which the mastered ones, then the kanji in progress', () => {
+    expect(completionText(level(45, 17, 10, 79))).toBe(
+      '62 / 79 (78\u00a0%), dont 45\u00a0assimilés\u00a0; 10\u00a0en\u00a0cours',
+    )
+  })
+
+  it('leaves out a part whose count is 0', () => {
+    expect(completionText(level(0, 0, 0, 79))).toBe('0 / 79 (0\u00a0%)')
+    expect(completionText(level(0, 0, 0, 0))).toBe('0 / 0 (0\u00a0%)')
+    expect(completionText(level(0, 3, 0, 79))).toBe('3 / 79 (3\u00a0%)')
+    expect(completionText(level(5, 3, 0, 79))).toBe('8 / 79 (10\u00a0%), dont 5\u00a0assimilés')
+    expect(completionText(level(0, 3, 2, 79))).toBe('3 / 79 (3\u00a0%)\u00a0; 2\u00a0en\u00a0cours')
+    expect(completionText(level(0, 0, 2, 79))).toBe('0 / 79 (0\u00a0%)\u00a0; 2\u00a0en\u00a0cours')
+  })
+
+  it('says « 1 assimilé » in the singular', () => {
+    expect(completionText(level(1, 0, 1, 79))).toBe(
+      '1 / 79 (1\u00a0%), dont 1\u00a0assimilé\u00a0; 1\u00a0en\u00a0cours',
+    )
+  })
+
+  it('keeps « < 1 % » under 1 %', () => {
+    expect(completionText(level(1, 0, 0, 172))).toBe(
+      '1 / 172 (<\u00a01\u00a0%), dont 1\u00a0assimilé',
+    )
   })
 })

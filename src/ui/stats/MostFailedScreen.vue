@@ -37,6 +37,11 @@ onMounted(async () => {
   }
 })
 
+/** « 50 % (2 / 4) », like the daily error rate (D123). */
+function lapseRateText({ lapseRate, lapses, reviews }: MostFailedItem): string {
+  return `${lapseRate}\u00a0% (${lapses} / ${reviews})`
+}
+
 async function start(): Promise<void> {
   await run('Impossible de lancer la session.', async () => {
     let started
@@ -74,14 +79,14 @@ async function start(): Promise<void> {
       <SheetStrip v-slot="{ item }" :items="items" label="Éléments, du plus oublié au moins oublié">
         <!-- The tile is the item itself: its ribbon sits in the tile's corner. -->
         <AppTile :as="ItemDetail" :item="item" heading="h3" class="px-3 py-4">
-          <dt>Oublis</dt>
-          <dd>{{ item.lapsesRate }}%</dd>
+          <dt>Taux d’oubli</dt>
+          <dd>{{ lapseRateText(item) }}</dd>
           <dt>Statut</dt>
           <dd>{{ STATUS_LABELS[item.status] }}</dd>
         </AppTile>
       </SheetStrip>
     </template>
-    <p v-else-if="items">Aucun élément oublié pour l’instant.</p>
+    <p v-else-if="items">Aucun élément à revoir pour l’instant.</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>
