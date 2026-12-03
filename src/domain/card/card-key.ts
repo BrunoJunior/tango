@@ -1,3 +1,9 @@
+/**
+ * The way a word is asked: from Japanese to French, from French to Japanese (D16), or its reading
+ * from its kanji form (D117).
+ */
+export type WordFacet = 'jp_fr' | 'fr_jp' | 'reading'
+
 /** Key of the card that tests the meaning of a kanji. */
 export function kanjiMeaningCardKey(character: string): string {
   return `kanji:${character}:meaning`

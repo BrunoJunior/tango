@@ -3,11 +3,15 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Card } from '../../domain/card/card.ts'
 import { db } from '../../infrastructure/database.ts'
-import { loadFacetCompletion } from '../stats.ts'
+import { loadCompletions } from '../stats.ts'
 
-// 人 and 見 in the reference; 水 (word 1) has a reading to ask, これ (word 2) does not.
+// 人 (N5) and 的 (no level) in the reference; 水 (word 1) has a reading to ask, これ (word 2) not.
 vi.mock('../../infrastructure/reference-data.ts', () => ({
-  loadKanji: () => Promise.resolve([{ character: '人' }, { character: '見' }]),
+  loadKanji: () =>
+    Promise.resolve([
+      { character: '人', jlpt: 'N5' },
+      { character: '的', jlpt: null },
+    ]),
   loadWords: () =>
     Promise.resolve([
       { rank: 1, prerequisiteKanji: ['水'] },
@@ -31,12 +35,12 @@ function card(cardKey: string, stability: number): Card {
   }
 }
 
-describe('loadFacetCompletion', () => {
+describe('loadCompletions', () => {
   beforeEach(async () => {
     await Promise.all(db.tables.map((table) => table.clear()))
   })
 
-  it('counts the stored cards of each facet over the reference items, kanji first', async () => {
+  it('counts the stored cards by JLPT level and by facet over the reference items', async () => {
     await db.cards.bulkPut([
       card('kanji:人:meaning', 30),
       card('word:1:fr_jp', 3),
@@ -47,7 +51,20 @@ describe('loadFacetCompletion', () => {
       card('word:3:jp_fr', 30),
     ])
 
-    expect(await loadFacetCompletion()).toEqual([
+    const { levels, facets } = await loadCompletions()
+
+    expect(levels).toEqual([
+      { level: 'N5', inProgress: 0, known: 0, mastered: 1, total: 1 },
+      ...['N4', 'N3', 'N2', 'N1'].map((level) => ({
+        level,
+        inProgress: 0,
+        known: 0,
+        mastered: 0,
+        total: 0,
+      })),
+      { level: null, inProgress: 0, known: 0, mastered: 0, total: 1 },
+    ])
+    expect(facets).toEqual([
       { facet: 'meaning', inProgress: 0, known: 0, mastered: 1, total: 2 },
       { facet: 'fr_jp', inProgress: 1, known: 0, mastered: 0, total: 2 },
       { facet: 'reading', inProgress: 0, known: 1, mastered: 0, total: 1 },

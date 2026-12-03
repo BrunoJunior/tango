@@ -10,8 +10,7 @@ import {
   rateChartMax,
   loadAverageScore,
   loadDailyActivity,
-  loadFacetCompletion,
-  loadJlptCompletion,
+  loadCompletions,
   loadLatestScores,
   type AverageScore,
   type DailyActivity,
@@ -75,16 +74,15 @@ const subScreen = subScreenState()
 onMounted(async () => {
   try {
     const now = new Date()
-    const [jlpt, byFacet, mostFailed, latestScores, averaged, activity] = await Promise.all([
-      loadJlptCompletion(),
-      loadFacetCompletion(),
+    const [completions, mostFailed, latestScores, averaged, activity] = await Promise.all([
+      loadCompletions(),
       loadMostFailed(now),
       loadLatestScores(),
       loadAverageScore(now),
       loadDailyActivity(now),
     ])
-    levels.value = jlpt
-    facets.value = byFacet
+    levels.value = completions.levels
+    facets.value = completions.facets
     mostFailedCount.value = mostFailed.length
     scores.value = latestScores
     average.value = averaged
@@ -100,14 +98,14 @@ onMounted(async () => {
   <HeaderScreen title="Statistiques">
     <!-- One section per statistic, each under its own h3 (D95). -->
     <!-- The rings and their legend only, hidden: the whole tile, named by its title, opens their
-         table, a sub-screen of Stats (D110, D119). The two completion tiles under each other, side
-         by side on a wide screen, their rings at one scale (D125). -->
-    <div v-if="jlptRings && facetRings" class="grid gap-3 sm:grid-cols-2">
+         table, a sub-screen of Stats (D110, D119). The two completion tiles always one under the
+         other: side by side, the 512 px column left them too narrow (D125). -->
+    <template v-if="jlptRings && facetRings">
       <section aria-labelledby="jlpt-completion">
         <AppTile
           :as="RouterLink"
           :to="{ name: 'jlpt', state: subScreen }"
-          class="flex h-full flex-col gap-3 text-ink no-underline"
+          class="flex flex-col gap-3 text-ink no-underline"
         >
           <div class="flex items-center gap-3">
             <h3 id="jlpt-completion" class="flex-1 text-lg font-bold">Complétion JLPT</h3>
@@ -121,7 +119,7 @@ onMounted(async () => {
         <AppTile
           :as="RouterLink"
           :to="{ name: 'facets', state: subScreen }"
-          class="flex h-full flex-col gap-3 text-ink no-underline"
+          class="flex flex-col gap-3 text-ink no-underline"
         >
           <div class="flex items-center gap-3">
             <h3 id="facet-completion" class="flex-1 text-lg font-bold">Complétion par type</h3>
@@ -130,7 +128,7 @@ onMounted(async () => {
           <CompletionRings :groups="facetRings" />
         </AppTile>
       </section>
-    </div>
+    </template>
     <!-- A tile opening the browse screen, pushed above Stats (D98); not a link when empty. -->
     <section v-if="mostFailedCount !== null" aria-labelledby="most-failed">
       <AppTile

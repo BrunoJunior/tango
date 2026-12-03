@@ -80,6 +80,11 @@ test('a kanji typed alone gives its sheet first; many matches are capped', async
   await expect(sheet(page, 0).getByRole('heading', { level: 3 })).toHaveText('食')
   await expect(sheet(page, 0)).toContainText('Kanji')
   await expect(sheet(page, 1)).toContainText('repas')
+  // A word sheet shows its jp_fr card: the ribbon in the JP → FR colour (D120, D125).
+  await expect(sheet(page, 1).getByText('Vocabulaire', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(67, 56, 202)',
+  )
 
   await page.goBack()
   await search(page, 'a')

@@ -40,16 +40,16 @@ export type { FinishedSession } from '../domain/session/session-record.ts'
 /** Finished sessions in the score chart of the « Dernière note » tile and its sub-screen (D109). */
 export const SCORE_CHART_SESSIONS = 7
 
-/** Completion of each JLPT level from the stored cards; reads only. */
-export async function loadJlptCompletion(): Promise<readonly LevelCompletion[]> {
-  const [kanji, cards] = await Promise.all([loadKanji(), loadCards()])
-  return jlptCompletion(kanji, cards)
+/** Completion of each JLPT level (D119) and of each facet (D125). */
+export interface Completions {
+  readonly levels: readonly LevelCompletion[]
+  readonly facets: readonly FacetCompletion[]
 }
 
-/** Completion of each facet from the reference data and the stored cards; reads only (D125). */
-export async function loadFacetCompletion(): Promise<readonly FacetCompletion[]> {
+/** Both completions from one read of the reference data and the cards (D122); reads only. */
+export async function loadCompletions(): Promise<Completions> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  return facetCompletion(kanji, words, cards)
+  return { levels: jlptCompletion(kanji, cards), facets: facetCompletion(kanji, words, cards) }
 }
 
 /** Answers and error rate of each of the last study days; reads only the reviews of those days. */

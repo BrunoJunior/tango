@@ -6,9 +6,9 @@ import {
   wordFrJpCardKey,
   wordJpFrCardKey,
   wordReadingCardKey,
+  type WordFacet,
 } from '../card/card-key.ts'
 import { cardStatus, type Status } from '../card/status.ts'
-import type { WordFacet } from '../session/session.ts'
 
 /**
  * Items of a group, a JLPT level or a facet, by status: the completed ones are the known and the

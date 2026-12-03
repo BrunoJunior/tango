@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import {
   completionFacetName,
   completionText,
-  loadFacetCompletion,
+  loadCompletions,
   type FacetCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
@@ -24,7 +24,7 @@ const rows = computed(() =>
 
 onMounted(async () => {
   try {
-    completion.value = await loadFacetCompletion()
+    completion.value = (await loadCompletions()).facets
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de calculer les statistiques.'
@@ -37,7 +37,7 @@ onMounted(async () => {
     <AppTile v-if="rows" as="div" class="flex flex-col gap-3">
       <p>
         Éléments au statut « connu » ou mieux : le sens de chaque kanji, chaque mot dans les deux
-        sens, la lecture de chaque mot écrit en kanji.
+        sens, la lecture de chaque mot écrit en kanji jōyō.
       </p>
       <p>Sur les anneaux, du plus vif au plus effacé : éléments assimilés, connus, en cours.</p>
       <p>Dans l’ordre des anneaux, du centre vers l’extérieur.</p>
