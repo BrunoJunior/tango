@@ -6,6 +6,7 @@ import {
   wordFrJpCardKey,
   wordJpFrCardKey,
   wordReadingCardKey,
+  type WordFacet,
 } from '../card/card-key.ts'
 import { cardStatus, isKnownOrBetter, type Status } from '../card/status.ts'
 import type { MultipleChoice } from './multiple-choice.ts'
@@ -28,11 +29,7 @@ interface KanjiItem<K> {
   readonly kanji: K
 }
 
-/**
- * The way a word is asked: from Japanese to French, from French to Japanese (D16), or its reading
- * from its kanji form (D117).
- */
-export type WordFacet = 'jp_fr' | 'fr_jp' | 'reading'
+export type { WordFacet }
 
 const WORD_CARD_KEY: Readonly<Record<WordFacet, (rank: number) => string>> = {
   jp_fr: wordJpFrCardKey,

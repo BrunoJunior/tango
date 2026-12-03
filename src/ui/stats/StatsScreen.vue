@@ -4,27 +4,32 @@ import { RouterLink } from 'vue-router'
 import { loadMostFailed } from '../../application/session.ts'
 import {
   CHART_DAYS,
+  completionFacetName,
   countChartMax,
+  jlptLevelName,
   rateChartMax,
   loadAverageScore,
   loadDailyActivity,
-  loadJlptCompletion,
+  loadCompletions,
   loadLatestScores,
   type AverageScore,
   type DailyActivity,
+  type FacetCompletion,
   type FinishedSession,
   type LevelCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
 import AverageScoreTile from '../shared/AverageScoreTile.vue'
 import BarChart from '../shared/BarChart.vue'
+import CompletionRings from './CompletionRings.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
-import JlptRings from './JlptRings.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
 import TileChevron from '../shared/TileChevron.vue'
+import { FACET_TONES, JLPT_TONES } from '../shared/tones.ts'
 import { subScreenState } from '../router.ts'
 
-const completion = ref<readonly LevelCompletion[] | null>(null)
+const levels = ref<readonly LevelCompletion[] | null>(null)
+const facets = ref<readonly FacetCompletion[] | null>(null)
 /** Number of most failed items; null until read. */
 const mostFailedCount = ref<number | null>(null)
 const daily = ref<readonly DailyActivity[] | null>(null)
@@ -33,6 +38,22 @@ const scores = ref<readonly FinishedSession[] | null>(null)
 /** Average of the finished sessions; null until read, or without one (D111). */
 const average = ref<AverageScore | null>(null)
 const error = ref<string | null>(null)
+
+/** The rings of the JLPT completion, N5 inner (D119). */
+const jlptRings = computed(() =>
+  levels.value?.map((level) => {
+    const name = jlptLevelName(level.level)
+    return { name, tone: JLPT_TONES[name], completion: level }
+  }),
+)
+/** The rings of the facet completion, kanji inner (D125). */
+const facetRings = computed(() =>
+  facets.value?.map((facet) => ({
+    name: completionFacetName(facet.facet),
+    tone: FACET_TONES[facet.facet],
+    completion: facet,
+  })),
+)
 
 /** Values of the two daily charts (D99); their tables are on the sub-screens (D110). */
 const charts = computed(() => {
@@ -53,14 +74,15 @@ const subScreen = subScreenState()
 onMounted(async () => {
   try {
     const now = new Date()
-    const [levels, mostFailed, latestScores, averaged, activity] = await Promise.all([
-      loadJlptCompletion(),
+    const [completions, mostFailed, latestScores, averaged, activity] = await Promise.all([
+      loadCompletions(),
       loadMostFailed(now),
       loadLatestScores(),
       loadAverageScore(now),
       loadDailyActivity(now),
     ])
-    completion.value = levels
+    levels.value = completions.levels
+    facets.value = completions.facets
     mostFailedCount.value = mostFailed.length
     scores.value = latestScores
     average.value = averaged
@@ -76,20 +98,37 @@ onMounted(async () => {
   <HeaderScreen title="Statistiques">
     <!-- One section per statistic, each under its own h3 (D95). -->
     <!-- The rings and their legend only, hidden: the whole tile, named by its title, opens their
-         table, a sub-screen of Stats (D110, D119). -->
-    <section v-if="completion" aria-labelledby="jlpt-completion">
-      <AppTile
-        :as="RouterLink"
-        :to="{ name: 'jlpt', state: subScreen }"
-        class="flex flex-col gap-3 text-ink no-underline"
-      >
-        <div class="flex items-center gap-3">
-          <h3 id="jlpt-completion" class="flex-1 text-lg font-bold">Complétion JLPT</h3>
-          <TileChevron />
-        </div>
-        <JlptRings :completion="completion" />
-      </AppTile>
-    </section>
+         table, a sub-screen of Stats (D110, D119). The two completion tiles always one under the
+         other: side by side, the 512 px column left them too narrow (D125). -->
+    <template v-if="jlptRings && facetRings">
+      <section aria-labelledby="jlpt-completion">
+        <AppTile
+          :as="RouterLink"
+          :to="{ name: 'jlpt', state: subScreen }"
+          class="flex flex-col gap-3 text-ink no-underline"
+        >
+          <div class="flex items-center gap-3">
+            <h3 id="jlpt-completion" class="flex-1 text-lg font-bold">Complétion JLPT</h3>
+            <TileChevron />
+          </div>
+          <CompletionRings :groups="jlptRings" />
+        </AppTile>
+      </section>
+      <!-- The same tile by facet, kanji at the centre (D125). -->
+      <section aria-labelledby="facet-completion">
+        <AppTile
+          :as="RouterLink"
+          :to="{ name: 'facets', state: subScreen }"
+          class="flex flex-col gap-3 text-ink no-underline"
+        >
+          <div class="flex items-center gap-3">
+            <h3 id="facet-completion" class="flex-1 text-lg font-bold">Complétion par type</h3>
+            <TileChevron />
+          </div>
+          <CompletionRings :groups="facetRings" />
+        </AppTile>
+      </section>
+    </template>
     <!-- A tile opening the browse screen, pushed above Stats (D98); not a link when empty. -->
     <section v-if="mostFailedCount !== null" aria-labelledby="most-failed">
       <AppTile

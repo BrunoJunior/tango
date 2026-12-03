@@ -1,41 +1,25 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import {
-  jlptLevelName,
-  ringBounds,
-  type LevelCompletion,
-  type RingBounds,
-} from '../../application/stats.ts'
+import { ringBounds, type GroupCompletion, type RingBounds } from '../../application/stats.ts'
+import type { Tone } from '../shared/tones.ts'
 
 const props = defineProps<{
-  /** Completion of each level, N5 first: N5 is the inner ring, « Extra » the outer one. */
-  completion: readonly LevelCompletion[]
+  /** One ring per group, the first one inner: a JLPT level (D119) or a facet (D125). */
+  groups: readonly { name: string; tone: Tone; completion: GroupCompletion }[]
 }>()
 
-// Whole class names, so that Tailwind finds them (D119); a level without a tone does not compile.
-const TONES: Readonly<
-  Record<ReturnType<typeof jlptLevelName>, { stroke: string; swatch: string }>
-> = {
-  N5: { stroke: 'stroke-jlpt-n5', swatch: 'bg-jlpt-n5' },
-  N4: { stroke: 'stroke-jlpt-n4', swatch: 'bg-jlpt-n4' },
-  N3: { stroke: 'stroke-jlpt-n3', swatch: 'bg-jlpt-n3' },
-  N2: { stroke: 'stroke-jlpt-n2', swatch: 'bg-jlpt-n2' },
-  N1: { stroke: 'stroke-jlpt-n1', swatch: 'bg-jlpt-n1' },
-  Extra: { stroke: 'stroke-jlpt-extra', swatch: 'bg-jlpt-extra' },
-}
-
-// A 280 view box: rings 16 wide, 3 apart, the inner one from a radius of 24.
+// A 280 view box: rings 3 apart, from a hole of radius 24 to an outer radius of 135.
 const SIZE = 280
 const INNER_RADIUS = 24
-const WIDTH = 16
+const OUTER_RADIUS = 135
 const GAP = 3
 
-// Most opaque first: mastered, known, then in progress kanji (D124).
+// Most opaque first: mastered, known, then in progress items (D124).
 const MASTERED_OPACITY = 1
 const KNOWN_OPACITY = 0.75
 const IN_PROGRESS_OPACITY = 0.5
 
-/** One shade of a ring, named by the status of its kanji. */
+/** One shade of a ring, named by the status of its items. */
 interface Segment {
   readonly status: keyof RingBounds
   readonly start: number
@@ -58,16 +42,19 @@ function segments(bounds: RingBounds): Segment[] {
   return all.filter(({ start, end }) => end > start)
 }
 
+// The rings share the room between the hole and the outer radius: every drawing fills its tile,
+// whatever its number of rings (D125). Six rings are 16 wide, four 25.5.
+const width = computed(
+  () => (OUTER_RADIUS - INNER_RADIUS - GAP * (props.groups.length - 1)) / props.groups.length,
+)
+
 const rings = computed(() =>
-  props.completion.map((levelCompletion, index) => {
-    const name = jlptLevelName(levelCompletion.level)
-    return {
-      name,
-      radius: INNER_RADIUS + index * (WIDTH + GAP) + WIDTH / 2,
-      segments: segments(ringBounds(levelCompletion)),
-      tone: TONES[name],
-    }
-  }),
+  props.groups.map(({ name, tone, completion }, index) => ({
+    name,
+    tone,
+    radius: INNER_RADIUS + index * (width.value + GAP) + width.value / 2,
+    segments: segments(ringBounds(completion)),
+  })),
 )
 </script>
 
@@ -77,7 +64,7 @@ const rings = computed(() =>
     <svg :viewBox="`0 0 ${SIZE} ${SIZE}`" class="mx-auto block w-full max-w-70">
       <!-- Each ring whole and pale, so that 0 % shows, then filled clockwise from 12 o'clock, one
            dash per shade: `pathLength` makes the dash and its offset percents of the ring. -->
-      <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="WIDTH">
+      <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="width">
         <circle
           :cx="SIZE / 2"
           :cy="SIZE / 2"
@@ -100,16 +87,17 @@ const rings = computed(() =>
         />
       </g>
     </svg>
-    <!-- One line at 320 px; a larger system text size wraps it between levels, never inside one. -->
+    <!-- One line at 320 px, the facet legend with 5 px to spare at this gap; a larger system text
+         size wraps it between groups, never inside one. -->
     <p
-      class="mx-auto flex w-full max-w-70 flex-wrap justify-evenly gap-x-1.5 gap-y-1 text-axis text-muted"
+      class="mx-auto flex w-full max-w-70 flex-wrap justify-evenly gap-x-1 gap-y-1 text-axis text-muted"
     >
       <span
         v-for="ring in rings"
         :key="ring.name"
         class="inline-flex items-center gap-1 whitespace-nowrap"
       >
-        <span class="size-2.5 rounded-full" :class="ring.tone.swatch"></span>{{ ring.name }}
+        <span class="size-2.5 rounded-full" :class="ring.tone.background"></span>{{ ring.name }}
       </span>
     </p>
   </div>

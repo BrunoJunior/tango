@@ -59,7 +59,7 @@ function onEnter(event: KeyboardEvent): void {
   <!-- The question in a tile like its correction (D106): the ribbon in the corner, the counter centred. -->
   <AppTile as="div" class="relative flex flex-col gap-4 px-3 py-4">
     <p class="text-center text-muted">{{ position }} / {{ total }}</p>
-    <ItemRibbon :kind="item.kind" />
+    <ItemRibbon :item="item" />
     <h2 v-if="item.kind === 'kanji'" class="text-center text-kanji font-normal" lang="ja">
       {{ item.kanji.character }}
     </h2>

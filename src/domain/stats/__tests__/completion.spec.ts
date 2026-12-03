@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../card/card.ts'
-import { kanjiMeaningCardKey, wordJpFrCardKey } from '../../card/card-key.ts'
 import {
+  kanjiMeaningCardKey,
+  wordFrJpCardKey,
+  wordJpFrCardKey,
+  wordReadingCardKey,
+} from '../../card/card-key.ts'
+import {
+  completionFacetName,
   completionPercent,
   completionPercentText,
   completionText,
+  facetCompletion,
   jlptCompletion,
   jlptLevelName,
   ringBounds,
@@ -89,6 +96,81 @@ describe('jlptLevelName', () => {
   })
 })
 
+// Words of the reference: 水 and 見る in jōyō kanji, これ in kana, without a reading to ask.
+const WORDS = [
+  { rank: 1, prerequisiteKanji: ['水'] },
+  { rank: 2, prerequisiteKanji: ['見'] },
+  { rank: 3, prerequisiteKanji: [] },
+] as const
+
+describe('facetCompletion', () => {
+  it('gives the kanji meaning, then FR → JP, the reading and JP → FR, each over every item that can have it', () => {
+    // FR → JP unlocks later (D101) and still counts every word: 100 % means every word.
+    expect(facetCompletion(KANJI, WORDS, [])).toEqual([
+      { facet: 'meaning', inProgress: 0, known: 0, mastered: 0, total: 5 },
+      { facet: 'fr_jp', inProgress: 0, known: 0, mastered: 0, total: 3 },
+      { facet: 'reading', inProgress: 0, known: 0, mastered: 0, total: 2 },
+      { facet: 'jp_fr', inProgress: 0, known: 0, mastered: 0, total: 3 },
+    ])
+  })
+
+  it('counts the items in progress, known and mastered apart, by the card of each facet', () => {
+    const cards = [
+      kanjiCard('人', 3),
+      kanjiCard('見', 10),
+      kanjiCard('的', 30),
+      card(wordFrJpCardKey(1), 30),
+      card(wordReadingCardKey(1), 10),
+      card(wordReadingCardKey(2), 3),
+      card(wordJpFrCardKey(1), 30),
+      card(wordJpFrCardKey(2), 21),
+      card(wordJpFrCardKey(3), 7),
+    ]
+
+    expect(facetCompletion(KANJI, WORDS, cards)).toEqual([
+      { facet: 'meaning', inProgress: 1, known: 1, mastered: 1, total: 5 },
+      { facet: 'fr_jp', inProgress: 0, known: 0, mastered: 1, total: 3 },
+      { facet: 'reading', inProgress: 1, known: 1, mastered: 0, total: 2 },
+      { facet: 'jp_fr', inProgress: 0, known: 1, mastered: 2, total: 3 },
+    ])
+  })
+
+  it('does not count an item whose last review was Again, whatever its stability', () => {
+    const [meaning, , , jpFr] = facetCompletion(KANJI, WORDS, [
+      kanjiCard('人', 30, 'Again'),
+      card(wordJpFrCardKey(1), 30, 'Again'),
+    ])
+
+    expect(meaning).toEqual({ facet: 'meaning', inProgress: 0, known: 0, mastered: 0, total: 5 })
+    expect(jpFr).toEqual({ facet: 'jp_fr', inProgress: 0, known: 0, mastered: 0, total: 3 })
+  })
+
+  it('ignores the cards of items missing from the reference, and a reading card of a kana word', () => {
+    const cards = [
+      kanjiCard('鬱', 30),
+      card(wordJpFrCardKey(99), 30),
+      card(wordFrJpCardKey(99), 30),
+      card(wordReadingCardKey(99), 30),
+      card(wordReadingCardKey(3), 30),
+    ]
+
+    expect(
+      facetCompletion(KANJI, WORDS, cards).every(
+        ({ inProgress, known, mastered }) => inProgress + known + mastered === 0,
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('completionFacetName', () => {
+  it('names each facet in the legend and the table, never wrapping inside a name', () => {
+    expect(completionFacetName('meaning')).toBe('Kanji')
+    expect(completionFacetName('fr_jp')).toBe('FR\u00a0→\u00a0JP')
+    expect(completionFacetName('reading')).toBe('Lecture')
+    expect(completionFacetName('jp_fr')).toBe('JP\u00a0→\u00a0FR')
+  })
+})
+
 // The share filled on a ring (D119).
 describe('completionPercent', () => {
   it('rounds down to the percent, so that 100 means every kanji is completed', () => {
@@ -112,20 +194,20 @@ describe('completionPercent', () => {
 describe('ringBounds', () => {
   it('gives cumulative bounds: the known one is the completion percent of the table', () => {
     // Rounded apart, 40 % mastered and 41 % known would fill 81 % of the ring, not 82 %.
-    expect(ringBounds({ level: 'N5', mastered: 32, known: 33, inProgress: 5, total: 79 })).toEqual({
+    expect(ringBounds({ mastered: 32, known: 33, inProgress: 5, total: 79 })).toEqual({
       mastered: 40,
       known: completionPercent(65, 79),
       inProgress: 88,
     })
   })
 
-  it('gives 0 everywhere for an empty level, and 100 once every kanji is in progress or better', () => {
-    expect(ringBounds({ level: 'N3', mastered: 0, known: 0, inProgress: 0, total: 0 })).toEqual({
+  it('gives 0 everywhere for an empty group, and 100 once every item is in progress or better', () => {
+    expect(ringBounds({ mastered: 0, known: 0, inProgress: 0, total: 0 })).toEqual({
       mastered: 0,
       known: 0,
       inProgress: 0,
     })
-    expect(ringBounds({ level: 'N4', mastered: 1, known: 1, inProgress: 1, total: 3 })).toEqual({
+    expect(ringBounds({ mastered: 1, known: 1, inProgress: 1, total: 3 })).toEqual({
       mastered: 33,
       known: 66,
       inProgress: 100,

@@ -30,14 +30,16 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-ink` | `#172033` | `#e9eef7` | Texte |
 | `--color-muted` | `#4b5770` | `#b4bfd2` | Texte secondaire (compteur, dates, légendes) |
 | `--color-accent` | `#1e3a5f` | `#a9c8f0` | Bouton principal, icônes, barres, liens |
-| `--color-on-accent` | `#ffffff` | `#0f2038` | Texte sur l'accent et sur les rubans |
+| `--color-on-accent` | `#ffffff` | `#0f2038` | Texte sur l'accent et sur les rubans (couleurs des facettes) |
 | `--color-shadow` (nouveau) | `rgb(30 58 95 / 0.12)` | `rgb(0 0 0 / 0.5)` | Couleur de `--shadow-soft` : le thème sombre ne redéfinit que la couleur |
 | `--color-border` | `#6b7a95` | `#8593ae` | Bordure des champs et des boutons secondaires, barre à zéro ; à 50 % d'opacité, lignes de repère des graphiques (D112) |
 | `--color-selected` | `#dce6f3` | `#24314a` | Icône de l'écran ouvert |
 | `--color-success` | `#155c33` | `#8fd6a6` | Verdict juste |
 | `--color-error` | `#a3261b` | `#ffaca2` | Verdict faux, messages d'erreur, champ invalide |
-| `--color-ribbon-kanji` | `#5b3a8c` | `#cdb8f2` | Ruban « Kanji » (D98) |
-| `--color-ribbon-word` | `#0f5f66` | `#8fd3d9` | Ruban « Vocabulaire » (D98) |
+| `--color-facet-meaning` (nouveau, D125) | `#e11d48` | `#fb7185` | Sens des kanji (framboise) : anneau « Kanji » de la complétion par type, ruban d'un kanji |
+| `--color-facet-fr-jp` (nouveau, D125) | `#0369a1` | `#38bdf8` | Mot du français vers le japonais (bleu ciel) : anneau « FR → JP », ruban d'une carte `fr_jp` |
+| `--color-facet-reading` (nouveau, D125) | `#1d4ed8` | `#60a5fa` | Lecture d'un mot (bleu) : anneau « Lecture », ruban d'une carte `reading` |
+| `--color-facet-jp-fr` (nouveau, D125) | `#4338ca` | `#a5b4fc` | Mot du japonais vers le français (indigo) : anneau « JP → FR », ruban d'une carte `jp_fr` (et des fiches de la recherche) |
 | `--color-jlpt-n5` (nouveau, D119) | `#1f8a4c` | `#4cc27a` | Anneau N5 de la complétion JLPT (vert) |
 | `--color-jlpt-n4` (nouveau, D119) | `#2563c9` | `#6aa5ff` | Anneau N4 (bleu) |
 | `--color-jlpt-n3` (nouveau, D119) | `#a87a00` | `#f2c230` | Anneau N3 (ambre en clair, le jaune pur y est illisible ; jaune en sombre) |
@@ -60,7 +62,7 @@ Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fi
 
 ## Tuiles en verre
 
-Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, complétion JLPT, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
+Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, complétion JLPT et par type, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
 - `backdrop-filter: blur(14px) saturate(140%)` ;
@@ -68,7 +70,7 @@ Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistique
 
 Repli opaque (`--color-tile-solid`, sans flou) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`) et quand `backdrop-filter` n'est pas pris en charge (le verre n'est posé que sous `supports-backdrop-filter`).
 
-Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction ; `fieldset` d'un groupe des Paramètres, sa `legend` flottante pour rester dans la tuile, D113). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre.
+Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction ; `fieldset` d'un groupe des Paramètres, sa `legend` flottante pour rester dans la tuile, D113). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre. Le ruban dit « Kanji » ou « Vocabulaire » sur la couleur de la facette de l'élément (D125) : un kanji sur `--color-facet-meaning`, un mot sur celle de la facette posée ou montrée (une fiche de la recherche montre la carte `jp_fr`).
 
 Les champs et les boutons secondaires ne sont pas en verre : fond opaque `--color-field`, pour garder un contraste fixe sous le texte saisi.
 
@@ -102,6 +104,7 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 - Icônes de l'en-tête (D84 amendée, #109) : dessin de 28 px dans une cible de 48 px, tailles fixes en px (seul le texte grandit avec la taille du texte), trait de 1,5 sur 24 aux extrémités arrondies : le même poids que la maison devant « Tango » (2 sur 24 dessinée à 20 px). Statistiques : trois barres arrondies, sans axes (`M5 20V10M12 20V4M19 20v-7`). Recherche (D120) : une loupe, cercle de rayon 6,5 centré en (10,5 ; 10,5) et manche `M15.25 15.25L20 20`, la même dans le bouton « Rechercher » du champ (dessin de 28 px sur l'accent).
 - Les graphiques SVG (D99) prennent leurs couleurs dans les jetons : ils suivent le thème sans code de plus.
 - Anneaux de la complétion JLPT (D119, D124) : un anneau par niveau, de la couleur de son jeton `--color-jlpt-*`, rempli depuis midi en trois teintes de cette couleur : kanji assimilés à 100 % d'opacité, connus à 75 %, en cours à 50 % ; le reste de l'anneau, non rempli, de la même couleur à 16 % d'opacité. Légende d'une ligne (passe à la ligne entre deux niveaux si le texte est agrandi) : pastille ronde de la couleur, niveau en `--color-muted`, taille `text-axis`.
+- Anneaux de la complétion par type (D125) : le même dessin (`CompletionRings`, mêmes teintes, même trou de rayon 24, même écart de 3, même rayon extérieur de 135 sur 280), quatre anneaux de 25,5 d'épaisseur (au lieu de 16 pour les six niveaux JLPT) autour du centre vide, « Kanji », « FR → JP », « Lecture », « JP → FR », chacun de la couleur de son jeton `--color-facet-*`. Les deux tuiles toujours l'une sous l'autre, leurs dessins de même taille. Écart minimal entre deux entrées de légende : 4 px (`gap-x-1`), pour que « Kanji FR → JP Lecture JP → FR » tienne sur une ligne à 320 px.
 - Lignes de repère des graphiques (D112) : trait de 1 px en `--color-border` à 50 % d'opacité, derrière les barres, pleines à 100 % et 50 % de la hauteur, pointillées (4 px, 3 px d'écart) à 25 % et 75 %, pleine à la base (D114) ; leurs valeurs en `--color-muted`, taille `text-axis`, à gauche du dessin.
 
 ## Contrastes
@@ -118,7 +121,7 @@ Deux vérifications.
 | Erreur | 5,3:1 | 6,4:1 |
 | Succès | 5,8:1 | 6,8:1 |
 | Texte du bouton principal | 11,5:1 | 9,5:1 |
-| Texte des rubans kanji / mot | 8,6:1 / 7,4:1 | 9,1:1 / 9,7:1 |
+| Texte des rubans (D125) : sens / FR → JP / lecture / JP → FR | 4,7:1 / 5,9:1 / 6,7:1 / 7,9:1 | 6,1:1 / 7,6:1 / 6,4:1 / 8,2:1 |
 | Bordure des champs (1.4.11) | 3,1:1 | 3,2:1 |
 | Ligne de repère (bordure à 50 %) sur la tuile, D112 | 1,7:1 | 2,2:1 |
 | Barre (accent / erreur) sur une ligne de repère, D112 | 5,0:1 / 3,8:1 | 3,8:1 / 3,6:1 |
@@ -157,6 +160,17 @@ Teintes des anneaux (#122, D124), mêmes captures à 390 et 320 px et mêmes pix
 | Extra | 6,4:1 | 3,0:1 | 5,2:1 | 3,2:1 |
 
 Sous 3:1, couleurs inchangées : le dessin est masqué aux lecteurs d'écran, et le tableau du sous-écran porte le détail de chaque teinte (complétés, dont assimilés ; en cours) : l'alternative textuelle est complète ; la teinte pleine garde au moins 3:1 (D124).
+
+Anneaux de la complétion par type (#124, D125), même méthode : captures à 390 et 320 px, en clair et en sombre, données réalistes (en cours, connus et assimilés sur chaque facette) ; pixels de la tuile « Complétion par type » lus dans sa marge intérieure à gauche et à droite et dans les coins du dessin ; contraste de la couleur pleine, et de la couleur à 75 % et 50 % composée sur ces pixels, contre le pixel le plus clair et le plus sombre ; piste calculée (16 %). Écart entre deux teintes voisines : de 1,3:1 à 1,7:1. Valeurs de l'issue gardées, aucune retouche de clarté. Minimum :
+
+| Anneau | Clair, sur la tuile | Clair, sur sa piste | Clair, 75 % | Clair, 50 % | Sombre, sur la tuile | Sombre, sur sa piste | Sombre, 75 % | Sombre, 50 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kanji | 4,0:1 | 3,2:1 | 3,1:1 | 2,1:1 | 4,4:1 | 3,6:1 | 3,0:1 | 2,0:1 |
+| FR → JP | 5,1:1 | 4,1:1 | 3,3:1 | 2,1:1 | 5,5:1 | 4,1:1 | 3,8:1 | 2,5:1 |
+| Lecture | 5,8:1 | 4,6:1 | 3,6:1 | 2,2:1 | 4,6:1 | 3,6:1 | 3,3:1 | 2,3:1 |
+| JP → FR | 6,8:1 | 5,3:1 | 4,0:1 | 2,3:1 | 5,9:1 | 4,4:1 | 4,1:1 | 2,6:1 |
+
+Texte du ruban (`--color-on-accent`) sur chaque couleur, fond opaque, calculé : au moins 4,7:1 (framboise en clair), voir le tableau du calcul ci-dessus. Teintes à 50 % sous 3:1 : comme pour JLPT, le tableau du sous-écran porte tout (D124).
 
 Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 

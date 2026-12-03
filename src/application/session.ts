@@ -47,6 +47,7 @@ export { formatReading } from '../domain/reference/reading.ts'
 export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export type { Status } from '../domain/card/status.ts'
+export type { WordFacet } from '../domain/session/session.ts'
 export { finishSession, savePersonalNote } from '../infrastructure/database.ts'
 export { NOTE_MAX_LENGTH, personalNoteText } from '../domain/card/card-note.ts'
 

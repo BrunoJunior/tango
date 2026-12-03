@@ -100,6 +100,11 @@ test('a word answered in jp_fr gets its reading as a new item on the next study 
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   await expect(page.getByText('Lecture', { exact: true })).toBeVisible()
+  // The ribbon of the question in the colour of the reading facet (D125).
+  await expect(page.getByText('Vocabulaire', { exact: true })).toHaveCSS(
+    'background-color',
+    'rgb(29, 78, 216)',
+  )
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
   await expect(page.getByText('nom', { exact: true })).toBeVisible()
   // Neither the reading nor, the word not being a homograph, the translation.

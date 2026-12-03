@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import {
   completionText,
   jlptLevelName,
-  loadJlptCompletion,
+  loadCompletions,
   type LevelCompletion,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
@@ -24,7 +24,7 @@ const rows = computed(() =>
 
 onMounted(async () => {
   try {
-    completion.value = await loadJlptCompletion()
+    completion.value = (await loadCompletions()).levels
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de calculer les statistiques.'

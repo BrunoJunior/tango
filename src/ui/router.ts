@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import AverageScreen from './stats/AverageScreen.vue'
 import BackupScreen from './backup/BackupScreen.vue'
 import DailyValuesScreen from './stats/DailyValuesScreen.vue'
+import FacetScreen from './stats/FacetScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
 import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
@@ -47,8 +48,10 @@ export const router = createRouter({
     { path: '/settings', name: 'settings', component: SettingsScreen },
     // A sub-screen of Stats, pushed above it: back leads to Stats (D82, D98).
     { path: '/stats/most-failed', name: 'mostFailed', component: MostFailedScreen },
-    // The values of the JLPT rings (D119) and of each daily chart (D110), sub-screens of Stats too.
+    // The values of the JLPT rings (D119), of the facet rings (D125) and of each daily chart (D110),
+    // sub-screens of Stats too.
     { path: '/stats/jlpt', name: 'jlpt', component: JlptScreen },
+    { path: '/stats/facets', name: 'facets', component: FacetScreen },
     {
       path: '/stats/answers',
       name: 'dailyAnswers',
