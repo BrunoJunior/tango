@@ -6,7 +6,7 @@
 
 ## Principes
 
-- Fonds bleu ciel, très clairs, portant trois taches de couleur floues ; tuiles en verre dépoli posées dessus.
+- Fonds bleu ciel, très clairs, portant trois taches de couleur floues ; tuiles en verre translucide posées dessus, sans flou (D126).
 - L'indigo de l'icône (D33) reste la couleur d'accent : boutons principaux, icônes, barres des graphiques.
 - Dégradés et taches seulement sur le fond de l'écran ; jamais sur un bouton ni sur du texte (pas de texte en dégradé).
 - Une palette sombre dédiée, pas une inversion : bleu nuit, verre fumé, accent bleu glacier.
@@ -23,9 +23,9 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-glow-sky` (nouveau) | `#c9defa` | `#19294a` | Tache bleu ciel |
 | `--color-glow-lavender` (nouveau) | `#e2d6f8` | `#251d44` | Tache lavande |
 | `--color-glow-teal` (nouveau) | `#d3eef4` | `#102e37` | Tache turquoise pâle |
-| `--color-tile` (nouveau) | `rgb(255 255 255 / 0.55)` | `rgb(255 255 255 / 0.07)` | Fond translucide d'une tuile |
+| `--color-tile` (nouveau) | `rgb(255 255 255 / 0.55)` | `rgb(150 180 255 / 0.11)` | Fond translucide d'une tuile ; en sombre, un bleu froid au lieu du blanc à 7 %, qui remplace la saturation du flou retiré (D126) |
 | `--color-tile-edge` (nouveau) | `rgb(255 255 255 / 0.8)` | `rgb(255 255 255 / 0.12)` | Liseré de 1 px d'une tuile |
-| `--color-tile-solid` (nouveau) | `#f7f9fd` | `#1b2234` | Tuile opaque, quand la transparence est réduite ou que le flou n'existe pas |
+| `--color-tile-solid` (nouveau) | `#f7f9fd` | `#1b2234` | Tuile opaque, quand la transparence est réduite |
 | `--color-field` (nouveau) | `#ffffff` | `#182031` | Fond des champs et des boutons secondaires, opaque |
 | `--color-ink` | `#172033` | `#e9eef7` | Texte |
 | `--color-muted` | `#4b5770` | `#b4bfd2` | Texte secondaire (compteur, dates, légendes) |
@@ -58,17 +58,17 @@ radial-gradient(circle at 80% 15%, var(--color-glow-teal) 0, transparent 40%),
 var(--color-surface)
 ```
 
-Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fixed` derrière le contenu ; pas de `background-attachment: fixed`, ignoré sur mobile) : le contenu qui défile passe dessus, ce qui rend le flou des tuiles visible.
+Les taches sont fixes par rapport à l'écran (un pseudo-élément `position: fixed` derrière le contenu ; pas de `background-attachment: fixed`, ignoré sur mobile) : le contenu qui défile passe dessus, et les taches glissent sous les tuiles translucides.
 
 ## Tuiles en verre
 
 Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistiques, D109, D111, complétion JLPT et par type, graphiques, fiches des plus ratés, correction, haut de la question, groupes des Paramètres, D113) :
 
 - fond `--color-tile`, liseré `1px solid var(--color-tile-edge)` ;
-- `backdrop-filter: blur(14px) saturate(140%)` ;
+- pas de `backdrop-filter` (D126) : les taches se voient à travers la tuile et glissent sous elle au défilement, par simple composition ;
 - rayon `--radius-tile`, ombre `--shadow-soft`.
 
-Repli opaque (`--color-tile-solid`, sans flou) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`) et quand `backdrop-filter` n'est pas pris en charge (le verre n'est posé que sous `supports-backdrop-filter`).
+Repli opaque (`--color-tile-solid`) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`). Sans flou, la tuile translucide est le cas par défaut : plus de condition `supports-backdrop-filter` (D126).
 
 Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction ; `fieldset` d'un groupe des Paramètres, sa `legend` flottante pour rester dans la tuile, D113). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre. Le ruban dit « Kanji » ou « Vocabulaire » sur la couleur de la facette de l'élément (D125) : un kanji sur `--color-facet-meaning`, un mot sur celle de la facette posée ou montrée (une fiche de la recherche montre la carte `jp_fr`).
 
@@ -111,15 +111,15 @@ Inchangée : polices du système (`--font-sans: system-ui, sans-serif`) et pile 
 
 Deux vérifications.
 
-1. Par calcul (formule WCAG, #65, refait avec les valeurs de #66), contre chaque fond possible : `--color-surface`, chaque tache pure, une tuile à 55 % (clair) ou 7 % (sombre) de blanc posée sur chacun de ces fonds, `--color-tile-solid` et `--color-field`. Minimum relevé :
+1. Par calcul (formule WCAG, #65, refait avec les valeurs de #66), contre chaque fond possible : `--color-surface`, chaque tache pure, une tuile (55 % de blanc en clair ; 11 % de `rgb(150 180 255)` en sombre, D126, au lieu de 7 % de blanc) posée sur chacun de ces fonds, `--color-tile-solid` et `--color-field`. Minimum relevé :
 
 | Couple | Clair | Sombre |
 | --- | --- | --- |
-| Texte | 11,8:1 | 9,9:1 |
+| Texte | 11,8:1 | 9,8:1 |
 | Texte secondaire | 5,2:1 | 6,2:1 |
 | Accent comme texte | 8,3:1 | 6,7:1 |
 | Erreur | 5,3:1 | 6,4:1 |
-| Succès | 5,8:1 | 6,8:1 |
+| Succès | 5,8:1 | 6,7:1 |
 | Texte du bouton principal | 11,5:1 | 9,5:1 |
 | Texte des rubans (D125) : sens / FR → JP / lecture / JP → FR | 4,7:1 / 5,9:1 / 6,7:1 / 7,9:1 | 6,1:1 / 7,6:1 / 6,4:1 / 8,2:1 |
 | Bordure des champs (1.4.11) | 3,1:1 | 3,2:1 |
@@ -128,36 +128,36 @@ Deux vérifications.
 
 Les lignes de repère restent volontairement pâles, sous 3:1 : elles aident à lire les barres sans s'y confondre ; leurs valeurs écrites (texte secondaire) et les sous-écrans portent l'information (D110, D112).
 
-2. Sur le rendu (#66) : captures Playwright à 390 px de large (Chrome), pixels du fond lus dans les zones sans texte (marge intérieure des tuiles des statistiques et des plus ratés, fond de l'accueil et de la question), puis contraste de chaque couleur de texte contre le pixel le plus clair et le plus sombre relevé. Le flou et `saturate(140%)` éclaircissent une tuile sombre posée sur une tache plus que le calcul ne le prévoyait : avec les premières taches sombres (`#1e3358`, `#2d2352`, `#143a44`), le texte secondaire tombait à 4,1:1. Les taches sombres ont été foncées d'environ 20 % et l'erreur sombre éclaircie (`#ff9b8f` → `#ffaca2`). Minimum mesuré ensuite :
+2. Sur le rendu (#66, refait par #126) : captures Playwright à 390 px de large (Chrome), pixels du fond lus dans les zones sans texte (marge intérieure des tuiles des statistiques et des plus ratés, fond de l'accueil et de la question), puis contraste de chaque couleur de texte contre le pixel le plus clair et le plus sombre relevé. Le flou et `saturate(140%)` éclaircissent une tuile sombre posée sur une tache plus que le calcul ne le prévoyait : avec les premières taches sombres (`#1e3358`, `#2d2352`, `#143a44`), le texte secondaire tombait à 4,1:1. Les taches sombres ont été foncées d'environ 20 % et l'erreur sombre éclaircie (`#ff9b8f` → `#ffaca2`). Minimum mesuré ensuite ; la ligne « Tuiles, sombre » est celle de #126 (tuile sans flou, D126, en clair et en sombre à 390 et 320 px, accueil, statistiques défilées sur toute leur hauteur, plus ratés, question et correction) : le même relevé sur `main` avant le retrait du flou donnait 10,2 / 6,4 / 6,9 / 6,6:1 : la tuile sans flou perd au plus 0,2. L'ancien minimum de #66 (7,5 / 4,7 / 5,1 / 4,9:1) comptait des pixels plus clairs, sans doute le liseré ou le halo du flou au bord, que le relevé de #126 ne lit pas : il reste à au moins 4 px du bord, là où le texte ne va jamais. Le clair n'a pas changé (même rendu ; le relevé de #126 y est égal ou plus haut, la ligne de #66 est gardée). Le fond de l'écran, hors des tuiles, n'a pas changé non plus :
 
 | Fond | Texte | Secondaire | Accent | Erreur |
 | --- | --- | --- | --- | --- |
 | Tuiles, clair (statistiques, plus ratés, question, correction) | 11,4:1 | 5,1:1 | 8,1:1 | 5,2:1 |
 | Fond de l'écran, clair | 11,9:1 | 5,3:1 | 8,4:1 | 5,4:1 |
-| Tuiles, sombre (mêmes écrans) | 7,5:1 | 4,7:1 | 5,1:1 | 4,9:1 |
+| Tuiles, sombre (mêmes écrans, #126) | 10,0:1 | 6,3:1 | 6,8:1 | 6,5:1 |
 | Fond de l'écran, sombre | 12,4:1 | 7,8:1 | 8,4:1 | 7,1:1 |
 
 Anneaux de la complétion JLPT (#91, D119), mêmes captures à 390 et 320 px : pixels de la tuile « Complétion JLPT » lus dans sa marge intérieure à gauche et à droite et dans les coins du dessin, hors des anneaux ; contraste de chaque couleur d'anneau contre le pixel le plus clair et le plus sombre (WCAG 1.4.11, au moins 3:1). Contre la piste pâle du même anneau (sa couleur à 16 % sur ces pixels, calculée), la partie remplie se lit aussi, sans seuil exigé : l'ordre des anneaux et la légende nomment les niveaux, le sous-écran porte les valeurs. Minimum :
 
 | Anneau | Clair, sur la tuile | Clair, sur sa piste | Sombre, sur la tuile | Sombre, sur sa piste |
 | --- | --- | --- | --- | --- |
-| N5 | 3,9:1 | 3,2:1 | 5,4:1 | 4,0:1 |
-| N4 | 5,0:1 | 4,0:1 | 4,9:1 | 3,7:1 |
-| N3 | 3,4:1 | 2,9:1 | 7,2:1 | 5,2:1 |
+| N5 | 3,9:1 | 3,2:1 | 5,3:1 | 4,0:1 |
+| N4 | 5,0:1 | 4,0:1 | 4,8:1 | 3,7:1 |
+| N3 | 3,4:1 | 2,9:1 | 7,1:1 | 5,1:1 |
 | N2 | 3,6:1 | 3,0:1 | 5,5:1 | 4,3:1 |
-| N1 | 5,0:1 | 3,9:1 | 4,4:1 | 3,6:1 |
-| Extra | 13,5:1 | 9,9:1 | 7,9:1 | 5,4:1 |
+| N1 | 5,0:1 | 3,9:1 | 4,3:1 | 3,6:1 |
+| Extra | 13,5:1 | 9,9:1 | 7,8:1 | 5,3:1 |
 
 Teintes des anneaux (#122, D124), mêmes captures à 390 et 320 px et mêmes pixels de la tuile : couleur de l'anneau à 75 % (connus) et à 50 % (en cours) composée sur le pixel le plus clair et le plus sombre, contraste contre ce pixel ; valeurs recoupées par les pixels lus au milieu de chaque teinte (égaux ou un peu plus élevés). Écart entre deux teintes voisines (75 % contre 100 %, 50 % contre 75 %), lu sur le rendu : de 1,3:1 à 1,5:1 (Extra en clair : 1,9:1). Minimum :
 
 | Anneau | Clair, 75 % | Clair, 50 % | Sombre, 75 % | Sombre, 50 % |
 | --- | --- | --- | --- | --- |
-| N5 | 2,7:1 | 1,9:1 | 3,8:1 | 2,5:1 |
-| N4 | 3,2:1 | 2,1:1 | 3,5:1 | 2,3:1 |
-| N3 | 2,5:1 | 1,8:1 | 4,8:1 | 2,9:1 |
+| N5 | 2,7:1 | 1,9:1 | 3,7:1 | 2,5:1 |
+| N4 | 3,2:1 | 2,1:1 | 3,4:1 | 2,3:1 |
+| N3 | 2,5:1 | 1,8:1 | 4,7:1 | 2,9:1 |
 | N2 | 2,7:1 | 1,9:1 | 3,7:1 | 2,4:1 |
 | N1 | 3,6:1 | 2,3:1 | 3,0:1 | 2,0:1 |
-| Extra | 6,4:1 | 3,0:1 | 5,2:1 | 3,2:1 |
+| Extra | 6,4:1 | 3,0:1 | 5,1:1 | 3,2:1 |
 
 Sous 3:1, couleurs inchangées : le dessin est masqué aux lecteurs d'écran, et le tableau du sous-écran porte le détail de chaque teinte (complétés, dont assimilés ; en cours) : l'alternative textuelle est complète ; la teinte pleine garde au moins 3:1 (D124).
 
@@ -165,14 +165,16 @@ Anneaux de la complétion par type (#124, D125), même méthode : captures à 39
 
 | Anneau | Clair, sur la tuile | Clair, sur sa piste | Clair, 75 % | Clair, 50 % | Sombre, sur la tuile | Sombre, sur sa piste | Sombre, 75 % | Sombre, 50 % |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Kanji | 4,0:1 | 3,2:1 | 3,1:1 | 2,1:1 | 4,4:1 | 3,6:1 | 3,0:1 | 2,0:1 |
-| FR → JP | 5,1:1 | 4,1:1 | 3,3:1 | 2,1:1 | 5,5:1 | 4,1:1 | 3,8:1 | 2,5:1 |
-| Lecture | 5,8:1 | 4,6:1 | 3,6:1 | 2,2:1 | 4,6:1 | 3,6:1 | 3,3:1 | 2,3:1 |
-| JP → FR | 6,8:1 | 5,3:1 | 4,0:1 | 2,3:1 | 5,9:1 | 4,4:1 | 4,1:1 | 2,6:1 |
+| Kanji | 4,0:1 | 3,2:1 | 3,1:1 | 2,1:1 | 4,3:1 | 3,6:1 | 3,0:1 | 2,0:1 |
+| FR → JP | 5,1:1 | 4,1:1 | 3,3:1 | 2,1:1 | 5,4:1 | 4,0:1 | 3,8:1 | 2,5:1 |
+| Lecture | 5,8:1 | 4,6:1 | 3,6:1 | 2,2:1 | 4,6:1 | 3,5:1 | 3,3:1 | 2,3:1 |
+| JP → FR | 6,8:1 | 5,3:1 | 4,0:1 | 2,3:1 | 5,8:1 | 4,3:1 | 4,0:1 | 2,6:1 |
 
 Texte du ruban (`--color-on-accent`) sur chaque couleur, fond opaque, calculé : au moins 4,7:1 (framboise en clair), voir le tableau du calcul ci-dessus. Teintes à 50 % sous 3:1 : comme pour JLPT, le tableau du sous-écran porte tout (D124).
 
-Une nouvelle couleur de texte ou de tache refait les deux vérifications.
+Tuile sans flou (#126, D126) : les trois tableaux des anneaux ont été refaits sur le rendu de la tuile teintée, même méthode, mêmes écrans ; colonnes sombres mises à jour (au plus 0,1 de moins qu'avant), colonnes claires inchangées (même rendu). Toute couleur pleine garde au moins 3:1 sur la tuile (minimum en sombre : N1 et Kanji, 4,3:1 ; en clair : N3, 3,4:1). Le texte des rubans est posé sur leur couleur opaque : il ne dépend pas de la tuile.
+
+Une nouvelle couleur de texte ou de tache, ou un nouveau fond de tuile, refait les deux vérifications.
 
 ## Écarté
 
@@ -182,4 +184,5 @@ Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 - Une police web (Noto Sans JP, environ 1 Mo à précacher) : les polices du système suffisent et s'affichent sans attente.
 - Une palette sombre obtenue par inversion.
 - Champs en verre : le contraste du texte saisi dépendrait du fond.
+- Flou d'arrière-plan des tuiles (`backdrop-filter`, retiré par #126, D126) : à peine visible sur des taches douces, recalculé à chaque image du défilement.
 - Animations longues (plus de 200 ms), parallaxe, effets au défilement.
