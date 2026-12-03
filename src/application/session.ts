@@ -70,7 +70,7 @@ interface ItemDetails {
 /** A question of the session, with its details, shown in the correction, and its choices. */
 export type QuizItem = DetailedItem & { readonly multipleChoice: MultipleChoice }
 
-/** A most failed item, with its lapses, its status and its details (D96). */
+/** A most failed item, with its lapses, reviews, lapse rate, status and details (D96, D123). */
 export type MostFailedItem = FailedItem<QuizKanji, Word> & DetailedItem
 
 export interface Session {

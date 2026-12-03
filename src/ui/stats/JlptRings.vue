@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { jlptLevelName, ringBounds, type LevelCompletion } from '../../application/stats.ts'
+import {
+  jlptLevelName,
+  ringBounds,
+  type LevelCompletion,
+  type RingBounds,
+} from '../../application/stats.ts'
 
 const props = defineProps<{
   /** Completion of each level, N5 first: N5 is the inner ring, « Extra » the outer one. */
@@ -30,18 +35,36 @@ const MASTERED_OPACITY = 1
 const KNOWN_OPACITY = 0.75
 const IN_PROGRESS_OPACITY = 0.5
 
+/** One shade of a ring, named by the status of its kanji. */
+interface Segment {
+  readonly status: keyof RingBounds
+  readonly start: number
+  readonly end: number
+  readonly opacity: number
+}
+
+/** The non-empty shades, each from where the previous one ends. */
+function segments(bounds: RingBounds): Segment[] {
+  const all: Segment[] = [
+    { status: 'mastered', start: 0, end: bounds.mastered, opacity: MASTERED_OPACITY },
+    { status: 'known', start: bounds.mastered, end: bounds.known, opacity: KNOWN_OPACITY },
+    {
+      status: 'inProgress',
+      start: bounds.known,
+      end: bounds.inProgress,
+      opacity: IN_PROGRESS_OPACITY,
+    },
+  ]
+  return all.filter(({ start, end }) => end > start)
+}
+
 const rings = computed(() =>
-  props.completion.map((level, index) => {
-    const name = jlptLevelName(level.level)
-    const bounds = ringBounds(level)
+  props.completion.map((levelCompletion, index) => {
+    const name = jlptLevelName(levelCompletion.level)
     return {
       name,
       radius: INNER_RADIUS + index * (WIDTH + GAP) + WIDTH / 2,
-      segments: [
-        { start: 0, end: bounds.mastered, opacity: MASTERED_OPACITY },
-        { start: bounds.mastered, end: bounds.known, opacity: KNOWN_OPACITY },
-        { start: bounds.known, end: bounds.inProgress, opacity: IN_PROGRESS_OPACITY },
-      ].filter(({ start, end }) => end > start),
+      segments: segments(ringBounds(levelCompletion)),
       tone: TONES[name],
     }
   }),
@@ -64,7 +87,7 @@ const rings = computed(() =>
         />
         <circle
           v-for="segment in ring.segments"
-          :key="segment.opacity"
+          :key="segment.status"
           :cx="SIZE / 2"
           :cy="SIZE / 2"
           :r="ring.radius"

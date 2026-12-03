@@ -182,6 +182,11 @@ test('the most failed items are browsed one card at a time, and their session as
   // No new item answered, no quota used: home still offers the 20 new kanji and the 10 new words.
   // 見る from French to Japanese waits for the next study day: its jp_fr card was reviewed (D116).
   await expect(page.getByRole('button', { name: 'Réviser (30)', exact: true })).toBeVisible()
+  // All passed today: the list stays empty until the next study day (D123).
+  await page.goto('/#/stats')
+  await expect(page.getByRole('region', { name: 'Les plus ratés' })).toContainText(
+    'Aucun élément oublié pour l’instant.',
+  )
 })
 
 test('back during a most failed session leads home, which resumes it', async ({ page }) => {

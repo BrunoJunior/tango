@@ -22,6 +22,7 @@ export {
   jlptLevelName,
   ringBounds,
   type LevelCompletion,
+  type RingBounds,
 } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'
