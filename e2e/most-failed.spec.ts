@@ -185,7 +185,7 @@ test('the most failed items are browsed one card at a time, and their session as
   // All passed today: the list stays empty until the next study day (D123).
   await page.goto('/#/stats')
   await expect(page.getByRole('region', { name: 'Les plus ratés' })).toContainText(
-    'Aucun élément oublié pour l’instant.',
+    'Aucun élément à revoir pour l’instant.',
   )
 })
 
@@ -273,10 +273,10 @@ test('without a forgotten item, the tile opens nothing and no session can start'
 }) => {
   await page.goto('/#/stats')
   const section = page.getByRole('region', { name: 'Les plus ratés' })
-  await expect(section).toContainText('Aucun élément oublié pour l’instant.')
+  await expect(section).toContainText('Aucun élément à revoir pour l’instant.')
   await expect(section.getByRole('link')).toHaveCount(0)
 
   await page.goto('/#/stats/most-failed')
-  await expect(page.getByText('Aucun élément oublié pour l’instant.')).toBeVisible()
+  await expect(page.getByText('Aucun élément à revoir pour l’instant.')).toBeVisible()
   await expect(page.getByRole('button', { name: /^Réviser les plus ratés/ })).toBeHidden()
 })

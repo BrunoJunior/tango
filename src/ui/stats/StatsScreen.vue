@@ -102,7 +102,7 @@ onMounted(async () => {
           <p v-if="mostFailedCount > 0" class="text-2xl font-semibold text-accent">
             {{ mostFailedCount }} {{ mostFailedCount === 1 ? 'élément' : 'éléments' }}
           </p>
-          <p v-else>Aucun élément oublié pour l’instant.</p>
+          <p v-else>Aucun élément à revoir pour l’instant.</p>
         </div>
         <TileChevron v-if="mostFailedCount > 0" />
       </AppTile>

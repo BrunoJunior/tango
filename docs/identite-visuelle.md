@@ -156,7 +156,7 @@ Teintes des anneaux (#122, D124), mêmes captures à 390 et 320 px et mêmes pix
 | N1 | 3,6:1 | 2,3:1 | 3,0:1 | 2,0:1 |
 | Extra | 6,4:1 | 3,0:1 | 5,2:1 | 3,2:1 |
 
-Sous 3:1, accepté sans changer les couleurs, comme la piste : la teinte pleine garde au moins 3:1, la phrase du sous-écran nomme les teintes et le tableau porte les kanji complétés (D124).
+Sous 3:1, couleurs inchangées : le dessin est masqué aux lecteurs d'écran, et le tableau du sous-écran porte le détail de chaque teinte (complétés, dont assimilés ; en cours) : l'alternative textuelle est complète ; la teinte pleine garde au moins 3:1 (D124).
 
 Une nouvelle couleur de texte ou de tache refait les deux vérifications.
 

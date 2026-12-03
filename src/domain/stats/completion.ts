@@ -83,3 +83,17 @@ export function completionPercentText(completed: number, total: number): string 
   const percent = completionPercent(completed, total)
   return percent === 0 && completed > 0 ? '<\u00a01\u00a0%' : `${percent}\u00a0%`
 }
+
+/**
+ * The table cell of a level: « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours ». The completed
+ * kanji, of which the mastered ones, then the kanji in progress, outside the completed ones; a part
+ * whose count is 0 is left out (D95, D124).
+ */
+export function completionText({ mastered, known, inProgress, total }: LevelCompletion): string {
+  const completed = known + mastered
+  // Non-breaking spaces: a count never wraps away from its noun, nor « ; » to a new line.
+  const ofWhichMastered =
+    mastered === 0 ? '' : `, dont ${mastered}\u00a0${mastered === 1 ? 'assimilé' : 'assimilés'}`
+  const thenInProgress = inProgress === 0 ? '' : `\u00a0; ${inProgress}\u00a0en\u00a0cours`
+  return `${completed} / ${total} (${completionPercentText(completed, total)})${ofWhichMastered}${thenInProgress}`
+}

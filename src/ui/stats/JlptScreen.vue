@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import {
-  completionPercentText,
+  completionText,
   jlptLevelName,
   loadJlptCompletion,
   type LevelCompletion,
@@ -14,14 +14,11 @@ import ValuesTable from '../shared/ValuesTable.vue'
 const completion = ref<readonly LevelCompletion[] | null>(null)
 const error = ref<string | null>(null)
 
-/** « N5 », « 62 / 79 (78 %) » (D95). */
+/** « N5 », « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours » (D95, D124). */
 const rows = computed(() =>
   completion.value?.map(
-    ({ level, known, mastered, total }) =>
-      [
-        jlptLevelName(level),
-        `${known + mastered} / ${total} (${completionPercentText(known + mastered, total)})`,
-      ] as const,
+    (levelCompletion) =>
+      [jlptLevelName(levelCompletion.level), completionText(levelCompletion)] as const,
   ),
 )
 

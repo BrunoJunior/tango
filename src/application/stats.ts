@@ -19,6 +19,7 @@ export { countChartMax, rateChartMax, referenceLines } from '../domain/stats/cha
 export {
   completionPercent,
   completionPercentText,
+  completionText,
   jlptLevelName,
   ringBounds,
   type LevelCompletion,

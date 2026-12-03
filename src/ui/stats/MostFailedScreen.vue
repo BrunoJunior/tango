@@ -86,7 +86,7 @@ async function start(): Promise<void> {
         </AppTile>
       </SheetStrip>
     </template>
-    <p v-else-if="items">Aucun élément oublié pour l’instant.</p>
+    <p v-else-if="items">Aucun élément à revoir pour l’instant.</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>

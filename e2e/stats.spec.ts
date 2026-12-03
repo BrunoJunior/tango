@@ -84,12 +84,13 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
   await expect(page.getByRole('row')).toHaveText([
     /^Niveau\s*Kanji complétés$/,
-    new RegExp(`^N5\\s*2 / ${total('N5')} \\(`),
+    // Completed: 人 and 見, of which 見 mastered; then 日 in progress (D124).
+    new RegExp(`^N5\\s*2 / ${total('N5')} \\(\\d+\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`),
     new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
     new RegExp(`^N3\\s*0 / ${total('N3')} \\(`),
     new RegExp(`^N2\\s*0 / ${total('N2')} \\(`),
     new RegExp(`^N1\\s*0 / ${total('N1')} \\(`),
-    // Over 100 kanji without a level: one completed is under 1 %.
+    // Over 100 kanji without a level: one completed is under 1 %; known, none mastered.
     new RegExp(`^Extra\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
   ])
 

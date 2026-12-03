@@ -4,6 +4,7 @@ import { kanjiMeaningCardKey, wordJpFrCardKey } from '../../card/card-key.ts'
 import {
   completionPercent,
   completionPercentText,
+  completionText,
   jlptCompletion,
   jlptLevelName,
   ringBounds,
@@ -150,5 +151,44 @@ describe('completionPercentText', () => {
   it('shows 0 % when no kanji is completed, or the level is empty', () => {
     expect(completionPercentText(0, 79)).toBe('0\u00a0%')
     expect(completionPercentText(0, 0)).toBe('0\u00a0%')
+  })
+})
+
+// The table cell of a level: the completed kanji, then the shades of the ring (D124); non-breaking
+// spaces keep each count with its noun, and « ; » on its line.
+describe('completionText', () => {
+  const level = (mastered: number, known: number, inProgress: number, total: number) => ({
+    level: 'N5' as const,
+    mastered,
+    known,
+    inProgress,
+    total,
+  })
+
+  it('gives the completed kanji, of which the mastered ones, then the kanji in progress', () => {
+    expect(completionText(level(45, 17, 10, 79))).toBe(
+      '62 / 79 (78\u00a0%), dont 45\u00a0assimilés\u00a0; 10\u00a0en\u00a0cours',
+    )
+  })
+
+  it('leaves out a part whose count is 0', () => {
+    expect(completionText(level(0, 0, 0, 79))).toBe('0 / 79 (0\u00a0%)')
+    expect(completionText(level(0, 0, 0, 0))).toBe('0 / 0 (0\u00a0%)')
+    expect(completionText(level(0, 3, 0, 79))).toBe('3 / 79 (3\u00a0%)')
+    expect(completionText(level(5, 3, 0, 79))).toBe('8 / 79 (10\u00a0%), dont 5\u00a0assimilés')
+    expect(completionText(level(0, 3, 2, 79))).toBe('3 / 79 (3\u00a0%)\u00a0; 2\u00a0en\u00a0cours')
+    expect(completionText(level(0, 0, 2, 79))).toBe('0 / 79 (0\u00a0%)\u00a0; 2\u00a0en\u00a0cours')
+  })
+
+  it('says « 1 assimilé » in the singular', () => {
+    expect(completionText(level(1, 0, 1, 79))).toBe(
+      '1 / 79 (1\u00a0%), dont 1\u00a0assimilé\u00a0; 1\u00a0en\u00a0cours',
+    )
+  })
+
+  it('keeps « < 1 % » under 1 %', () => {
+    expect(completionText(level(1, 0, 0, 172))).toBe(
+      '1 / 172 (<\u00a01\u00a0%), dont 1\u00a0assimilé',
+    )
   })
 })
