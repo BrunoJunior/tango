@@ -8,10 +8,10 @@ const props = defineProps<{
   groups: readonly { name: string; tone: Tone; completion: GroupCompletion }[]
 }>()
 
-// A 280 view box: rings 16 wide, 3 apart, the inner one from a radius of 24.
+// A 280 view box: rings 3 apart, from a hole of radius 24 to an outer radius of 135.
 const SIZE = 280
 const INNER_RADIUS = 24
-const WIDTH = 16
+const OUTER_RADIUS = 135
 const GAP = 3
 
 // Most opaque first: mastered, known, then in progress items (D124).
@@ -42,12 +42,17 @@ function segments(bounds: RingBounds): Segment[] {
   return all.filter(({ start, end }) => end > start)
 }
 
-// The same geometry whatever the number of rings: side by side, the tiles draw rings alike.
+// The rings share the room between the hole and the outer radius: every drawing fills its tile,
+// whatever its number of rings (D125). Six rings are 16 wide, four 25.5.
+const width = computed(
+  () => (OUTER_RADIUS - INNER_RADIUS - GAP * (props.groups.length - 1)) / props.groups.length,
+)
+
 const rings = computed(() =>
   props.groups.map(({ name, tone, completion }, index) => ({
     name,
     tone,
-    radius: INNER_RADIUS + index * (WIDTH + GAP) + WIDTH / 2,
+    radius: INNER_RADIUS + index * (width.value + GAP) + width.value / 2,
     segments: segments(ringBounds(completion)),
   })),
 )
@@ -59,7 +64,7 @@ const rings = computed(() =>
     <svg :viewBox="`0 0 ${SIZE} ${SIZE}`" class="mx-auto block w-full max-w-70">
       <!-- Each ring whole and pale, so that 0 % shows, then filled clockwise from 12 o'clock, one
            dash per shade: `pathLength` makes the dash and its offset percents of the ring. -->
-      <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="WIDTH">
+      <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="width">
         <circle
           :cx="SIZE / 2"
           :cy="SIZE / 2"
