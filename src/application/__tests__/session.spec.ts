@@ -5,9 +5,11 @@ import type { SessionRecord } from '../../domain/session/session-record.ts'
 import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
 import type { Card } from '../../domain/card/card.ts'
 import { addSession, db, saveReview, saveSettings } from '../../infrastructure/database.ts'
+import { loadWords } from '../../infrastructure/reference-data.ts'
 import {
   loadMostFailed,
-  nextSessionSize,
+  loadNewItemsToday,
+  loadHomeCounts,
   resumeSession,
   SessionInProgressError,
   settleLatestSession,
@@ -40,7 +42,7 @@ const { ICHI, SAN, OTHERS } = vi.hoisted(() => {
 // 二 stays out of the reference data: a question on it cannot be rebuilt.
 vi.mock('../../infrastructure/reference-data.ts', () => ({
   loadKanji: () => Promise.resolve([ICHI, SAN, ...OTHERS]),
-  loadWords: () => Promise.resolve([]),
+  loadWords: vi.fn(() => Promise.resolve([])),
 }))
 
 // Evening of study day 2026-11-29.
@@ -61,17 +63,17 @@ function answer(cardKey: string, answeredAt: Date) {
   return saveReview({ cardKey, sessionId: 'session-1', answeredAt, path: 'L+', rating: 'Good' })
 }
 
-describe('startSession and nextSessionSize', () => {
+describe('startSession and loadHomeCounts', () => {
   beforeEach(async () => {
     await Promise.all(db.tables.map((table) => table.clear()))
   })
 
   it('compose from the saved settings, so that the home count matches the session (D87)', async () => {
-    expect(await nextSessionSize(NOW)).toEqual({ questions: 4, available: 4 })
+    expect(await loadHomeCounts(NOW)).toMatchObject({ questions: 4, available: 4 })
 
     await saveSettings({ ...DEFAULT_SETTINGS, dailyNewKanji: 0 })
 
-    expect(await nextSessionSize(NOW)).toEqual({ questions: 0, available: 0 })
+    expect(await loadHomeCounts(NOW)).toMatchObject({ questions: 0, available: 0 })
     expect((await startSession(NOW)).items).toEqual([])
   })
 
@@ -92,8 +94,94 @@ describe('startSession and nextSessionSize', () => {
     for (let count = 0; count < 98; count++) await review('normal')
     for (let count = 0; count < 5; count++) await review('failed')
 
-    expect(await nextSessionSize(NOW)).toEqual({ questions: 2, available: 2 })
+    expect(await loadHomeCounts(NOW)).toMatchObject({ questions: 2, available: 2 })
     expect((await startSession(NOW)).items).toHaveLength(2)
+  })
+})
+
+describe('loadHomeCounts and loadNewItemsToday', () => {
+  beforeEach(async () => {
+    vi.mocked(loadWords).mockResolvedValue([])
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('count and list the new items of the whole day, beyond the session size (D128)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, maxSessionQuestions: 10, dailyNewKanji: 3 })
+
+    expect(await loadHomeCounts(NOW)).toEqual({
+      questions: 3,
+      available: 3,
+      session: { kanji: 3, jp_fr: 0, fr_jp: 0, reading: 0 },
+      newToday: { kanji: 3, jp_fr: 0, fr_jp: 0, reading: 0 },
+    })
+    expect(await loadNewItemsToday(NOW)).toEqual([
+      expect.objectContaining({
+        cardKey: 'kanji:一:meaning',
+        kanji: ICHI,
+        status: 'new',
+        notes: [],
+      }),
+      expect.objectContaining({ cardKey: 'kanji:三:meaning', kanji: SAN, status: 'new' }),
+      expect.objectContaining({ cardKey: 'kanji:四:meaning', status: 'new' }),
+    ])
+  })
+
+  it('count each kind: kanji, words, fr_jp items and readings (D128)', async () => {
+    const word = (rank: number): Word => ({
+      rank,
+      kanjiForm: `一${rank}`,
+      reading: 'いち',
+      category: 'nom',
+      translation: `un ${rank}`,
+      example: '',
+      exampleTranslation: '',
+      remark: null,
+      kanaUsual: false,
+      homograph: false,
+      prerequisiteKanji: ['一'],
+      furigana: null,
+      nonJoyo: false,
+      particleNote: null,
+    })
+    vi.mocked(loadWords).mockResolvedValue([word(1), word(2), word(3)])
+    const known = (cardKey: string, stability: number): Card => ({
+      ...failedCard('一', 0),
+      cardKey,
+      stability,
+    })
+    // 一 and word 1 known, word 2 seen: word 1 gets its fr_jp item, word 2 its reading.
+    await db.cards.bulkPut([
+      known('kanji:一:meaning', 7),
+      known('word:1:jp_fr', 7),
+      known('word:2:jp_fr', 5),
+    ])
+
+    const counts = await loadHomeCounts(NOW)
+    expect(counts.newToday).toEqual({ kanji: 3, jp_fr: 1, fr_jp: 1, reading: 1 })
+    expect(counts.session).toEqual(counts.newToday)
+    expect((await loadNewItemsToday(NOW)).map((item) => item.cardKey)).toEqual([
+      'kanji:三:meaning',
+      'kanji:四:meaning',
+      'kanji:五:meaning',
+      'word:3:jp_fr',
+      'word:1:fr_jp',
+      'word:2:reading',
+    ])
+  })
+
+  it('offer none once the daily limit is reached (D127)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, dailyMaxReviews: 100 })
+    await addSession({ id: 'session-1', type: 'normal', startedAt: NOW })
+    // A kanji out of the reference: its card leaves the 4 new kanji on offer.
+    for (let count = 0; count < 100; count++) await answer('kanji:六:meaning', NOW)
+
+    expect((await loadHomeCounts(NOW)).newToday).toEqual({
+      kanji: 0,
+      jp_fr: 0,
+      fr_jp: 0,
+      reading: 0,
+    })
+    expect(await loadNewItemsToday(NOW)).toEqual([])
   })
 })
 

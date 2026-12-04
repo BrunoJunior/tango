@@ -11,12 +11,14 @@ import { answerPath, createReview, type SelfAssessment } from '../domain/card/re
 import {
   composeSession,
   mostFailedItems,
+  newItemsToday,
   resumedItems,
   sessionSize,
   shuffle,
   type FailedItem,
   type SessionItem,
   type SessionSize,
+  type WordFacet,
 } from '../domain/session/session.ts'
 import {
   interruptedSession,
@@ -24,6 +26,7 @@ import {
   type SessionType,
 } from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
+import type { Status } from '../domain/card/status.ts'
 import { isHistoryNote, personalNote } from '../domain/card/card-note.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
@@ -179,11 +182,24 @@ async function beginSession(
   return session
 }
 
+/** Items of each kind: kanji, then words by facet (D128). */
+export type KindCounts = Readonly<Record<'kanji' | WordFacet, number>>
+
 /**
- * Size of the session `startSession` would start now, from the same composition; reads only,
- * stores nothing (D87).
+ * What home shows of the session to start, its questions by kind, and of the new items of the day
+ * (D87, D128).
  */
-export async function nextSessionSize(now: Date): Promise<SessionSize> {
+export type HomeCounts = SessionSize & {
+  readonly session: KindCounts
+  readonly newToday: KindCounts
+}
+
+/**
+ * Size of the session `startSession` would start now and its questions by kind, from the same
+ * composition, and the new items still offered today, from the same reads; reads only, stores
+ * nothing (D87, D128).
+ */
+export async function loadHomeCounts(now: Date): Promise<HomeCounts> {
   const [kanji, words, cards, settings, answeredToday] = await Promise.all([
     loadKanji(),
     loadWords(),
@@ -191,7 +207,38 @@ export async function nextSessionSize(now: Date): Promise<SessionSize> {
     loadSettings(),
     countNormalAnswersOn(studyDay(now)),
   ])
-  return sessionSize(kanji, words, cards, settings, answeredToday, now)
+  const read = [kanji, words, cards, settings, answeredToday, now] as const
+  return {
+    ...sessionSize(...read),
+    session: kindCounts(composeSession(...read)),
+    newToday: kindCounts(newItemsToday(...read)),
+  }
+}
+
+function kindCounts(items: readonly SessionItem<QuizKanji, Word>[]): KindCounts {
+  const counts = { kanji: 0, jp_fr: 0, fr_jp: 0, reading: 0 }
+  for (const item of items) counts[item.kind === 'kanji' ? 'kanji' : item.facet]++
+  return counts
+}
+
+/** A new item of the day, with its details and its status. */
+export type NewItem = DetailedItem & { readonly status: Status }
+
+/**
+ * The new items still offered today, those counted by `loadHomeCounts`, in priority order, with
+ * their details; reads only (D128).
+ */
+export async function loadNewItemsToday(now: Date): Promise<NewItem[]> {
+  const [kanji, words, cards, settings, answeredToday] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadSettings(),
+    countNormalAnswersOn(studyDay(now)),
+  ])
+  const items = newItemsToday(kanji, words, cards, settings, answeredToday, now)
+  // A new item has no card yet.
+  return (await detailedItems(items, words, cards)).map((item) => ({ ...item, status: 'new' }))
 }
 
 /**

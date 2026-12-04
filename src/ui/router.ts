@@ -6,6 +6,7 @@ import FacetScreen from './stats/FacetScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
 import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
+import NewItemsScreen from './home/NewItemsScreen.vue'
 import ScoresScreen from './stats/ScoresScreen.vue'
 import SearchResultsScreen from './search/SearchResultsScreen.vue'
 import SearchScreen from './search/SearchScreen.vue'
@@ -67,6 +68,8 @@ export const router = createRouter({
     // Sub-screens of home or Stats, pushed above the screen whose tile opens them (D82, D111).
     { path: '/scores', name: 'scores', component: ScoresScreen },
     { path: '/average', name: 'average', component: AverageScreen },
+    // A sub-screen of home: the sheets of the new items of the day (D128).
+    { path: '/new-items', name: 'newItems', component: NewItemsScreen },
     // A sub-screen of Settings, pushed above it: back leads to Settings (D82, D84).
     { path: '/backup', name: 'backup', component: BackupScreen },
     { path: '/:unknown(.*)', redirect: { name: 'home' } },

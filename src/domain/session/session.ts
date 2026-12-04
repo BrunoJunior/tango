@@ -119,6 +119,25 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
   }
 }
 
+/**
+ * The new items still offered over the study day, in priority order (new kanji, words, fr_jp items,
+ * then readings): what is left of each daily quota, within the room the daily review limit leaves
+ * after the due reviews, shared like a session (D62, D127). Not cut by the maximum session size:
+ * the sessions of the day offer them all (D128). Empty when the due reviews fill the room.
+ */
+export function newItemsToday<K extends RankedKanji, W extends UnlockableWord>(
+  kanji: readonly K[],
+  words: readonly W[],
+  cards: readonly Card[],
+  settings: SessionSettings,
+  answeredToday: number,
+  now: Date,
+): readonly SessionItem<K, W>[] {
+  const offered = onOffer(kanji, words, cards, settings, now)
+  const room = dailyRoom(settings, answeredToday)
+  return capped({ ...offered, due: [] }, Math.max(0, room - offered.due.length))
+}
+
 /** The answers still allowed today in normal sessions, never negative (D127). */
 function dailyRoom(settings: SessionSettings, answeredToday: number): number {
   return Math.max(0, settings.dailyMaxReviews - answeredToday)

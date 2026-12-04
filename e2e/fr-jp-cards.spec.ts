@@ -138,7 +138,7 @@ test('the other facet of a word waits for the next study day, not the next sessi
   await page.clock.setSystemTime(new Date(2026, 11, 1, 3, 30))
   await page.goto('/')
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
-  await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toHaveCount(0)
 
   // Next study day: the fr_jp card is asked.
   await page.clock.setSystemTime(new Date(2026, 11, 1, 10, 0))
