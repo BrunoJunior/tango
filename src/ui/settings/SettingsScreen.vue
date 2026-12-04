@@ -30,6 +30,7 @@ const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
   dailyNewFrJp: NEW_ITEMS,
   dailyNewReading: NEW_ITEMS,
   maxSessionQuestions: 'Révisions',
+  dailyMaxReviews: 'Révisions',
   targetRetention: 'Révisions',
 }
 /** The number settings of a tile, in the order of `SETTING_BOUNDS`. */

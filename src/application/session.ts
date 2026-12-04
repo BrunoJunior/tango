@@ -27,9 +27,11 @@ import type { Card } from '../domain/card/card.ts'
 import { isHistoryNote, personalNote } from '../domain/card/card-note.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
+import { studyDay } from '../domain/card/study-day.ts'
 import {
   abandonSession,
   addSession,
+  countNormalAnswersOn,
   finishSession,
   loadCards,
   loadLatestSession,
@@ -81,25 +83,27 @@ export interface Session {
 
 /**
  * Due reviews and new kanji, words, fr_jp and reading items, shuffled together, within the saved
- * quotas and session size (D88, D102, D117); empty when nothing is due and the quotas are used up.
+ * quotas, daily review limit and session size (D88, D102, D117, D127); empty when nothing is due
+ * and the quotas are used up, or when the answers of the day reach the limit.
  * The cards are read once here: the statuses that unlock words are those at session start (D63),
  * and so are the seen words shown with a kanji (D73).
  */
 export async function startSession(now: Date): Promise<Session> {
-  const [kanji, words, cards, settings] = await Promise.all([
+  const [kanji, words, cards, settings, answeredToday] = await Promise.all([
     loadKanji(),
     loadWords(),
     loadCards(),
     loadSettings(),
+    countNormalAnswersOn(studyDay(now)),
   ])
-  const composed = composeSession(kanji, words, cards, settings, now)
+  const composed = composeSession(kanji, words, cards, settings, answeredToday, now)
   return beginSession('normal', shuffle(composed, Math.random), { kanji, words, cards }, now)
 }
 
 /**
  * A session on the most failed items, in the order of the list on the Stats screen, within the
- * maximum session size; no new item, so no daily quota used (D96). Empty when nothing was ever
- * forgotten. Stored and resumed like any session.
+ * maximum session size; no new item, so no daily quota used (D96), and out of the daily review
+ * limit (D127). Empty when nothing was ever forgotten. Stored and resumed like any session.
  */
 export async function startMostFailedSession(now: Date): Promise<Session> {
   const [kanji, words, cards, settings] = await Promise.all([
@@ -180,13 +184,14 @@ async function beginSession(
  * stores nothing (D87).
  */
 export async function nextSessionSize(now: Date): Promise<SessionSize> {
-  const [kanji, words, cards, settings] = await Promise.all([
+  const [kanji, words, cards, settings, answeredToday] = await Promise.all([
     loadKanji(),
     loadWords(),
     loadCards(),
     loadSettings(),
+    countNormalAnswersOn(studyDay(now)),
   ])
-  return sessionSize(kanji, words, cards, settings, now)
+  return sessionSize(kanji, words, cards, settings, answeredToday, now)
 }
 
 /**

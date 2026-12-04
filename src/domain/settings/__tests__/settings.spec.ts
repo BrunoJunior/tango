@@ -9,6 +9,7 @@ describe('DEFAULT_SETTINGS', () => {
       dailyNewFrJp: 10,
       dailyNewReading: 10,
       maxSessionQuestions: 50,
+      dailyMaxReviews: 150,
       targetRetention: 90,
       theme: 'system',
     })
@@ -58,6 +59,7 @@ describe('checkSettings', () => {
       dailyNewFrJp: 0,
       dailyNewReading: 0,
       maxSessionQuestions: 10,
+      dailyMaxReviews: 100,
       targetRetention: 70,
       theme: 'system',
     }
@@ -67,6 +69,7 @@ describe('checkSettings', () => {
       dailyNewFrJp: 100,
       dailyNewReading: 100,
       maxSessionQuestions: 200,
+      dailyMaxReviews: 500,
       targetRetention: 97,
       theme: 'dark',
     }
@@ -111,6 +114,9 @@ describe('checkSettings', () => {
       { maxSessionQuestions: 201 },
       'Taille maximale de session : nombre entier de 10 à 200 attendu',
     ],
+    [{ dailyMaxReviews: 99 }, 'Révisions par jour : nombre entier de 100 à 500 attendu'],
+    [{ dailyMaxReviews: 501 }, 'Révisions par jour : nombre entier de 100 à 500 attendu'],
+    [{ dailyMaxReviews: undefined }, 'Révisions par jour : nombre entier de 100 à 500 attendu'],
     [{ targetRetention: 69 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [{ targetRetention: 0.9 }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],
     [{ targetRetention: undefined }, 'Rétention cible : nombre entier de 70 à 97 % attendu'],

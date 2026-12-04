@@ -27,11 +27,12 @@ export interface UserData {
 /**
  * What a backup file restores: the settings it holds, the stored ones stay for the others; none in
  * a file from before them (D91), no fr_jp quota in a version 4 file (D104), no theme in a version 4
- * or 5 file (D107), no reading quota in a version 4 to 6 file (D117).
+ * or 5 file (D107), no reading quota in a version 4 to 6 file (D117), no daily review limit in a
+ * version 4 to 7 file (D127).
  */
 export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Partial<Settings> }
 
-const BACKUP_VERSION = 7
+const BACKUP_VERSION = 8
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
 const VERSION_WITHOUT_LAST_RATING = 1
 // Versions 1 and 2 predate stored sessions: they restore none (D77).
@@ -44,6 +45,8 @@ const VERSION_WITHOUT_FR_JP_QUOTA = 4
 const VERSION_WITHOUT_THEME = 5
 // Version 6 predates the reading quota: the stored one stays (D117).
 const VERSION_WITHOUT_READING_QUOTA = 6
+// Version 7 predates the daily review limit: the stored one stays (D127).
+const VERSION_WITHOUT_REVIEW_LIMIT = 7
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
 const SESSION_TYPES: readonly SessionType[] = ['normal', 'mostFailed']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
@@ -80,15 +83,17 @@ export function parseBackup(data: unknown): RestoredData {
     version !== VERSION_WITHOUT_FR_JP_QUOTA &&
     version !== VERSION_WITHOUT_THEME &&
     version !== VERSION_WITHOUT_READING_QUOTA &&
+    version !== VERSION_WITHOUT_REVIEW_LIMIT &&
     version !== BACKUP_VERSION
   ) {
-    throw new Error(`version 1, 2, 3, 4, 5, 6 ou 7 attendue, trouvée « ${String(version)} »`)
+    throw new Error(`version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « ${String(version)} »`)
   }
   field(data, 'exportedAt', isoDate)
   const withSettings =
     version === VERSION_WITHOUT_FR_JP_QUOTA ||
     version === VERSION_WITHOUT_THEME ||
     version === VERSION_WITHOUT_READING_QUOTA ||
+    version === VERSION_WITHOUT_REVIEW_LIMIT ||
     version === BACKUP_VERSION
   const withSessions = version === VERSION_WITHOUT_SETTINGS || withSettings
   rejectUnexpectedKey(data, [
@@ -114,12 +119,14 @@ export function parseBackup(data: unknown): RestoredData {
   if (!withSettings) return restored
   const missing: readonly (keyof Settings)[] =
     version === VERSION_WITHOUT_FR_JP_QUOTA
-      ? ['dailyNewFrJp', 'theme', 'dailyNewReading']
+      ? ['dailyNewFrJp', 'theme', 'dailyNewReading', 'dailyMaxReviews']
       : version === VERSION_WITHOUT_THEME
-        ? ['theme', 'dailyNewReading']
+        ? ['theme', 'dailyNewReading', 'dailyMaxReviews']
         : version === VERSION_WITHOUT_READING_QUOTA
-          ? ['dailyNewReading']
-          : []
+          ? ['dailyNewReading', 'dailyMaxReviews']
+          : version === VERSION_WITHOUT_REVIEW_LIMIT
+            ? ['dailyMaxReviews']
+            : []
   const settings = field(data, 'settings', (value) => parseSettings(value, missing))
   return { ...restored, settings }
 }

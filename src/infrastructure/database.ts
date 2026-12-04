@@ -181,6 +181,20 @@ export function loadReviewsOn(days: readonly string[]): Promise<Review[]> {
   return db.reviews.where('studyDay').between(days[0], days.at(-1), true, true).toArray()
 }
 
+/**
+ * The answers of the study day (`YYYY-MM-DD`) given in normal sessions: those the daily review
+ * limit counts, not those of most failed sessions (D127).
+ */
+export function countNormalAnswersOn(day: string): Promise<number> {
+  return db.transaction('r', db.reviews, db.sessions, async () => {
+    const reviews = await db.reviews.where('studyDay').equals(day).toArray()
+    const sessionIds = [...new Set(reviews.map((review) => review.sessionId))]
+    const sessions = await db.sessions.bulkGet(sessionIds)
+    const normal = new Set(sessionIds.filter((_, index) => sessions[index]?.type === 'normal'))
+    return reviews.filter((review) => normal.has(review.sessionId)).length
+  })
+}
+
 /** Notes of the given cards, in insertion order. */
 export function loadNotes(cardKeys: readonly string[]): Promise<CardNote[]> {
   return db.notes.where('cardKey').anyOf(cardKeys).sortBy('id')
@@ -238,9 +252,10 @@ export function loadUserData(): Promise<UserData> {
 /**
  * Replaces all user data in one transaction: on failure, the previous data stays untouched. The
  * study day of each review is derived as when it was first saved (D39). The settings given replace
- * the saved ones; the others stay: a backup from before the settings has none (D91), a version 4 backup has no fr_jp quota (D104), a version 4 or 5 backup no theme
- * (D107), a version 4 to 6 backup no reading quota (D117). Without a saved reading quota either,
- * it starts at the words quota of the backup, not at the saved one.
+ * the saved ones; the others stay: a backup from before the settings has none (D91), a version 4
+ * backup has no fr_jp quota (D104), a version 4 or 5 backup no theme (D107), a version 4 to 6
+ * backup no reading quota (D117), a version 4 to 7 backup no daily review limit (D127). Without a
+ * saved reading quota either, it starts at the words quota of the backup, not at the saved one.
  */
 export async function replaceUserData({
   cards,
