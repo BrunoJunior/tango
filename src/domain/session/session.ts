@@ -64,13 +64,12 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * first, then the new kanji (introduction order), the new words (CSV order, unlocked by the given
  * cards: the statuses at session start), the new fr_jp items (CSV order, words whose jp_fr card
  * is known or better, D102) and the new reading items (CSV order, words in kanji with a jp_fr card,
- * D117), each within what is left of its daily quota. The daily review limit, less the
- * `answeredToday` answers of normal sessions, cuts them the same way: the most overdue due cards
- * first, the new items share what is left; none once it is reached (D127). Capped at the maximum
- * session size: the due cards fill it first, the new items share what is left (D62). Quotas, limit
- * and cap come from the settings (D88). One facet per word: of several due facets, the one reviewed least recently
- * (D103), and none on the study day another facet of the word was reviewed (D116). Cards of
- * unknown items are ignored.
+ * D117), each within what is left of its daily quota. Capped at the smaller of the room left
+ * today (the daily review limit less the `answeredToday` answers of normal sessions, D127) and the
+ * maximum session size: the due cards fill it first, the new items share what is left once (D62);
+ * empty once the limit is reached. Quotas, limit and cap come from the settings (D88). One facet
+ * per word: of several due facets, the one reviewed least recently (D103), and none on the study
+ * day another facet of the word was reviewed (D116). Cards of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -81,8 +80,8 @@ export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   now: Date,
 ): readonly SessionItem<K, W>[] {
   return capped(
-    onOffer(kanji, words, cards, settings, answeredToday, now),
-    settings.maxSessionQuestions,
+    onOffer(kanji, words, cards, settings, now),
+    Math.min(dailyRoom(settings, answeredToday), settings.maxSessionQuestions),
   )
 }
 
@@ -105,20 +104,28 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
   answeredToday: number,
   now: Date,
 ): SessionSize {
-  const offered = onOffer(kanji, words, cards, settings, answeredToday, now)
+  const offered = onOffer(kanji, words, cards, settings, now)
+  const room = dailyRoom(settings, answeredToday)
   return {
-    questions: capped(offered, settings.maxSessionQuestions).length,
-    available:
+    questions: capped(offered, Math.min(room, settings.maxSessionQuestions)).length,
+    available: Math.min(
+      room,
       offered.due.length +
-      offered.newKanji.length +
-      offered.newWords.length +
-      offered.newFrJp.length +
-      offered.newReading.length,
+        offered.newKanji.length +
+        offered.newWords.length +
+        offered.newFrJp.length +
+        offered.newReading.length,
+    ),
   }
 }
 
+/** The answers still allowed today in normal sessions, never negative (D127). */
+function dailyRoom(settings: SessionSettings, answeredToday: number): number {
+  return Math.max(0, settings.dailyMaxReviews - answeredToday)
+}
+
 interface OnOffer<T> {
-  /** Most overdue first, within the daily review limit, uncapped. */
+  /** Most overdue first, uncapped. */
   readonly due: readonly T[]
   readonly newKanji: readonly T[]
   readonly newWords: readonly T[]
@@ -126,35 +133,8 @@ interface OnOffer<T> {
   readonly newReading: readonly T[]
 }
 
-/** What a session is composed from, within the daily review limit (D127), before the cap. */
+/** What a session is composed from, before the daily review limit and the cap. */
 function onOffer<K extends RankedKanji, W extends UnlockableWord>(
-  kanji: readonly K[],
-  words: readonly W[],
-  cards: readonly Card[],
-  settings: SessionSettings,
-  answeredToday: number,
-  now: Date,
-): OnOffer<SessionItem<K, W>> {
-  const offered = allOnOffer(kanji, words, cards, settings, now)
-  const room = Math.max(0, settings.dailyMaxReviews - answeredToday)
-  const due = offered.due.slice(0, room)
-  const [newKanji = 0, newWords = 0, newFrJp = 0, newReading = 0] = shareRoom(room - due.length, [
-    offered.newKanji,
-    offered.newWords,
-    offered.newFrJp,
-    offered.newReading,
-  ])
-  return {
-    due,
-    newKanji: offered.newKanji.slice(0, newKanji),
-    newWords: offered.newWords.slice(0, newWords),
-    newFrJp: offered.newFrJp.slice(0, newFrJp),
-    newReading: offered.newReading.slice(0, newReading),
-  }
-}
-
-/** Every due card and every new item the daily quotas allow, before the daily review limit. */
-function allOnOffer<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],

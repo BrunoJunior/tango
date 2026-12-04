@@ -74,6 +74,27 @@ describe('startSession and nextSessionSize', () => {
     expect(await nextSessionSize(NOW)).toEqual({ questions: 0, available: 0 })
     expect((await startSession(NOW)).items).toEqual([])
   })
+
+  it('count the answers of the day in normal sessions only against the daily limit (D127)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, dailyMaxReviews: 100 })
+    const startedAt = new Date(2026, 10, 29, 9, 0)
+    await addSession({ id: 'normal', type: 'normal', startedAt })
+    await addSession({ id: 'failed', type: 'mostFailed', startedAt })
+    // A kanji out of the reference: its card leaves the 4 new kanji on offer.
+    const review = (sessionId: string) =>
+      saveReview({
+        cardKey: 'kanji:六:meaning',
+        sessionId,
+        answeredAt: new Date(2026, 10, 29, 10, 0),
+        path: 'L+',
+        rating: 'Good',
+      })
+    for (let count = 0; count < 98; count++) await review('normal')
+    for (let count = 0; count < 5; count++) await review('failed')
+
+    expect(await nextSessionSize(NOW)).toEqual({ questions: 2, available: 2 })
+    expect((await startSession(NOW)).items).toHaveLength(2)
+  })
 })
 
 /** A kanji card answered yesterday, due in a week, forgotten `lapses` times. */

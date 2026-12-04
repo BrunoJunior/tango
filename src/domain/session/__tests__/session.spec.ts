@@ -751,6 +751,20 @@ describe('composeSession with the daily review limit', () => {
     ])
   })
 
+  it('shares the new items once, in the smaller of the room left today and the session size', () => {
+    const settings = { ...LIMITED, maxSessionQuestions: 10 }
+
+    // 14 places left today, 10 in the session: one share of 10 for 20 new kanji and 10 new words.
+    expect(sessionKeys(KANJI, WORDS, [], settings, 86, NOW)).toEqual([
+      ...kanjiKeys(0, 7),
+      ...wordKeys(1, 3),
+    ])
+    expect(sessionSize(KANJI, WORDS, [], settings, 86, NOW)).toEqual({
+      questions: 10,
+      available: 14,
+    })
+  })
+
   it('counts the answers already given today against the limit', () => {
     const cards = [...dueKanji(70), ...dueWords(20)]
 
