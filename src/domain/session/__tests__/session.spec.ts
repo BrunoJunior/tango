@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../../card/card.ts'
-import { composeSession, mostFailedItems, resumedItems, sessionSize, shuffle } from '../session.ts'
+import {
+  composeSession,
+  mostFailedItems,
+  newItemsToday,
+  resumedItems,
+  sessionSize,
+  shuffle,
+} from '../session.ts'
 import { DEFAULT_SETTINGS } from '../../settings/settings.ts'
 
 /** Distinct characters, listed in introduction order. */
@@ -1293,6 +1300,87 @@ describe('resumedItems', () => {
     expect(() => resumedItems(questions, KANJI, WORDS)).toThrow(
       'No kanji or word for card word:999:jp_fr',
     )
+  })
+})
+
+describe('newItemsToday', () => {
+  const LIMITED = { ...DEFAULT_SETTINGS, maxSessionQuestions: 200, dailyMaxReviews: 100 }
+  const dueKanji = (count: number) =>
+    Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
+  const dueWords = (count: number) =>
+    Array.from({ length: count }, (_, index) => wordCard(index + 1, { due: YESTERDAY }))
+  const newKeys = (...args: Parameters<typeof newItemsToday>) =>
+    newItemsToday(...args).map((item) => item.cardKey)
+
+  it('offers what is left of each daily quota, never cut by the maximum session size', () => {
+    const settings = { ...DEFAULT_SETTINGS, maxSessionQuestions: 10 }
+
+    expect(newKeys(KANJI, WORDS, [], settings, 0, NOW)).toEqual([
+      ...kanjiKeys(0, 20),
+      ...wordKeys(1, 10),
+    ])
+  })
+
+  it('leaves out the new items first answered today', () => {
+    const cards = Array.from({ length: 5 }, (_, index) =>
+      firstAnsweredCard(index, new Date(2026, 10, 29, 9, 0)),
+    )
+
+    expect(newKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
+      ...kanjiKeys(5, 20),
+      ...wordKeys(1, 10),
+    ])
+  })
+
+  it('is empty when the due reviews fill the room left today', () => {
+    expect(newKeys(KANJI, WORDS, [...dueKanji(70), ...dueWords(30)], LIMITED, 0, NOW)).toEqual([])
+  })
+
+  it('shares the room the due reviews leave like the session', () => {
+    const cards = [...dueKanji(70), ...dueWords(20)]
+
+    // 90 due, limit 100: 10 places for 10 new kanji and 10 new words.
+    expect(newKeys(KANJI, WORDS, cards, LIMITED, 0, NOW)).toEqual([
+      ...kanjiKeys(70, 75),
+      ...wordKeys(21, 25),
+    ])
+  })
+
+  it('counts the answers already given today against the limit', () => {
+    const settings = { ...LIMITED, dailyNewKanji: 10 }
+
+    expect(newKeys(KANJI, WORDS, [], settings, 97, NOW)).toEqual([
+      ...kanjiKeys(0, 2),
+      ...wordKeys(1, 1),
+    ])
+    expect(newKeys(KANJI, WORDS, [], settings, 120, NOW)).toEqual([])
+  })
+
+  it('orders the kinds kanji, words, fr_jp then readings, one new facet per word', () => {
+    const known = { stability: 7 }
+    const cards = [kanjiCard(0, known), wordCard(1, known), wordCard(2, known), wordCard(3)]
+    const settings = { ...DEFAULT_SETTINGS, dailyNewFrJp: 1 }
+
+    // Word 1 gets its new fr_jp item, not its reading; word 2, out of the fr_jp quota, its reading.
+    expect(newKeys(KANJI, wordList(4, [character(0)]), cards, settings, 0, NOW)).toEqual([
+      ...kanjiKeys(1, 21),
+      'word:4:jp_fr',
+      'word:1:fr_jp',
+      'word:2:reading',
+      'word:3:reading',
+    ])
+  })
+
+  it('offers the new items of the session when the session size does not cut', () => {
+    for (const count of [0, 20, 60, 80]) {
+      const cards = dueKanji(count)
+      const carded = new Set(cards.map((entry) => entry.cardKey))
+      const sessionNewKeys = sessionKeys(KANJI, WORDS, cards, LIMITED, 10, NOW).filter(
+        (key) => !carded.has(key),
+      )
+
+      expect(newKeys(KANJI, WORDS, cards, LIMITED, 10, NOW)).toEqual(sessionNewKeys)
+    }
   })
 })
 

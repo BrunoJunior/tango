@@ -318,11 +318,15 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   await expect(page.getByText('Note : 0 / 20')).toBeVisible()
 
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  const review = page.getByRole('button', { name: 'Réviser', exact: true })
-  await expect(review).toBeDisabled()
-  await expect(review).toHaveAccessibleDescription(/^Rien à réviser/u)
-  // No question left on screen: home's only headings are its score tiles' (D109, D111).
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Dernière note', 'Moyenne'])
+  // The Réviser tile says so and starts nothing: no button (D128).
+  await expect(page.getByRole('status')).toHaveText('Rien à réviser aujourd’hui, reviens demain !')
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toHaveCount(0)
+  // No question left on screen: home's only headings are its tiles' (D109, D111, D128).
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+    'Nouvelles cartes du jour',
+    'Dernière note',
+    'Moyenne',
+  ])
   // Only the finished session is stored: the empty one never started (D75).
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 0 }),
@@ -603,7 +607,7 @@ test('a finished session shows its score out of 20 and is stored with it', async
 
   // One history.back(), even on a double tap: the session entry is gone, back from home leaves (D82).
   await page.getByRole('button', { name: 'Retour à l’accueil' }).dblclick()
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
   await page.goBack()
   expect(page.url()).toBe('about:blank')
 })
@@ -635,7 +639,7 @@ test('an interrupted session resumes at its next question and is scored on every
     expect.objectContaining({ id: reviews[0]?.sessionId, score: 50 / 3 }),
   ])
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: /^Reprendre/u })).toBeHidden()
 })
 
@@ -656,7 +660,7 @@ test('back while the last answer is saved still finishes the session, without an
     history.back()
   })
 
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
   await expect(page.getByRole('alert')).toBeHidden()
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
     expect.objectContaining({ score: 50 / 3 }),
@@ -680,11 +684,11 @@ test('a session interrupted on a previous study day is not offered', async ({ pa
   // Home left open past 4 a.m.: the session is no longer resumed.
   await page.clock.setSystemTime(new Date(2026, 11, 2, 4, 0))
   await resume.click()
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
 
   await page.reload()
   // Réviser shows only once the latest session is read: no resume is offered.
-  await expect(page.getByRole('button', { name: 'Réviser' })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
   await expect(resume).toBeHidden()
   // It stays interrupted.
   expect(await storedRecords<StoredSession>(page, 'sessions')).toEqual([
@@ -708,9 +712,9 @@ test('the home button tells the size of the session, refreshed on each return ho
   const reviews = await storedRecords<StoredReview>(page, 'reviews')
   await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
 
-  // Nothing left today: told before any tap, on a disabled button without a count (D51, D87).
+  // Nothing left today: told before any tap, by a tile that starts nothing (D51, D87, D128).
   await expect(page.getByRole('status')).toHaveText(/Rien à réviser/)
-  await expect(page.getByRole('button', { name: 'Réviser', exact: true })).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toHaveCount(0)
   // Counting stores nothing: the same cards and reviews, and only the finished session.
   expect(await storedRecords<StoredCard>(page, 'cards')).toEqual(cards)
   expect(await storedRecords<StoredReview>(page, 'reviews')).toEqual(reviews)
@@ -807,7 +811,7 @@ test('the last score tile shows the latest scores, on home and Stats, and opens 
   await expectScoresScreen()
   // A sub-screen right above home: back leads home (D82).
   await page.goBack()
-  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
 
   // The same tile on Stats, under its h3; its sub-screen stacks once above Stats (D98).
   await page.getByRole('link', { name: 'Statistiques' }).click()
@@ -817,5 +821,5 @@ test('the last score tile shows the latest scores, on home and Stats, and opens 
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('button', { name: /^Réviser/u })).toBeVisible()
+  await expect(page.getByText('Réviser', { exact: true })).toBeVisible()
 })

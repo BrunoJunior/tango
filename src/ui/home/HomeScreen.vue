@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
-  nextSessionSize,
+  loadHomeCounts,
   resumeSession,
   SessionInProgressError,
   settleLatestSession,
   startSession,
   type ResumableSession,
+  type HomeCounts,
   type Session,
-  type SessionSize,
 } from '../../application/session.ts'
 import {
   loadAverageScore,
@@ -20,29 +20,23 @@ import {
 import AppButton from '../shared/AppButton.vue'
 import AverageScoreTile from '../shared/AverageScoreTile.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
+import NewItemsTile from './NewItemsTile.vue'
+import ReviewTile from './ReviewTile.vue'
 import { useSession } from '../session/use-session.ts'
 
 const router = useRouter()
 const { busy, run, showSession } = useSession()
-/**
- * Set when nothing is due and no new item is left today, as counted when home shows or found by
- * Réviser: Réviser is disabled, no empty session starts (D51, D87).
- */
-const nothingToReview = ref(false)
 /**
  * The interrupted session the home screen offers to resume instead of starting one, read each time
  * home shows; undefined until read, so that Réviser is never tapped while one is resumable (D79).
  */
 const resumable = ref<ResumableSession | null | undefined>(undefined)
 
-/** Size of the session Réviser would start, counted when it shows; null until counted (D87). */
-const size = ref<SessionSize | null>(null)
-/** The total only when the cap leaves due reviews or new items out (D87). */
-const sizeLabel = computed(() => {
-  if (!size.value || nothingToReview.value) return ''
-  const { questions, available } = size.value
-  return questions < available ? ` (${questions} / ${available})` : ` (${questions})`
-})
+/**
+ * Size of the session Réviser would start, its questions by kind and the new items of the day,
+ * counted when home shows; null until counted, or on failure (D87, D128).
+ */
+const size = ref<HomeCounts | null>(null)
 
 /** The last finished sessions, oldest first; null until read, or when the read fails (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
@@ -53,9 +47,11 @@ let refreshes = 0
 let scoreRefreshes = 0
 
 /**
- * Reads the session to resume, then, if none, the size of the session to start, and shows both at
- * once: no button until the first read, and a refresh never hides it (D87). Never blocks the home
- * screen: on failure, no resume is offered, or Réviser shows no size.
+ * Reads the session to resume, then the size of the session to start and the new items of the day,
+ * and shows them at once: no button until the first read, and a refresh never hides it (D87). The
+ * new items are counted even with a session to resume (D128). Never blocks the home screen: on
+ * failure, no resume is offered, and the last count stays; without one, Réviser shows no size and
+ * no new items tile.
  */
 async function refreshHome(): Promise<void> {
   // A later refresh read more recent data: this one's result is dropped.
@@ -64,11 +60,11 @@ async function refreshHome(): Promise<void> {
   const latest = await logged(settleLatestSession(now))
   // Once settled, which may have scored the latest session; beside the count, never delaying it.
   void refreshScores()
-  const counted = latest ? null : await logged(nextSessionSize(now))
+  const counted = await logged(loadHomeCounts(now))
   if (refresh !== refreshes) return
   resumable.value = latest
-  size.value = counted
-  nothingToReview.value = counted?.questions === 0
+  // A failed refresh keeps the last count: the tile stays and the button does not jump.
+  size.value = counted ?? size.value
 }
 // Home shows again each time it is routed to: after a session or another screen.
 void refreshHome()
@@ -114,8 +110,8 @@ async function start(): Promise<void> {
       if (!(cause instanceof SessionInProgressError)) throw cause
       return refreshHome()
     }
-    nothingToReview.value = started.items.length === 0
-    if (nothingToReview.value) return
+    // Nothing left (answered in another tab): counted again, so the tile does not stay stale.
+    if (started.items.length === 0) return refreshHome()
     openSession(started, 0)
   })
 }
@@ -123,7 +119,6 @@ async function start(): Promise<void> {
 async function resume(): Promise<void> {
   // Same as start: a refresh in flight must not overwrite what resume finds.
   refreshes++
-  nothingToReview.value = false
   await run('Impossible de reprendre la session.', async () => {
     // Read again: home may have stayed open past 4 a.m., or another tab may have answered (D79).
     const interrupted = await settleLatestSession(new Date())
@@ -145,23 +140,13 @@ function openSession(shown: Session, position: number): void {
 </script>
 
 <template>
-  <p v-if="nothingToReview" id="nothing-to-review" class="my-5 text-center text-xl" role="status">
-    Rien à réviser : aucune révision due et plus de nouveauté pour aujourd’hui. Reviens demain !
-  </p>
+  <!-- Before Réviser: set with its count, so that it never pushes Réviser down (D128). -->
+  <NewItemsTile v-if="size && resumable !== undefined" :counts="size.newToday" />
   <AppButton v-if="resumable" type="button" variant="primary" :disabled="busy" @click="resume">
     Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
   </AppButton>
-  <AppButton
-    v-else-if="resumable === null"
-    type="button"
-    variant="primary"
-    :disabled="busy || nothingToReview"
-    :aria-describedby="nothingToReview ? 'nothing-to-review' : undefined"
-    @click="start"
-  >
-    Réviser{{ sizeLabel }}
-  </AppButton>
-  <!-- Below the button, never before it: shown first, the button would push it down (D109). -->
+  <ReviewTile v-else-if="resumable === null" :counts="size" :busy="busy" @start="start" />
+  <!-- Below Réviser: read apart, shown first, they would push it down (D109, D128). -->
   <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
   <AverageScoreTile v-if="average && resumable !== undefined" :average="average" />
 </template>
