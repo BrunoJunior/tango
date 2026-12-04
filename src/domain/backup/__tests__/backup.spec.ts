@@ -49,6 +49,7 @@ const USER_DATA: UserData = {
     ...DEFAULT_SETTINGS,
     dailyNewReading: 7,
     maxSessionQuestions: 30,
+    dailyMaxReviews: 200,
     targetRetention: 85,
     theme: 'dark',
   },
@@ -100,7 +101,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 7,
+      version: 8,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -204,10 +205,11 @@ describe('parseBackup', () => {
 
   it('reads a version 4 file, which has no fr_jp quota nor theme, as leaving the stored ones', () => {
     const file = backupFile({ root: { version: 4 } })
-    const { dailyNewFrJp, theme, dailyNewReading, ...versionFourSettings } = USER_DATA.settings
+    const { dailyNewFrJp, theme, dailyNewReading, dailyMaxReviews, ...versionFourSettings } =
+      USER_DATA.settings
     file.settings = versionFourSettings
 
-    expect([dailyNewFrJp, theme, dailyNewReading]).toEqual([10, 'dark', 7])
+    expect([dailyNewFrJp, theme, dailyNewReading, dailyMaxReviews]).toEqual([10, 'dark', 7, 200])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFourSettings })
   })
 
@@ -215,6 +217,7 @@ describe('parseBackup', () => {
     const file = backupFile({ root: { version: 4 } })
     delete (file.settings as Record<string, unknown>).theme
     delete (file.settings as Record<string, unknown>).dailyNewReading
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : clé inattendue « dailyNewFrJp »'),
@@ -226,6 +229,7 @@ describe('parseBackup', () => {
     delete (file.settings as Record<string, unknown>).dailyNewFrJp
     delete (file.settings as Record<string, unknown>).theme
     delete (file.settings as Record<string, unknown>).dailyNewReading
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
@@ -234,16 +238,17 @@ describe('parseBackup', () => {
 
   it('reads a version 5 file, which has no theme, as leaving the stored one as it is (D107)', () => {
     const file = backupFile({ root: { version: 5 } })
-    const { theme, dailyNewReading, ...versionFiveSettings } = USER_DATA.settings
+    const { theme, dailyNewReading, dailyMaxReviews, ...versionFiveSettings } = USER_DATA.settings
     file.settings = versionFiveSettings
 
-    expect([theme, dailyNewReading]).toEqual(['dark', 7])
+    expect([theme, dailyNewReading, dailyMaxReviews]).toEqual(['dark', 7, 200])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionFiveSettings })
   })
 
   it('rejects a theme in a version 5 file', () => {
     const file = backupFile({ root: { version: 5 } })
     delete (file.settings as Record<string, unknown>).dailyNewReading
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
 
     expect(() => parseBackup(file)).toThrow(new Error('« settings » : clé inattendue « theme »'))
   })
@@ -252,6 +257,7 @@ describe('parseBackup', () => {
     const file = backupFile({ root: { version: 5 }, settings: { targetRetention: 0.9 } })
     delete (file.settings as Record<string, unknown>).theme
     delete (file.settings as Record<string, unknown>).dailyNewReading
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
@@ -260,18 +266,45 @@ describe('parseBackup', () => {
 
   it('reads a version 6 file, which has no reading quota, as leaving the stored one (D117)', () => {
     const file = backupFile({ root: { version: 6 } })
-    const { dailyNewReading, ...versionSixSettings } = USER_DATA.settings
+    const { dailyNewReading, dailyMaxReviews, ...versionSixSettings } = USER_DATA.settings
     file.settings = versionSixSettings
 
-    expect(dailyNewReading).toBe(7)
+    expect([dailyNewReading, dailyMaxReviews]).toEqual([7, 200])
     expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionSixSettings })
   })
 
   it('rejects a reading quota in a version 6 file', () => {
     const file = backupFile({ root: { version: 6 } })
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
 
     expect(() => parseBackup(file)).toThrow(
       new Error('« settings » : clé inattendue « dailyNewReading »'),
+    )
+  })
+
+  it('reads a version 7 file, which has no daily review limit, as leaving the stored one (D127)', () => {
+    const file = backupFile({ root: { version: 7 } })
+    const { dailyMaxReviews, ...versionSevenSettings } = USER_DATA.settings
+    file.settings = versionSevenSettings
+
+    expect(dailyMaxReviews).toBe(200)
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: versionSevenSettings })
+  })
+
+  it('rejects a daily review limit in a version 7 file', () => {
+    const file = backupFile({ root: { version: 7 } })
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : clé inattendue « dailyMaxReviews »'),
+    )
+  })
+
+  it('checks the other settings of a version 7 file', () => {
+    const file = backupFile({ root: { version: 7 }, settings: { targetRetention: 0.9 } })
+    delete (file.settings as Record<string, unknown>).dailyMaxReviews
+
+    expect(() => parseBackup(file)).toThrow(
+      new Error('« settings » : Rétention cible : nombre entier de 70 à 97 % attendu'),
     )
   })
 
@@ -349,10 +382,10 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 8 }, 'version 1, 2, 3, 4, 5, 6 ou 7 attendue, trouvée « 8 »'],
+    [{ ...backupFile(), version: 9 }, 'version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « 9 »'],
     [
       { ...backupFile(), version: undefined },
-      'version 1, 2, 3, 4, 5, 6 ou 7 attendue, trouvée « undefined »',
+      'version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « undefined »',
     ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
@@ -480,6 +513,7 @@ describe('parseBackup', () => {
       { dailyNewReading: undefined },
       'Lectures (nouveautés par jour) : nombre entier de 0 à 100 attendu',
     ],
+    [{ dailyMaxReviews: undefined }, 'Révisions par jour : nombre entier de 100 à 500 attendu'],
     [{ theme: 'blue' }, 'Thème : system, light ou dark attendu'],
     [{ language: 'fr' }, 'clé inattendue « language »'],
   ])('rejects settings with %o', (settings, message) => {

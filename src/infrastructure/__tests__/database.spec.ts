@@ -8,6 +8,7 @@ import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
 import { studyDay } from '../../domain/card/study-day.ts'
 import {
   addSession,
+  countNormalAnswersOn,
   db,
   finishSession,
   hasUserData,
@@ -223,6 +224,37 @@ describe('database', () => {
     await saveReview({ ...review('kanji:四:meaning', endedAt), sessionId: 'restored-v2' })
 
     expect(await loadWeightedScores()).toEqual([{ endedAt, score: 20, answers: 2 }])
+  })
+
+  it('counts the answers of a study day given in normal sessions only', async () => {
+    await addSession({ id: 'normal', type: 'normal', startedAt: new Date(2026, 10, 28, 23, 0) })
+    await addSession({ id: 'failed', type: 'mostFailed', startedAt: new Date(2026, 10, 29, 9, 0) })
+    // Before the 4 a.m. rollover: still study day 2026-11-28.
+    await saveReview({
+      ...review('kanji:一:meaning', new Date(2026, 10, 29, 3, 0)),
+      sessionId: 'normal',
+    })
+    await saveReview({
+      ...review('kanji:二:meaning', new Date(2026, 10, 29, 4, 0)),
+      sessionId: 'normal',
+    })
+    await saveReview({
+      ...review('kanji:三:meaning', new Date(2026, 10, 29, 4, 1)),
+      sessionId: 'normal',
+    })
+    await saveReview({
+      ...review('kanji:四:meaning', new Date(2026, 10, 29, 9, 1)),
+      sessionId: 'failed',
+    })
+    // A review restored from a version 1 or 2 backup, without its session.
+    await saveReview({
+      ...review('kanji:五:meaning', new Date(2026, 10, 29, 9, 2)),
+      sessionId: 'restored-v2',
+    })
+
+    expect(await countNormalAnswersOn('2026-11-29')).toBe(2)
+    expect(await countNormalAnswersOn('2026-11-28')).toBe(1)
+    expect(await countNormalAnswersOn('2026-11-30')).toBe(0)
   })
 
   it('refuses to finish a session that was never stored', async () => {

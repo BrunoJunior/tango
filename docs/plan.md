@@ -34,7 +34,7 @@ Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous
 
 Ordre du sprint 9 : #116 référentiel chargé une fois, fiches voisines seulement → #114 grand texte sans débordement → #115 focus, titre et annonces → #117 taille de sauvegarde, CSP et déploiement. #116 d'abord, choix de l'utilisateur : il allège la bande des fiches que #114 et #115 retouchent ensuite.
 
-Ajoutés en cours de sprint 9, livrés le 2026-12-04 : #122 revue de #120 et #121 (plus ratés par taux d'oubli, nuances des anneaux JLPT) → #124 complétion par type → #126 tuiles sans flou. #123 (disque au centre des anneaux) abandonnée après maquette.
+Ajoutés en cours de sprint 9, livrés le 2026-12-04 : #122 revue de #120 et #121 (plus ratés par taux d'oubli, nuances des anneaux JLPT) → #124 complétion par type → #126 tuiles sans flou → #130 limite de révisions par jour. #123 (disque au centre des anneaux) abandonnée après maquette.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 

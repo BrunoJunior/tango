@@ -97,7 +97,7 @@ function sessionCharacters(
   cards: readonly Card[],
   now: Date,
 ): string[] {
-  return composeSession(kanji, [], cards, DEFAULT_SETTINGS, now).map((item) =>
+  return composeSession(kanji, [], cards, DEFAULT_SETTINGS, 0, now).map((item) =>
     item.kind === 'kanji' ? item.kanji.character : item.cardKey,
   )
 }
@@ -203,7 +203,7 @@ describe('composeSession', () => {
       firstAnsweredCard(index, new Date(2026, 10, 29, 9, 0)),
     )
 
-    expect(composeSession(KANJI, [], answeredToday, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(composeSession(KANJI, [], answeredToday, DEFAULT_SETTINGS, 0, NOW)).toEqual([])
   })
 
   it('caps the session at 50 questions, the due reviews filling it first', () => {
@@ -240,7 +240,7 @@ describe('composeSession with settings', () => {
   it('takes the daily quotas of new kanji and words from the settings', () => {
     const settings = { ...DEFAULT_SETTINGS, dailyNewKanji: 3, dailyNewWords: 2 }
 
-    expect(sessionKeys(KANJI, WORDS, [], settings, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, [], settings, 0, NOW)).toEqual([
       ...kanjiKeys(0, 3),
       ...wordKeys(1, 2),
     ])
@@ -249,7 +249,7 @@ describe('composeSession with settings', () => {
   it('adds no new item with quotas of 0, but keeps the due reviews', () => {
     const settings = { ...DEFAULT_SETTINGS, dailyNewKanji: 0, dailyNewWords: 0 }
 
-    expect(sessionKeys(KANJI, WORDS, [dueCard(5, YESTERDAY)], settings, NOW)).toEqual(
+    expect(sessionKeys(KANJI, WORDS, [dueCard(5, YESTERDAY)], settings, 0, NOW)).toEqual(
       kanjiKeys(5, 6),
     )
   })
@@ -260,15 +260,15 @@ describe('composeSession with settings', () => {
     )
     const settings = { ...DEFAULT_SETTINGS, dailyNewKanji: 3 }
 
-    expect(composeSession(KANJI, [], answeredToday, settings, NOW)).toEqual([])
+    expect(composeSession(KANJI, [], answeredToday, settings, 0, NOW)).toEqual([])
   })
 
   it('caps the session at the maximum session size of the settings', () => {
     const due = Array.from({ length: 15 }, (_, index) => dueCard(index, YESTERDAY))
     const settings = { ...DEFAULT_SETTINGS, maxSessionQuestions: 12 }
 
-    expect(sessionKeys(KANJI, WORDS, due, settings, NOW)).toEqual(kanjiKeys(0, 12))
-    expect(sessionSize(KANJI, WORDS, due, settings, NOW)).toEqual({
+    expect(sessionKeys(KANJI, WORDS, due, settings, 0, NOW)).toEqual(kanjiKeys(0, 12))
+    expect(sessionSize(KANJI, WORDS, due, settings, 0, NOW)).toEqual({
       questions: 12,
       available: 45,
     })
@@ -277,7 +277,7 @@ describe('composeSession with settings', () => {
 
 describe('composeSession with words', () => {
   it('adds 10 new words in CSV order after the 20 new kanji when nothing was answered yet', () => {
-    expect(sessionKeys(KANJI, [...WORDS].reverse(), [], DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, [...WORDS].reverse(), [], DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 20),
       ...wordKeys(1, 10),
     ])
@@ -286,7 +286,7 @@ describe('composeSession with words', () => {
   it('returns each word with its kind, card key and reference entry', () => {
     const word = { rank: 1, prerequisiteKanji: [] }
 
-    expect(composeSession([], [word], [], DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(composeSession([], [word], [], DEFAULT_SETTINGS, 0, NOW)).toEqual([
       { kind: 'word', facet: 'jp_fr', cardKey: 'word:1:jp_fr', word },
     ])
   })
@@ -299,7 +299,7 @@ describe('composeSession with words', () => {
     ]
     const cards = [kanjiCard(0, { stability: 7 }), kanjiCard(1, { stability: 6 })]
 
-    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(2, 22),
       ...wordKeys(1, 2),
     ])
@@ -308,7 +308,7 @@ describe('composeSession with words', () => {
   it('counts the word quota among the unlocked words, after the locked ones are skipped', () => {
     const words = [...wordList(5, [character(79)]), ...wordList(20).slice(5)]
 
-    expect(sessionKeys(KANJI, words, [], DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, words, [], DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 20),
       ...wordKeys(6, 15),
     ])
@@ -317,14 +317,14 @@ describe('composeSession with words', () => {
   it('never unlocks a word with a kanji that is new in the same session', () => {
     const words = [{ rank: 1, prerequisiteKanji: [character(0)] }]
 
-    expect(sessionKeys(KANJI, words, [], DEFAULT_SETTINGS, NOW)).toEqual(kanjiKeys(0, 20))
+    expect(sessionKeys(KANJI, words, [], DEFAULT_SETTINGS, 0, NOW)).toEqual(kanjiKeys(0, 20))
   })
 
   it('reviews a due word even when one of its kanji is no longer known', () => {
     const words = [{ rank: 1, prerequisiteKanji: [character(0)] }]
     const cards = [wordCard(1, { due: YESTERDAY }), kanjiCard(0, { lastRating: 'Again' })]
 
-    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, NOW)[0]).toBe('word:1:jp_fr')
+    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, 0, NOW)[0]).toBe('word:1:jp_fr')
   })
 
   it('sorts the due kanji and words together, the most overdue first', () => {
@@ -335,7 +335,7 @@ describe('composeSession with words', () => {
       kanjiCard(6, { due: new Date(2026, 10, 26, 9, 0) }),
     ]
 
-    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW).slice(0, 4)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW).slice(0, 4)).toEqual([
       ...kanjiKeys(6, 7),
       'word:2:jp_fr',
       ...kanjiKeys(5, 6),
@@ -349,7 +349,7 @@ describe('composeSession with words', () => {
       ...Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY)),
     ]
 
-    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 30),
       ...wordKeys(1, 20),
     ])
@@ -361,7 +361,7 @@ describe('composeSession with words', () => {
       wordCard(rank, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
     )
 
-    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 20),
       ...wordKeys(4, 10),
     ])
@@ -373,7 +373,7 @@ describe('composeSession with words', () => {
       kanjiCard(index, { reps: 1, lastReview: today, due: new Date(2026, 11, 2, 9, 0) }),
     )
 
-    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(2, 20),
       ...wordKeys(1, 10),
     ])
@@ -385,7 +385,7 @@ describe('composeSession with words', () => {
       frJpCard(1, { reps: 1, lastReview: new Date(2026, 10, 29, 9, 0) }),
     ]
 
-    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 20),
       ...wordKeys(2, 11),
     ])
@@ -395,7 +395,7 @@ describe('composeSession with words', () => {
     const word = { rank: 1, prerequisiteKanji: [] }
     const cards = [wordCard(1), frJpCard(1, { due: YESTERDAY })]
 
-    expect(composeSession([], [word], cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(composeSession([], [word], cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       { kind: 'word', facet: 'fr_jp', cardKey: 'word:1:fr_jp', word },
     ])
   })
@@ -407,12 +407,12 @@ describe('composeSession with words', () => {
       wordCard(2, { due: YESTERDAY }),
     ]
 
-    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:fr_jp',
       'word:2:jp_fr',
       ...wordKeys(3, 12),
     ])
-    expect(sessionSize([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize([], WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 12,
       available: 12,
     })
@@ -421,7 +421,7 @@ describe('composeSession with words', () => {
   it('never offers a word as new while its fr_jp card is due', () => {
     const cards = [frJpCard(1, { due: YESTERDAY })]
 
-    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:fr_jp',
       ...wordKeys(2, 11),
     ])
@@ -431,7 +431,7 @@ describe('composeSession with words', () => {
     const due = Array.from({ length: 35 }, (_, index) => dueCard(index, YESTERDAY))
 
     // 15 places for 20 new kanji and 10 new words: 10 kanji and 5 words.
-    expect(sessionKeys(KANJI, WORDS, due, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, due, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 35),
       ...kanjiKeys(35, 45),
       ...wordKeys(1, 5),
@@ -443,11 +443,11 @@ describe('composeSession with words', () => {
       Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
 
     // 7 places: 4.67 kanji give 5 kanji and 2 words; 5 places: 3.33 kanji give 3 and 2 words.
-    expect(sessionKeys(KANJI, WORDS, due(43), DEFAULT_SETTINGS, NOW).slice(43)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, due(43), DEFAULT_SETTINGS, 0, NOW).slice(43)).toEqual([
       ...kanjiKeys(43, 48),
       ...wordKeys(1, 2),
     ])
-    expect(sessionKeys(KANJI, WORDS, due(45), DEFAULT_SETTINGS, NOW).slice(45)).toEqual([
+    expect(sessionKeys(KANJI, WORDS, due(45), DEFAULT_SETTINGS, 0, NOW).slice(45)).toEqual([
       ...kanjiKeys(45, 48),
       ...wordKeys(1, 2),
     ])
@@ -457,7 +457,7 @@ describe('composeSession with words', () => {
     const due = Array.from({ length: 35 }, (_, index) => dueCard(index, YESTERDAY))
     const lockedWords = wordList(10, [character(79)])
 
-    expect(sessionKeys(KANJI, lockedWords, due, DEFAULT_SETTINGS, NOW)).toEqual(kanjiKeys(0, 50))
+    expect(sessionKeys(KANJI, lockedWords, due, DEFAULT_SETTINGS, 0, NOW)).toEqual(kanjiKeys(0, 50))
   })
 })
 
@@ -482,7 +482,7 @@ describe('composeSession with fr_jp cards', () => {
       knownWordCard(4, { lastRating: 'Again' }),
     ]
 
-    expect(composeSession([], wordList(4), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(composeSession([], wordList(4), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       { kind: 'word', facet: 'fr_jp', cardKey: 'word:1:fr_jp', word: wordList(4)[0] },
       { kind: 'word', facet: 'fr_jp', cardKey: 'word:3:fr_jp', word: wordList(4)[2] },
     ])
@@ -491,12 +491,14 @@ describe('composeSession with fr_jp cards', () => {
   it('introduces the eligible words in CSV order, at most the daily fr_jp quota', () => {
     const words = [...wordList(15)].reverse()
 
-    expect(sessionKeys([], words, knownWords(15), DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(1, 10))
+    expect(sessionKeys([], words, knownWords(15), DEFAULT_SETTINGS, 0, NOW)).toEqual(
+      frJpKeys(1, 10),
+    )
     expect(
-      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 3 }, NOW),
+      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 3 }, 0, NOW),
     ).toEqual(frJpKeys(1, 3))
     expect(
-      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 0 }, NOW),
+      sessionKeys([], words, knownWords(15), { ...DEFAULT_SETTINGS, dailyNewFrJp: 0 }, 0, NOW),
     ).toEqual([])
   })
 
@@ -508,7 +510,7 @@ describe('composeSession with fr_jp cards', () => {
 
     // 6 fr_jp left today, and the 10 new words of the day: ranks 21 to 30 have no card.
     expect(
-      sessionKeys([], WORDS, [...knownWords(20), ...answeredToday], DEFAULT_SETTINGS, NOW),
+      sessionKeys([], WORDS, [...knownWords(20), ...answeredToday], DEFAULT_SETTINGS, 0, NOW),
     ).toEqual([...wordKeys(21, 30), ...frJpKeys(5, 10)])
   })
 
@@ -521,14 +523,14 @@ describe('composeSession with fr_jp cards', () => {
       ),
     ]
 
-    expect(sessionKeys([], wordList(12), cards, DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(1, 10))
+    expect(sessionKeys([], wordList(12), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual(frJpKeys(1, 10))
   })
 
   it('waits for the jp_fr card of a word to be reviewed before offering its fr_jp item', () => {
     // Both facets of the word would be in the session (regles.md §1).
     const cards = [knownWordCard(1, { due: YESTERDAY }), knownWordCard(2)]
 
-    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:jp_fr',
       'word:2:fr_jp',
     ])
@@ -543,7 +545,7 @@ describe('composeSession with fr_jp cards', () => {
       knownWordCard(2),
     ]
 
-    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], wordList(2), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:jp_fr',
       'word:2:fr_jp',
     ])
@@ -557,14 +559,14 @@ describe('composeSession with fr_jp cards', () => {
     const early = new Date(2026, 10, 20, 9, 0)
     const late = new Date(2026, 10, 22, 9, 0)
 
-    expect(sessionKeys([], wordList(1), facets(early, late), DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], wordList(1), facets(early, late), DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:jp_fr',
     ])
-    expect(sessionKeys([], wordList(1), facets(late, early), DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], wordList(1), facets(late, early), DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:fr_jp',
     ])
     // A tie goes to the fr_jp card.
-    expect(sessionKeys([], wordList(1), facets(early, early), DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], wordList(1), facets(early, early), DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:fr_jp',
     ])
   })
@@ -574,17 +576,17 @@ describe('composeSession with fr_jp cards', () => {
     const nextDay = new Date(2026, 10, 30, 20, 0)
     const frJp = frJpCard(1, { due: nextDay, lastReview: new Date(2026, 10, 20, 9, 0) })
     const dayOne = [knownWordCard(1, { due: YESTERDAY, lastReview: new Date(2026, 10, 21) }), frJp]
-    expect(sessionKeys([], wordList(1), dayOne, DEFAULT_SETTINGS, NOW)).toEqual(['word:1:jp_fr'])
+    expect(sessionKeys([], wordList(1), dayOne, DEFAULT_SETTINGS, 0, NOW)).toEqual(['word:1:jp_fr'])
 
     // Day 2: the jp_fr card, answered on day 1, is due again with the fr_jp card.
     const dayTwo = [knownWordCard(1, { due: NOW, lastReview: NOW }), frJp]
-    expect(sessionKeys([], wordList(1), dayTwo, DEFAULT_SETTINGS, nextDay)).toEqual([
+    expect(sessionKeys([], wordList(1), dayTwo, DEFAULT_SETTINGS, 0, nextDay)).toEqual([
       'word:1:fr_jp',
     ])
     // Day 3: answered on day 2, the fr_jp card gives the priority back.
     const dayThree = [dayTwo[0] as Card, frJpCard(1, { due: nextDay, lastReview: nextDay })]
     expect(
-      sessionKeys([], wordList(1), dayThree, DEFAULT_SETTINGS, new Date(2026, 11, 1, 20, 0)),
+      sessionKeys([], wordList(1), dayThree, DEFAULT_SETTINGS, 0, new Date(2026, 11, 1, 20, 0)),
     ).toEqual(['word:1:jp_fr'])
   })
 
@@ -600,11 +602,11 @@ describe('composeSession with fr_jp cards', () => {
     ]
     const settings = { ...DEFAULT_SETTINGS, maxSessionQuestions: 10 }
 
-    expect(sessionKeys(KANJI, wordList(1), cards, settings, NOW)).toEqual([
+    expect(sessionKeys(KANJI, wordList(1), cards, settings, 0, NOW)).toEqual([
       'word:1:jp_fr',
       ...kanjiKeys(0, 9),
     ])
-    expect(sessionSize(KANJI, wordList(1), cards, settings, NOW)).toEqual({
+    expect(sessionSize(KANJI, wordList(1), cards, settings, 0, NOW)).toEqual({
       questions: 10,
       available: 11 + 20,
     })
@@ -619,13 +621,13 @@ describe('composeSession with fr_jp cards', () => {
     const beforeRollover = new Date(2026, 10, 30, 3, 59)
     const nextStudyDay = new Date(2026, 10, 30, 4, 0)
 
-    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual([])
-    expect(sessionSize([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([])
+    expect(sessionSize([], wordList(1), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 0,
       available: 0,
     })
-    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, beforeRollover)).toEqual([])
-    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, nextStudyDay)).toEqual([
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, 0, beforeRollover)).toEqual([])
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, 0, nextStudyDay)).toEqual([
       'word:1:fr_jp',
     ])
   })
@@ -637,9 +639,9 @@ describe('composeSession with fr_jp cards', () => {
       frJpCard(1, { lastReview: NOW, due: new Date(2026, 11, 9, 20, 0) }),
     ]
 
-    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([])
     expect(
-      sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+      sessionKeys([], wordList(1), cards, DEFAULT_SETTINGS, 0, new Date(2026, 10, 30, 4, 0)),
     ).toEqual(['word:1:jp_fr'])
   })
 
@@ -651,8 +653,8 @@ describe('composeSession with fr_jp cards', () => {
     )
     const nextStudyDay = new Date(2026, 10, 30, 20, 0)
 
-    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, NOW)).toEqual(frJpKeys(2, 11))
-    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, nextStudyDay)).toEqual(
+    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, 0, NOW)).toEqual(frJpKeys(2, 11))
+    expect(sessionKeys([], wordList(11), cards, DEFAULT_SETTINGS, 0, nextStudyDay)).toEqual(
       frJpKeys(1, 10),
     )
   })
@@ -661,11 +663,22 @@ describe('composeSession with fr_jp cards', () => {
     const due = Array.from({ length: 30 }, (_, index) => dueCard(index, YESTERDAY))
 
     // 20 places for 20 new kanji, 10 new words and 10 new fr_jp: 10 kanji, 5 words and 5 fr_jp.
-    expect(sessionKeys(KANJI, WORDS, [...due, ...knownWords(10)], DEFAULT_SETTINGS, NOW)).toEqual([
-      ...kanjiKeys(0, 30),
-      ...kanjiKeys(30, 40),
-      ...wordKeys(11, 15),
-      ...frJpKeys(1, 5),
+    expect(
+      sessionKeys(KANJI, WORDS, [...due, ...knownWords(10)], DEFAULT_SETTINGS, 0, NOW),
+    ).toEqual([...kanjiKeys(0, 30), ...kanjiKeys(30, 40), ...wordKeys(11, 15), ...frJpKeys(1, 5)])
+  })
+
+  it('shares the room left by largest remainders, a tied place going to the earliest kind', () => {
+    const due = Array.from({ length: 40 }, (_, index) => dueCard(index, YESTERDAY))
+    const settings = { ...DEFAULT_SETTINGS, dailyNewKanji: 10 }
+
+    // 10 places for 10 new kanji, 10 new words and 10 new fr_jp: 3.33 each, the place left to
+    // the kanji.
+    expect(sessionKeys(KANJI, WORDS, [...due, ...knownWords(10)], settings, 0, NOW)).toEqual([
+      ...kanjiKeys(0, 40),
+      ...kanjiKeys(40, 44),
+      ...wordKeys(11, 13),
+      ...frJpKeys(1, 3),
     ])
   })
 
@@ -679,11 +692,111 @@ describe('composeSession with fr_jp cards', () => {
         frJpCard(11, { due: YESTERDAY }),
       ]
 
-      expect(sessionSize(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual({
-        questions: composeSession(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW).length,
+      expect(sessionSize(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual({
+        questions: composeSession(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW).length,
         available: count + 1 + Math.min(20, KANJI.length - count) + 10 + 10,
       })
     }
+  })
+})
+
+describe('composeSession with the daily review limit', () => {
+  const LIMITED = { ...DEFAULT_SETTINGS, maxSessionQuestions: 200, dailyMaxReviews: 100 }
+  const TWO_DAYS_AGO = new Date(2026, 10, 27, 20, 0)
+
+  const dueKanji = (count: number) =>
+    Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
+  const dueWords = (count: number, due = YESTERDAY) =>
+    Array.from({ length: count }, (_, index) => wordCard(index + 1, { due }))
+
+  it('cuts the due reviews at the limit, the least overdue left for a later day', () => {
+    const cards = [...dueKanji(80), ...dueWords(30, TWO_DAYS_AGO)]
+
+    expect(sessionKeys(KANJI, WORDS, cards, LIMITED, 0, NOW)).toEqual([
+      ...wordKeys(1, 30),
+      ...kanjiKeys(0, 70),
+    ])
+  })
+
+  it('offers no new item when the due reviews fill the limit', () => {
+    const cards = [...dueKanji(70), ...dueWords(30)]
+
+    // 10 new kanji are left to learn.
+    expect(sessionKeys(KANJI, WORDS, cards, LIMITED, 0, NOW)).toEqual([
+      ...kanjiKeys(0, 70),
+      ...wordKeys(1, 30),
+    ])
+  })
+
+  it('shares the places the due reviews leave between the new items in proportion', () => {
+    const cards = [...dueKanji(70), ...dueWords(20)]
+
+    // 90 due, limit 100: 10 places for 10 new kanji and 10 new words.
+    expect(sessionKeys(KANJI, WORDS, cards, LIMITED, 0, NOW)).toEqual([
+      ...kanjiKeys(0, 70),
+      ...wordKeys(1, 20),
+      ...kanjiKeys(70, 75),
+      ...wordKeys(21, 25),
+    ])
+  })
+
+  it('gives a tied place to the new kanji first', () => {
+    const settings = { ...LIMITED, dailyNewKanji: 10 }
+
+    // 1 place, then 3, for 10 new kanji and 10 new words.
+    expect(sessionKeys(KANJI, WORDS, [], settings, 99, NOW)).toEqual(kanjiKeys(0, 1))
+    expect(sessionKeys(KANJI, WORDS, [], settings, 97, NOW)).toEqual([
+      ...kanjiKeys(0, 2),
+      ...wordKeys(1, 1),
+    ])
+  })
+
+  it('shares the new items once, in the smaller of the room left today and the session size', () => {
+    const settings = { ...LIMITED, maxSessionQuestions: 10 }
+
+    // 14 places left today, 10 in the session: one share of 10 for 20 new kanji and 10 new words.
+    expect(sessionKeys(KANJI, WORDS, [], settings, 86, NOW)).toEqual([
+      ...kanjiKeys(0, 7),
+      ...wordKeys(1, 3),
+    ])
+    expect(sessionSize(KANJI, WORDS, [], settings, 86, NOW)).toEqual({
+      questions: 10,
+      available: 14,
+    })
+  })
+
+  it('counts the answers already given today against the limit', () => {
+    const cards = [...dueKanji(70), ...dueWords(20)]
+
+    expect(sessionKeys(KANJI, WORDS, cards, LIMITED, 85, NOW)).toEqual(kanjiKeys(0, 15))
+  })
+
+  it('is empty once the limit is reached, or lowered below the answers of the day', () => {
+    expect(sessionKeys(KANJI, WORDS, dueKanji(10), LIMITED, 100, NOW)).toEqual([])
+    expect(sessionKeys(KANJI, WORDS, dueKanji(10), LIMITED, 120, NOW)).toEqual([])
+    expect(sessionSize(KANJI, WORDS, dueKanji(10), LIMITED, 120, NOW)).toEqual({
+      questions: 0,
+      available: 0,
+    })
+  })
+
+  it('counts in the session size only what the limit leaves, before the session cap', () => {
+    const cards = [...dueKanji(70), ...dueWords(20)]
+
+    expect(sessionSize(KANJI, WORDS, cards, LIMITED, 0, NOW)).toEqual({
+      questions: 100,
+      available: 100,
+    })
+    expect(
+      sessionSize(KANJI, WORDS, cards, { ...LIMITED, maxSessionQuestions: 50 }, 0, NOW),
+    ).toEqual({
+      questions: 50,
+      available: 100,
+    })
+    expect(sessionSize(KANJI, WORDS, cards, LIMITED, 95, NOW)).toEqual({
+      questions: 5,
+      available: 5,
+    })
   })
 })
 
@@ -703,24 +816,26 @@ describe('composeSession with reading cards', () => {
     const due = new Date(2026, 11, 9, 20, 0)
     const cards = [wordCard(1, { reps: 1, due }), wordCard(2, { reps: 1, lastReview: NOW, due })]
 
-    expect(composeSession([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(composeSession([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       { kind: 'word', facet: 'reading', cardKey: 'word:1:reading', word: READING_WORDS[0] },
     ])
     expect(
-      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, new Date(2026, 10, 30, 4, 0)),
     ).toEqual(readingKeys(1, 2))
   })
 
   it('offers no reading item for a word without reading facet', () => {
-    expect(sessionKeys([], wordList(1), [wordCard(1)], DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(sessionKeys([], wordList(1), [wordCard(1)], DEFAULT_SETTINGS, 0, NOW)).toEqual([])
   })
 
   it('introduces the words in CSV order, at most the daily reading quota of the settings', () => {
     const cards = seenWords(12)
 
-    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual(readingKeys(1, 10))
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual(
+      readingKeys(1, 10),
+    )
     expect(
-      sessionKeys([], READING_WORDS, cards, { ...DEFAULT_SETTINGS, dailyNewReading: 3 }, NOW),
+      sessionKeys([], READING_WORDS, cards, { ...DEFAULT_SETTINGS, dailyNewReading: 3 }, 0, NOW),
     ).toEqual(readingKeys(1, 3))
   })
 
@@ -730,7 +845,7 @@ describe('composeSession with reading cards', () => {
     const cards = [...seenWords(12), readingCard(1, { reps: 1, lastReview: NOW })]
     const settings = { ...DEFAULT_SETTINGS, dailyNewWords: 1 }
 
-    expect(sessionKeys([], words, cards, settings, NOW)).toEqual([
+    expect(sessionKeys([], words, cards, settings, 0, NOW)).toEqual([
       'word:30:jp_fr',
       ...readingKeys(2, 10),
     ])
@@ -744,7 +859,7 @@ describe('composeSession with reading cards', () => {
       wordCard(3),
     ]
 
-    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       'word:1:jp_fr',
       'word:2:fr_jp',
       'word:3:reading',
@@ -757,7 +872,7 @@ describe('composeSession with reading cards', () => {
     const cards = [wordCard(1, known), wordCard(2, known), wordCard(3)]
     const settings = { ...DEFAULT_SETTINGS, dailyNewFrJp: 1 }
 
-    expect(sessionKeys([], READING_WORDS, cards, settings, NOW)).toEqual([
+    expect(sessionKeys([], READING_WORDS, cards, settings, 0, NOW)).toEqual([
       'word:1:fr_jp',
       'word:2:reading',
       'word:3:reading',
@@ -772,7 +887,7 @@ describe('composeSession with reading cards', () => {
     ]
     const early = new Date(2026, 10, 20, 9, 0)
     const late = new Date(2026, 10, 22, 9, 0)
-    const keys = (cards: Card[]) => sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)
+    const keys = (cards: Card[]) => sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, NOW)
 
     expect(keys(facets(early, late, late))).toEqual(['word:1:jp_fr'])
     expect(keys(facets(late, early, late))).toEqual(['word:1:fr_jp'])
@@ -788,9 +903,9 @@ describe('composeSession with reading cards', () => {
       readingCard(1, { due: YESTERDAY }),
     ]
 
-    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual([])
+    expect(sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([])
     expect(
-      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, new Date(2026, 10, 30, 4, 0)),
+      sessionKeys([], READING_WORDS, cards, DEFAULT_SETTINGS, 0, new Date(2026, 10, 30, 4, 0)),
     ).toEqual(['word:1:reading'])
   })
 
@@ -807,7 +922,7 @@ describe('composeSession with reading cards', () => {
     ]
 
     // 20 places for 20 kanji, 10 words, 10 fr_jp and 10 readings: 8, 4, 4 and 4 (D62).
-    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, NOW)).toEqual([
+    expect(sessionKeys(KANJI, words, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual([
       ...kanjiKeys(0, 30),
       ...kanjiKeys(30, 38),
       ...wordKeys(21, 24),
@@ -817,7 +932,7 @@ describe('composeSession with reading cards', () => {
       'word:4:fr_jp',
       ...readingKeys(11, 14),
     ])
-    expect(sessionSize(KANJI, words, cards, DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, words, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 50,
       available: 30 + 20 + 10 + 10 + 10,
     })
@@ -829,14 +944,14 @@ describe('sessionSize', () => {
     Array.from({ length: count }, (_, index) => dueCard(index, YESTERDAY))
 
   it('counts the new kanji and words of the day when nothing was answered yet', () => {
-    expect(sessionSize(KANJI, WORDS, [], DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, WORDS, [], DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 30,
       available: 30,
     })
   })
 
   it('counts the due reviews with the new items when all fit in the session', () => {
-    expect(sessionSize(KANJI, WORDS, dueCards(15), DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, WORDS, dueCards(15), DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 45,
       available: 45,
     })
@@ -844,7 +959,7 @@ describe('sessionSize', () => {
 
   it('counts all the due reviews and the new items on offer when the cap cuts', () => {
     // 60 due, 20 new kanji and 10 new words: 50 questions out of 90.
-    expect(sessionSize(KANJI, WORDS, dueCards(60), DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, WORDS, dueCards(60), DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 50,
       available: 90,
     })
@@ -852,12 +967,12 @@ describe('sessionSize', () => {
 
   it('counts the new items left out when the cap cuts only them', () => {
     // 40 due, 20 new kanji and 10 new words: 50 questions out of 70.
-    expect(sessionSize(KANJI, WORDS, dueCards(40), DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, WORDS, dueCards(40), DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 50,
       available: 70,
     })
     // 50 due fill the session: every new item is left out.
-    expect(sessionSize(KANJI, WORDS, dueCards(50), DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, WORDS, dueCards(50), DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 50,
       available: 80,
     })
@@ -874,7 +989,7 @@ describe('sessionSize', () => {
     ]
 
     // 3 kana words left to learn; 8 of the 10 new words allowed today.
-    expect(sessionSize(KANJI, words, answeredToday, DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, words, answeredToday, DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 23,
       available: 23,
     })
@@ -885,7 +1000,7 @@ describe('sessionSize', () => {
       firstAnsweredCard(index, new Date(2026, 10, 29, 9, 0)),
     )
 
-    expect(sessionSize(KANJI, [], answeredToday, DEFAULT_SETTINGS, NOW)).toEqual({
+    expect(sessionSize(KANJI, [], answeredToday, DEFAULT_SETTINGS, 0, NOW)).toEqual({
       questions: 0,
       available: 0,
     })
@@ -896,8 +1011,8 @@ describe('sessionSize', () => {
       const cards = dueCards(count)
 
       // The new kanji are those of the 80 without a card, at most 20; the 10 kana words are new.
-      expect(sessionSize(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW)).toEqual({
-        questions: composeSession(KANJI, WORDS, cards, DEFAULT_SETTINGS, NOW).length,
+      expect(sessionSize(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual({
+        questions: composeSession(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW).length,
         available: count + Math.min(20, KANJI.length - count) + 10,
       })
     }

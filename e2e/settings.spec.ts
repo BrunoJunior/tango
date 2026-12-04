@@ -75,7 +75,11 @@ test('each setting sits in its group', async ({ page }) => {
       'Vocabulaire Fr - Jp',
       'Lectures',
     ],
-    Révisions: ['Taille maximale de session (10 à 200)', 'Rétention cible (70 à 97 %)'],
+    Révisions: [
+      'Taille maximale de session (10 à 200)',
+      'Révisions par jour (100 à 500)',
+      'Rétention cible (70 à 97 %)',
+    ],
   }
   for (const [name, labels] of Object.entries(groups)) {
     const group = page.getByRole('group', { name })
@@ -165,6 +169,7 @@ test('the settings survive a backup export and restore', async ({
     'Vocabulaire Fr - Jp': '7',
     Lectures: '6',
     'Taille maximale de session': '12',
+    'Révisions par jour': '300',
     'Rétention cible': '85',
   })
   await openBackupScreen(page)
@@ -188,6 +193,7 @@ test('the settings survive a backup export and restore', async ({
   await expect(freshPage.getByLabel('Vocabulaire Fr - Jp')).toHaveValue('7')
   await expect(freshPage.getByLabel('Lectures')).toHaveValue('6')
   await expect(sessionSizeInput(freshPage)).toHaveValue('12')
+  await expect(freshPage.getByLabel('Révisions par jour')).toHaveValue('300')
   await expect(freshPage.getByLabel('Rétention cible')).toHaveValue('85')
   await expect(freshPage.getByLabel('Sombre')).toBeChecked()
   await expect(freshPage.locator('html')).toHaveCSS('background-color', DARK_BACKGROUND)
@@ -245,14 +251,14 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
   await expect(page.getByLabel('Vocabulaire Fr - Jp')).toHaveValue('4')
 })
 
-test('a version 6 backup restores its settings and keeps the current reading quota', async ({
+test('a version 6 backup restores its settings and keeps the current reading quota and limit', async ({
   page,
 }) => {
   await page.goto('/#/settings')
-  await saveSettings(page, { Lectures: '3' })
+  await saveSettings(page, { Lectures: '3', 'Révisions par jour': '250' })
   await openBackupScreen(page)
 
-  // Exported before the reading quota (D117).
+  // Exported before the reading quota (D117) and the daily review limit (D127).
   const versionSix = {
     version: 6,
     exportedAt: '2026-11-29T20:00:00.000Z',
@@ -281,4 +287,5 @@ test('a version 6 backup restores its settings and keeps the current reading quo
 
   await expect(sessionSizeInput(page)).toHaveValue('12')
   await expect(page.getByLabel('Lectures')).toHaveValue('3')
+  await expect(page.getByLabel('Révisions par jour')).toHaveValue('250')
 })

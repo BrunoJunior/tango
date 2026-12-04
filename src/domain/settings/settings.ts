@@ -1,5 +1,5 @@
-// The user settings (D46, D88, D102, D107, D117, D118): daily quotas of new items, session size,
-// target retention and colour theme.
+// The user settings (D46, D88, D102, D107, D117, D118, D127): daily quotas of new items, session
+// size, daily review limit, target retention and colour theme.
 
 /** The phone's light or dark theme, or one chosen over it (D107). */
 export type Theme = 'system' | 'light' | 'dark'
@@ -14,6 +14,8 @@ export interface Settings {
   /** New reading items per study day (D117); 0 pauses them. */
   readonly dailyNewReading: number
   readonly maxSessionQuestions: number
+  /** Answers per study day in normal sessions, due reviews first (D127). */
+  readonly dailyMaxReviews: number
   /** In percent: the share of due cards FSRS aims to have recalled (D89). */
   readonly targetRetention: number
   readonly theme: Theme
@@ -26,6 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   // The words quota: a reading item comes with each new word (D117).
   dailyNewReading: 10,
   maxSessionQuestions: 50,
+  dailyMaxReviews: 150,
   targetRetention: 90,
   theme: 'system',
 }
@@ -51,6 +54,7 @@ export const SETTING_BOUNDS: Readonly<
   dailyNewFrJp: { label: 'Vocabulaire Fr - Jp', context: 'nouveautés par jour', min: 0, max: 100 },
   dailyNewReading: { label: 'Lectures', context: 'nouveautés par jour', min: 0, max: 100 },
   maxSessionQuestions: { label: 'Taille maximale de session', min: 10, max: 200 },
+  dailyMaxReviews: { label: 'Révisions par jour', min: 100, max: 500 },
   targetRetention: { label: 'Rétention cible', min: 70, max: 97, unit: ' %' },
 }
 
@@ -95,6 +99,7 @@ export function checkSettings(
     dailyNewFrJp: inBounds(values, 'dailyNewFrJp'),
     dailyNewReading: inBounds(values, 'dailyNewReading'),
     maxSessionQuestions: inBounds(values, 'maxSessionQuestions'),
+    dailyMaxReviews: inBounds(values, 'dailyMaxReviews'),
     targetRetention: inBounds(values, 'targetRetention'),
     theme: theme(values.theme),
   }

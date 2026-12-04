@@ -17,7 +17,12 @@ import { isWordAvailable } from './unlock.ts'
 
 type SessionSettings = Pick<
   Settings,
-  'dailyNewKanji' | 'dailyNewWords' | 'dailyNewFrJp' | 'dailyNewReading' | 'maxSessionQuestions'
+  | 'dailyNewKanji'
+  | 'dailyNewWords'
+  | 'dailyNewFrJp'
+  | 'dailyNewReading'
+  | 'maxSessionQuestions'
+  | 'dailyMaxReviews'
 >
 
 type RankedKanji = Pick<Kanji, 'character' | 'introductionRank'>
@@ -59,26 +64,34 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
  * first, then the new kanji (introduction order), the new words (CSV order, unlocked by the given
  * cards: the statuses at session start), the new fr_jp items (CSV order, words whose jp_fr card
  * is known or better, D102) and the new reading items (CSV order, words in kanji with a jp_fr card,
- * D117), each within what is left of its daily quota. Capped at the maximum session size: the
- * due cards fill it first, the new items share what is left (D62). Quotas and cap come from the
- * settings (D88). One facet per word: of several due facets, the one reviewed least recently
- * (D103), and none on the study day another facet of the word was reviewed (D116). Cards of
- * unknown items are ignored.
+ * D117), each within what is left of its daily quota. Capped at the smaller of the room left
+ * today (the daily review limit less the `answeredToday` answers of normal sessions, D127) and the
+ * maximum session size: the due cards fill it first, the new items share what is left once (D62);
+ * empty once the limit is reached. Quotas, limit and cap come from the settings (D88). One facet
+ * per word: of several due facets, the one reviewed least recently (D103), and none on the study
+ * day another facet of the word was reviewed (D116). Cards of unknown items are ignored.
  */
 export function composeSession<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
   cards: readonly Card[],
   settings: SessionSettings,
+  answeredToday: number,
   now: Date,
 ): readonly SessionItem<K, W>[] {
-  return capped(onOffer(kanji, words, cards, settings, now), settings.maxSessionQuestions)
+  return capped(
+    onOffer(kanji, words, cards, settings, now),
+    Math.min(dailyRoom(settings, answeredToday), settings.maxSessionQuestions),
+  )
 }
 
 export interface SessionSize {
   /** Questions of the session that would start now. */
   readonly questions: number
-  /** All the due reviews and the new items still allowed today, before the cap (D87). */
+  /**
+   * The due reviews and the new items still allowed today, within the daily review limit, before
+   * the cap (D87, D127).
+   */
   readonly available: number
 }
 
@@ -88,18 +101,27 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
   words: readonly W[],
   cards: readonly Card[],
   settings: SessionSettings,
+  answeredToday: number,
   now: Date,
 ): SessionSize {
   const offered = onOffer(kanji, words, cards, settings, now)
+  const room = dailyRoom(settings, answeredToday)
   return {
-    questions: capped(offered, settings.maxSessionQuestions).length,
-    available:
+    questions: capped(offered, Math.min(room, settings.maxSessionQuestions)).length,
+    available: Math.min(
+      room,
       offered.due.length +
-      offered.newKanji.length +
-      offered.newWords.length +
-      offered.newFrJp.length +
-      offered.newReading.length,
+        offered.newKanji.length +
+        offered.newWords.length +
+        offered.newFrJp.length +
+        offered.newReading.length,
+    ),
   }
+}
+
+/** The answers still allowed today in normal sessions, never negative (D127). */
+function dailyRoom(settings: SessionSettings, answeredToday: number): number {
+  return Math.max(0, settings.dailyMaxReviews - answeredToday)
 }
 
 interface OnOffer<T> {
@@ -111,7 +133,7 @@ interface OnOffer<T> {
   readonly newReading: readonly T[]
 }
 
-/** What a session is composed from, before the cap. */
+/** What a session is composed from, before the daily review limit and the cap. */
 function onOffer<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
@@ -299,7 +321,9 @@ function failedMore(own: FacetCard, other: FacetCard): boolean {
 /** The due items first, at most `max`, then the new items in the room left. */
 function capped<T>({ due, newKanji, newWords, newFrJp, newReading }: OnOffer<T>, max: number): T[] {
   const kept = due.slice(0, max)
-  return [...kept, ...shareRoom(max - kept.length, [newKanji, newWords, newFrJp, newReading])]
+  const kinds = [newKanji, newWords, newFrJp, newReading]
+  const counts = shareRoom(max - kept.length, kinds)
+  return [...kept, ...kinds.flatMap((kind, index) => kind.slice(0, counts[index]))]
 }
 
 /**
@@ -393,14 +417,17 @@ function reviewedToday(card: Card, now: Date): boolean {
   return studyDay(card.lastReview) === studyDay(now)
 }
 
-// In proportion to what each kind offers, so that none starves when room is short (D62): the first
-// kind takes its share rounded to the nearest, the others share the rest the same way.
-function shareRoom<T>(room: number, kinds: readonly (readonly T[])[]): T[] {
+// How many items of each kind fit in the room: in proportion to what each kind offers, so that none
+// starves when room is short (D62). Each kind takes its share rounded down; the places left go to
+// the largest remainders, a tie to the earliest kind: kanji, words, fr_jp, then readings (D127).
+function shareRoom(room: number, kinds: readonly (readonly unknown[])[]): number[] {
   const offered = kinds.reduce((sum, kind) => sum + kind.length, 0)
-  if (offered <= room) return kinds.flat()
-  const [first = [], ...others] = kinds
-  const count = Math.round((room * first.length) / offered)
-  return [...first.slice(0, count), ...shareRoom(room - count, others)]
+  if (offered <= room) return kinds.map((kind) => kind.length)
+  const counts = kinds.map((kind) => Math.floor((room * kind.length) / offered))
+  const remainder = (index: number) => (room * (kinds[index]?.length ?? 0)) % offered
+  const placesLeft = room - counts.reduce((sum, count) => sum + count, 0)
+  const byRemainder = kinds.map((_, index) => index).sort((a, b) => remainder(b) - remainder(a))
+  return counts.map((count, index) => count + (byRemainder.indexOf(index) < placesLeft ? 1 : 0))
 }
 
 /** Fisher-Yates shuffle into a new array; `random` returns a number in [0, 1), like Math.random. */
