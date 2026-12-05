@@ -40,10 +40,10 @@ const averageState = subScreenState()
       </div>
       <!-- Describes the hidden drawing only: kept out of the link's name. -->
       <p aria-hidden="true" class="text-muted">
-        Moyenne de chacun des {{ AVERAGE_MONTHS }} derniers mois, le mois en cours à droite. Pas de
+        Moyennes jusqu'aux {{ AVERAGE_MONTHS }} derniers mois, le mois en cours à droite. Pas de
         barre les mois sans session terminée.
       </p>
-      <BarChart :values="average.months.map(({ score }) => score)" :max="20" tone="accent" />
+      <BarChart :values="average.months.map(({ score }) => score).filter(score => score !== null)" :max="20" tone="accent" />
     </AppTile>
   </section>
 </template>

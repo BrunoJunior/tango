@@ -69,9 +69,9 @@ export function facetCompletion(
   const readingRanks = words.filter(hasReadingFacet).map(({ rank }) => rank)
   return [
     { facet: 'meaning', ...groupCompletion(characters, kanjiMeaningCardKey, cardsByKey) },
+    { facet: 'jp_fr', ...groupCompletion(ranks, wordJpFrCardKey, cardsByKey) },
     { facet: 'fr_jp', ...groupCompletion(ranks, wordFrJpCardKey, cardsByKey) },
     { facet: 'reading', ...groupCompletion(readingRanks, wordReadingCardKey, cardsByKey) },
-    { facet: 'jp_fr', ...groupCompletion(ranks, wordJpFrCardKey, cardsByKey) },
   ]
 }
 

@@ -39,7 +39,7 @@ const answerLang = computed(() =>
 const answerLabel = computed(() => {
   if (props.item.kind === 'kanji') return 'Sens'
   if (reading.value) return 'Lecture'
-  return props.item.frenchQuestion ? 'Mot japonais' : 'Traduction'
+  return props.item.frenchQuestion ? 'Traduction Jp' : 'Traduction Fr'
 })
 
 /**
