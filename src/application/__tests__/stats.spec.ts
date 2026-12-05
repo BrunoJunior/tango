@@ -66,9 +66,9 @@ describe('loadCompletions', () => {
     ])
     expect(facets).toEqual([
       { facet: 'meaning', inProgress: 0, known: 0, mastered: 1, total: 2 },
+      { facet: 'jp_fr', inProgress: 0, known: 1, mastered: 1, total: 2 },
       { facet: 'fr_jp', inProgress: 1, known: 0, mastered: 0, total: 2 },
       { facet: 'reading', inProgress: 0, known: 1, mastered: 0, total: 1 },
-      { facet: 'jp_fr', inProgress: 0, known: 1, mastered: 1, total: 2 },
     ])
   })
 })

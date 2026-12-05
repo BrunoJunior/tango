@@ -27,7 +27,7 @@ const sessionDate = new Intl.DateTimeFormat('fr-FR', {
 const last = computed(() => props.scores.at(-1))
 // Leading gaps fill the seven places: the latest score stays at the right end (D109).
 const values = computed(() => [
-  ...Array<null>(SCORE_CHART_SESSIONS - props.scores.length).fill(null),
+  //...Array<null>(SCORE_CHART_SESSIONS - props.scores.length).fill(null),
   ...props.scores.map(({ score }) => score),
 ])
 

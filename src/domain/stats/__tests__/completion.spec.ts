@@ -108,9 +108,9 @@ describe('facetCompletion', () => {
     // FR → JP unlocks later (D101) and still counts every word: 100 % means every word.
     expect(facetCompletion(KANJI, WORDS, [])).toEqual([
       { facet: 'meaning', inProgress: 0, known: 0, mastered: 0, total: 5 },
+      { facet: 'jp_fr', inProgress: 0, known: 0, mastered: 0, total: 3 },
       { facet: 'fr_jp', inProgress: 0, known: 0, mastered: 0, total: 3 },
       { facet: 'reading', inProgress: 0, known: 0, mastered: 0, total: 2 },
-      { facet: 'jp_fr', inProgress: 0, known: 0, mastered: 0, total: 3 },
     ])
   })
 
@@ -129,14 +129,14 @@ describe('facetCompletion', () => {
 
     expect(facetCompletion(KANJI, WORDS, cards)).toEqual([
       { facet: 'meaning', inProgress: 1, known: 1, mastered: 1, total: 5 },
+      { facet: 'jp_fr', inProgress: 0, known: 1, mastered: 2, total: 3 },
       { facet: 'fr_jp', inProgress: 0, known: 0, mastered: 1, total: 3 },
       { facet: 'reading', inProgress: 1, known: 1, mastered: 0, total: 2 },
-      { facet: 'jp_fr', inProgress: 0, known: 1, mastered: 2, total: 3 },
     ])
   })
 
   it('does not count an item whose last review was Again, whatever its stability', () => {
-    const [meaning, , , jpFr] = facetCompletion(KANJI, WORDS, [
+    const [meaning, jpFr] = facetCompletion(KANJI, WORDS, [
       kanjiCard('人', 30, 'Again'),
       card(wordJpFrCardKey(1), 30, 'Again'),
     ])

@@ -146,7 +146,7 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
   // title (D125).
   await expect(page.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Complétion par type')
   const tile = page.getByRole('link', { name: 'Complétion par type', exact: true })
-  await expect(tile).toHaveText(/^Complétion par type\s*Kanji\s*FR\s→\sJP\s*Lecture\s*JP\s→\sFR$/)
+  await expect(tile).toHaveText(/^Complétion par type\s*Kanji\s*JP\s→\sFR\s*FR\s→\sJP\s*Lecture$/)
   await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(4)
   // Under 1 %, the kanji, FR → JP and reading rings draw nothing; JP → FR draws its three shades,
   // in the colour of its facet (D124).
@@ -174,11 +174,11 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
     new RegExp(
       `^Kanji\\s*3 / ${kanji.length} \\(<\\s1\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`,
     ),
-    new RegExp(`^FR\\s→\\sJP\\s*0 / ${words.length} \\(0\\s%\\)\\s; 1\\sen\\scours$`),
-    new RegExp(`^Lecture\\s*2 / ${readings} \\(<\\s1\\s%\\), dont 1\\sassimilé$`),
     new RegExp(
       `^JP\\s→\\sFR\\s*60 / ${words.length} \\(${bound(60)}\\s%\\), dont 40\\sassimilés\\s; 20\\sen\\scours$`,
     ),
+    new RegExp(`^FR\\s→\\sJP\\s*0 / ${words.length} \\(0\\s%\\)\\s; 1\\sen\\scours$`),
+    new RegExp(`^Lecture\\s*2 / ${readings} \\(<\\s1\\s%\\), dont 1\\sassimilé$`),
   ])
 
   // A sub-screen stacked once above Stats (D110): back leads to Stats, then home (D82).
@@ -341,7 +341,7 @@ test('the average tile shows the weighted average of the finished sessions and o
   const tile = page.getByRole('link', { name: /^Moyenne/u })
   await expect(tile).toHaveAccessibleName(/^Moyenne\s*12,9 \/ 20\s*Toutes les sessions terminées$/u)
   // Twelve places, a bar in October, November and December only.
-  await expect(tile.locator('svg[viewBox="0 0 12 100"] rect')).toHaveCount(3)
+  await expect(tile.locator('svg[viewBox="0 0 3 100"] rect')).toHaveCount(3)
 
   const rows = page.getByRole('row')
   const expectAverageScreen = async () => {

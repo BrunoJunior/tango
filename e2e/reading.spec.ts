@@ -86,7 +86,7 @@ test('a word answered in jp_fr gets its reading as a new item on the next study 
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
-  await page.getByRole('textbox', { name: 'Traduction (facultatif)' }).fill('enfant')
+  await page.getByRole('textbox', { name: 'Traduction Fr (facultatif)' }).fill('enfant')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expect(page.getByText('Session terminée.')).toBeVisible()

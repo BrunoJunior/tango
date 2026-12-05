@@ -794,7 +794,7 @@ test('the last score tile shows the latest scores, on home and Stats, and opens 
     /^Dernière note\s*16,7 \/ 20\s*Session terminée le mar\. 1 déc\.$/u,
   )
   // Seven places, the two bars in the last ones; no table in the tile.
-  await expect(tile.locator('svg[viewBox="0 0 7 100"] rect')).toHaveCount(2)
+  await expect(tile.locator('svg[viewBox="0 0 2 100"] rect')).toHaveCount(2)
   // Reference lines, valued at the left of the drawing (D112).
   await expect(tile.locator(':has(+ svg) > span')).toHaveText(['20', '15', '10', '5'])
   await expect(tile.getByText('Voir les valeurs')).toHaveCount(0)

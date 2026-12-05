@@ -71,7 +71,7 @@ async function startSession(page: Page): Promise<void> {
 }
 
 function answerField(page: Page) {
-  return page.getByRole('textbox', { name: 'Mot japonais (facultatif)' })
+  return page.getByRole('textbox', { name: 'Traduction Jp (facultatif)' })
 }
 
 test('a due fr_jp card asks the word from its French meaning, never showing the Japanese', async ({
