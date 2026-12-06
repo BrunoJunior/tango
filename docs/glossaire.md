@@ -76,6 +76,7 @@
 | Sens d'un texte | `splitMeanings()` | Les sens d'une liste de sens, d'une traduction ou d'une saisie : précisions entre parenthèses retirées, coupe sur « ; », « , » et « : » (D67, D100) |
 | Saisie japonaise reconnue | `matchesJapanese()` | Saisie égale à la forme kanji ou à la lecture d'un mot, hiragana et katakana confondus : pour `fr_jp` (D100, D101) ; à la lecture seule pour `reading` (D117) |
 | Mot en kana | `kanaUsual` | Mot habituellement écrit sans kanji : aucun prérequis |
+| Clé | `KanjiPart`, `parts` | Composant d'un kanji (KRADFILE) : forme réelle (`glyph`) et sens en français (`meaning`), affiché sur la ligne « Clés » de la correction (D129) |
 | Kanji prérequis | `prerequisiteKanji` | Kanji jōyō d'un mot à connaître avant son déblocage. Jamais 々 ni un kanji hors jōyō ; aucun pour un mot en kana |
 | Rang d'introduction | `introductionRank` | Position d'un kanji dans l'ordre d'apprentissage (`regles.md` §6), à partir de 1 |
 | Catégorie | `category` | Catégorie grammaticale du mot (particule, nom, verbe…), colonne du CSV |

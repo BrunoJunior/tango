@@ -9,7 +9,7 @@ const VALID = {
   strokeCount: 7,
   jlpt: 'N4',
   frequencyRank: 83,
-  parts: ['言'],
+  parts: [{ glyph: '言', meaning: 'parole' }],
   introductionRank: 1,
 }
 
@@ -36,7 +36,7 @@ describe('parseKanjiList', () => {
         kunReadings: [],
         strokeCount: 7,
         jlpt: 'N4',
-        parts: ['言'],
+        parts: [{ glyph: '言', meaning: 'parole' }],
         introductionRank: 1,
       },
     ])
@@ -64,7 +64,9 @@ describe('parseKanjiList', () => {
     ['a fractional stroke count', { ...VALID, strokeCount: 1.5 }, 'strokeCount'],
     ['an unknown JLPT level', { ...VALID, jlpt: 'N6' }, 'jlpt'],
     ['missing parts', { ...VALID, parts: undefined }, 'parts'],
-    ['an empty part', { ...VALID, parts: [''] }, 'parts'],
+    ['an empty part', { ...VALID, parts: [{ glyph: '', meaning: 'parole' }] }, 'parts'],
+    ['a part without meaning', { ...VALID, parts: [{ glyph: '言' }] }, 'parts'],
+    ['a bare character part', { ...VALID, parts: ['言'] }, 'parts'],
     ['a zero introduction rank', { ...VALID, introductionRank: 0 }, 'introductionRank'],
   ])('rejects %s and says where', (_, entry, field) => {
     const message = errorChain(() => parseKanjiList([VALID, entry]))

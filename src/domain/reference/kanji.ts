@@ -3,6 +3,12 @@ import type { Word } from './word.ts'
 export const JLPT_LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1'] as const
 export type JlptLevel = (typeof JLPT_LEVELS)[number]
 
+/** A component of a kanji (a clé, regles.md §13): its real form and its French meaning. */
+export interface KanjiPart {
+  readonly glyph: string
+  readonly meaning: string
+}
+
 /** A jōyō kanji as read from the source, before its introduction rank is known. */
 export interface KanjiEntry {
   readonly character: string
@@ -12,7 +18,7 @@ export interface KanjiEntry {
   readonly strokeCount: number
   readonly jlpt: JlptLevel | null
   readonly frequencyRank: number | null
-  readonly parts: readonly string[]
+  readonly parts: readonly KanjiPart[]
 }
 
 export interface Kanji extends KanjiEntry {

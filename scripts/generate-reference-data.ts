@@ -6,9 +6,11 @@ import { orderIntroduction } from '../src/domain/reference/kanji.ts'
 import { buildWords } from '../src/domain/reference/word.ts'
 import {
   addFrenchMeanings,
+  addPartMeanings,
   parseFrenchMeanings,
   parseKanjiJsonl,
   parseParticleNotes,
+  parseRadicals,
   parseWordsCsv,
 } from './reference-sources.ts'
 
@@ -26,8 +28,11 @@ function readSource<T>(file: string, parse: (text: string) => T): T {
 }
 
 const kanjidicEntries = readSource('joyo-kanji.jsonl', parseKanjiJsonl)
-const entries = readSource('kanji-meanings-fr.json', (text) =>
+const translatedEntries = readSource('kanji-meanings-fr.json', (text) =>
   addFrenchMeanings(kanjidicEntries, parseFrenchMeanings(text)),
+)
+const entries = readSource('radicals-fr.json', (text) =>
+  addPartMeanings(translatedEntries, parseRadicals(text)),
 )
 const rows = readSource('japonais_2000_mots_frequents.csv', parseWordsCsv)
 const particleNotes = readSource('particle-notes.json', parseParticleNotes)

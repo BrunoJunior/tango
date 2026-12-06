@@ -1,5 +1,10 @@
 import type { FuriganaSegment } from '../domain/reference/furigana.ts'
-import { JLPT_LEVELS, type JlptLevel, type Kanji } from '../domain/reference/kanji.ts'
+import {
+  JLPT_LEVELS,
+  type JlptLevel,
+  type Kanji,
+  type KanjiPart,
+} from '../domain/reference/kanji.ts'
 import type { ExampleSentence, ParticleNote, Word } from '../domain/reference/word.ts'
 // Hashed names (D122): the service worker precaches them without a cache-busting second download.
 import kanjiUrl from '../../generated/kanji.json?url'
@@ -126,9 +131,20 @@ function parseKanji(entry: unknown): QuizKanji {
     kunReadings: stringArray(fields.kunReadings, 'kunReadings', { nonEmpty: false }),
     strokeCount: positiveInteger(fields.strokeCount, 'strokeCount'),
     jlpt: nullOr(fields.jlpt, 'jlpt', jlptLevel),
-    parts: stringArray(fields.parts, 'parts', { nonEmpty: false }),
+    parts: kanjiParts(fields.parts),
     introductionRank: positiveInteger(fields.introductionRank, 'introductionRank'),
   }
+}
+
+function kanjiParts(value: unknown): readonly KanjiPart[] {
+  if (!Array.isArray(value)) throw new Error('parts: expected an array')
+  return value.map((item: unknown) => {
+    const part = record(item, 'parts')
+    return {
+      glyph: nonEmptyString(part.glyph, 'parts.glyph'),
+      meaning: nonEmptyString(part.meaning, 'parts.meaning'),
+    }
+  })
 }
 
 function jlptLevel(value: unknown, field: string): JlptLevel {
