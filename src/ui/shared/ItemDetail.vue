@@ -75,6 +75,17 @@ function readings(list: readonly string[]): readonly string[] {
         </dd>
         <dt>Traits</dt>
         <dd>{{ item.kanji.strokeCount }}</dd>
+        <template v-if="item.kanji.parts.length > 0">
+          <dt>Clés</dt>
+          <dd>
+            <template v-for="(part, position) in item.kanji.parts" :key="position">
+              <template v-if="position > 0"> · </template>
+              <span class="whitespace-nowrap"
+                ><span lang="ja">{{ part.glyph }}</span> {{ part.meaning }}</span
+              >
+            </template>
+          </dd>
+        </template>
         <template v-if="item.seenWords.length > 0">
           <dt>Mots vus</dt>
           <dd class="seen-words" lang="ja">

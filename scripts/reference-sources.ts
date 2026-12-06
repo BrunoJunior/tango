@@ -1,6 +1,11 @@
 // Parses and strictly validates the reference sources: any unexpected shape throws,
 // so a damaged source fails the build instead of shipping wrong data.
-import { JLPT_LEVELS, type JlptLevel, type KanjiEntry } from '../src/domain/reference/kanji.ts'
+import {
+  JLPT_LEVELS,
+  type JlptLevel,
+  type KanjiEntry,
+  type KanjiPart,
+} from '../src/domain/reference/kanji.ts'
 import {
   KANA_USUAL_REMARK,
   type ExampleSentence,
@@ -24,7 +29,10 @@ type CsvRecord = readonly [string, string, string, string, string, string, strin
 const OPTIONAL_COLUMNS = new Set(['Mot (kanji)', 'Remarque'])
 const KNOWN_REMARKS = new Set(['', KANA_USUAL_REMARK])
 
-export function parseKanjiJsonl(text: string): readonly KanjiEntry[] {
+/** A kanji as read from the JSONL: its parts are bare characters until addPartMeanings. */
+export type SourceKanji = Omit<KanjiEntry, 'parts'> & { readonly parts: readonly string[] }
+
+export function parseKanjiJsonl(text: string): readonly SourceKanji[] {
   const [meta, ...records] = splitLines(text).map((line, index) => {
     try {
       return asObject(JSON.parse(line), 'record')
@@ -71,14 +79,14 @@ export function parseFrenchMeanings(text: string): ReadonlyMap<string, readonly 
  * with French meanings, and every translation must go to a known kanji that has none.
  */
 export function addFrenchMeanings(
-  entries: readonly KanjiEntry[],
+  entries: readonly SourceKanji[],
   frenchMeanings: ReadonlyMap<string, readonly string[]>,
-): readonly KanjiEntry[] {
+): readonly SourceKanji[] {
   const characters = new Set(entries.map((entry) => entry.character))
   const unknown = [...frenchMeanings.keys()].filter((character) => !characters.has(character))
   if (unknown.length > 0) throw new Error(`unknown kanji ${unknown.join(' ')}`)
   const missing: string[] = []
-  const merged = entries.map((entry): KanjiEntry => {
+  const merged = entries.map((entry): SourceKanji => {
     const meanings = frenchMeanings.get(entry.character)
     if (entry.meanings.length > 0) {
       if (meanings) throw new Error(`${entry.character} already has French meanings`)
@@ -94,6 +102,47 @@ export function addFrenchMeanings(
     throw new Error(`no French meaning for ${missing.length} kanji: ${missing.join(' ')}`)
   }
   return merged
+}
+
+/** Reads our French names of the kanji parts; a part is shown as its `glyph` when it has one. */
+export function parseRadicals(text: string): ReadonlyMap<string, KanjiPart> {
+  const record = asObject(JSON.parse(text), 'the radicals')
+  return new Map(
+    Object.entries(record).map(([key, value]) => {
+      const part = singleCharacter(key)
+      try {
+        const radical = strictObject(value, ['meaning', 'glyph'])
+        return [
+          part,
+          {
+            glyph: radical.glyph === undefined ? part : singleCharacter(radical.glyph),
+            meaning: trimmedText(radical.meaning, 'meaning'),
+          },
+        ]
+      } catch (error) {
+        throw new Error(`${part}: ${errorMessage(error)}`, { cause: error })
+      }
+    }),
+  )
+}
+
+/**
+ * Gives each part of the kanji its glyph and French meaning. Every part must have a radical
+ * entry, and every entry must be used by a kanji.
+ */
+export function addPartMeanings(
+  entries: readonly SourceKanji[],
+  radicals: ReadonlyMap<string, KanjiPart>,
+): readonly KanjiEntry[] {
+  const parts = new Set(entries.flatMap((entry) => entry.parts))
+  const missing = [...parts].filter((part) => !radicals.has(part))
+  if (missing.length > 0) throw new Error(`no meaning for the part ${missing.join(' ')}`)
+  const unused = [...radicals.keys()].filter((part) => !parts.has(part))
+  if (unused.length > 0) throw new Error(`unused radicals ${unused.join(' ')}`)
+  return entries.map((entry) => ({
+    ...entry,
+    parts: entry.parts.map((part) => radicals.get(part) as KanjiPart),
+  }))
 }
 
 /** Reads our particle notes; buildWords checks that they match the particles of the CSV. */
@@ -152,7 +201,7 @@ export function parseWordsCsv(text: string): readonly WordRow[] {
   return sorted
 }
 
-function toKanjiEntries(record: Record<string, unknown>): KanjiEntry[] {
+function toKanjiEntries(record: Record<string, unknown>): SourceKanji[] {
   if (record.t === 'f') return [] // Non-jōyō frequency entry: not part of the reference.
   if (record.t !== 'k') throw new Error(`unknown line type ${JSON.stringify(record.t)}`)
   const meanings = asObject(record.mean, 'mean')

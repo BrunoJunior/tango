@@ -9,9 +9,11 @@ import {
 import { buildWords, hasReadingFacet } from '../../src/domain/reference/word.ts'
 import {
   addFrenchMeanings,
+  addPartMeanings,
   parseFrenchMeanings,
   parseKanjiJsonl,
   parseParticleNotes,
+  parseRadicals,
   parseWordsCsv,
 } from '../reference-sources.ts'
 
@@ -232,6 +234,66 @@ describe('addFrenchMeanings', () => {
   })
 })
 
+describe('parseRadicals', () => {
+  it('reads the meaning of each part, shown as itself unless a real form is given', () => {
+    expect(
+      parseRadicals('{"人":{"meaning":"homme"},"化":{"meaning":"homme","glyph":"亻"}}'),
+    ).toEqual(
+      new Map([
+        ['人', { glyph: '人', meaning: 'homme' }],
+        ['化', { glyph: '亻', meaning: 'homme' }],
+      ]),
+    )
+  })
+
+  it.each([
+    ['invalid JSON', '{', 'JSON'],
+    ['a non-object', '[]', 'the radicals must be an object'],
+    ['a multi-character key', '{"人人":{"meaning":"homme"}}', 'must be a single character'],
+    ['a non-object entry', '{"人":"homme"}', '人: expected an object'],
+    ['no meaning', '{"人":{}}', '人: meaning must be a non-empty string'],
+    ['a meaning with spaces', '{"人":{"meaning":" homme"}}', '人: meaning must be a non-empty'],
+    [
+      'a multi-character glyph',
+      '{"人":{"meaning":"homme","glyph":"亻亻"}}',
+      'must be a single character',
+    ],
+    ['an unknown field', '{"人":{"meaning":"homme","sens":"x"}}', '人: unknown field "sens"'],
+  ])('rejects %s', (_, text, message) => {
+    expect(() => parseRadicals(text)).toThrow(message)
+  })
+})
+
+describe('addPartMeanings', () => {
+  const entries = parseKanjiJsonl(jsonl({ ...KANJI, parts: ['化', '人'] }))
+  const radicals = new Map([
+    ['化', { glyph: '亻', meaning: 'homme' }],
+    ['人', { glyph: '人', meaning: 'homme' }],
+  ])
+
+  it('turns the parts into glyphs with their meaning', () => {
+    expect(addPartMeanings(entries, radicals)[0]?.parts).toEqual([
+      { glyph: '亻', meaning: 'homme' },
+      { glyph: '人', meaning: 'homme' },
+    ])
+  })
+
+  it.each([
+    [
+      'a part without meaning',
+      new Map([['人', { glyph: '人', meaning: 'homme' }]]),
+      'no meaning for the part 化',
+    ],
+    [
+      'a source entry no kanji uses',
+      new Map([...radicals, ['口', { glyph: '口', meaning: 'bouche' }]]),
+      'unused radicals 口',
+    ],
+  ])('rejects %s', (_, map, message) => {
+    expect(() => addPartMeanings(entries, map)).toThrow(message)
+  })
+})
+
 describe('parseParticleNotes', () => {
   const note = {
     rank: 1,
@@ -296,6 +358,8 @@ describe('the real sources', () => {
   const translations = read('kanji-meanings-fr.json')
   const frenchMeanings = parseFrenchMeanings(translations)
   const kanji = addFrenchMeanings(parseKanjiJsonl(read('joyo-kanji.jsonl')), frenchMeanings)
+  const radicals = read('radicals-fr.json')
+  const kanjiWithParts = addPartMeanings(kanji, parseRadicals(radicals))
   const joyo = new Set(kanji.map((entry) => entry.character))
   const words = buildWords(
     parseWordsCsv(read('japonais_2000_mots_frequents.csv')),
@@ -322,6 +386,13 @@ describe('the real sources', () => {
     expect(translations.match(/^ {2}"/gmu)).toHaveLength(frenchMeanings.size)
   })
 
+  it('give a meaning to every part, each radical once and used', () => {
+    expect(kanjiWithParts.every((entry) => entry.parts.every((part) => part.meaning !== ''))).toBe(
+      true,
+    )
+    expect(radicals.match(/^ {2}"/gmu)).toHaveLength(parseRadicals(radicals).size)
+  })
+
   it('give French meanings to every kanji', () => {
     expect(kanji.filter((entry) => entry.meanings.length === 0)).toEqual([])
   })
@@ -341,8 +412,8 @@ describe('the real sources', () => {
 
   // A data change leaving an item without 3 wrong choices fails here, not in a session (D66).
   it('give every kanji and every word, both ways, 4 distinct choices', () => {
-    for (const entry of kanji) {
-      expect(new Set(kanjiChoices(entry, kanji, Math.random).choices).size).toBe(4)
+    for (const entry of kanjiWithParts) {
+      expect(new Set(kanjiChoices(entry, kanjiWithParts, Math.random).choices).size).toBe(4)
     }
     for (const word of words) {
       expect(new Set(wordChoices(word, words, Math.random).choices).size).toBe(4)

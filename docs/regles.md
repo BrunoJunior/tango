@@ -273,6 +273,7 @@ Validé :
 - Sens en français (pour les 149 kanji que KANJIDIC2 ne donne qu'en anglais, nos traductions, D69).
 - Lectures on et kun, pour information (pas de quiz dessus). Validé (D74) : les okurigana d'une lecture kun sont entre parenthèses (い.う s'affiche い（う）) ; le tiret d'un préfixe ou d'un suffixe devient 〜 (-り : 〜り, なに- : なに〜), en on comme en kun.
 - Nombre de traits.
+- Validé (D129) : les **clés** du kanji (ses composants KRADFILE : 241 composants distincts, dont une vingtaine hors des 214 clés Kangxi), chacune avec sa forme réelle et son sens en français (`亻 homme · 匕 cuillère`), sur la ligne « Clés » après « Traits ». Aucun composant : pas de ligne. Affichage seul : les quiz utilisent toujours les composants pour choisir les mauvaises réponses (D66).
 - 2 ou 3 mots déjà vus qui utilisent ce kanji, avec furigana. Validé (D73) : au plus 3 mots qui ont ce kanji parmi leurs kanji prérequis (donc pas les mots en kana) et qui ont déjà une carte `jp_fr` au début de la session (statut `vu` ou mieux, tout sauf `nouveau`), les plus fréquents d'abord (rang du CSV). Aucun mot vu : la ligne « Mots vus » n'apparaît pas. Affichage seul : aucun effet sur les quiz.
 
 **Mot** :
