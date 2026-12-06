@@ -63,7 +63,7 @@ export function parseFrenchMeanings(text: string): ReadonlyMap<string, readonly 
   const record = asObject(JSON.parse(text), 'the translations')
   return new Map(
     Object.entries(record).map(([key, value]) => {
-      const character = singleCharacter(key)
+      const character = singleCharacter(key, 'key')
       const meanings = optionalStrings(value, character)
       if (meanings.length === 0) throw new Error(`${character} has no meaning`)
       if (meanings.some((meaning) => meaning === '' || meaning !== meaning.trim())) {
@@ -109,13 +109,13 @@ export function parseRadicals(text: string): ReadonlyMap<string, KanjiPart> {
   const record = asObject(JSON.parse(text), 'the radicals')
   return new Map(
     Object.entries(record).map(([key, value]) => {
-      const part = singleCharacter(key)
+      const part = singleCharacter(key, 'key')
       try {
         const radical = strictObject(value, ['meaning', 'glyph'])
         return [
           part,
           {
-            glyph: radical.glyph === undefined ? part : singleCharacter(radical.glyph),
+            glyph: radical.glyph === undefined ? part : singleCharacter(radical.glyph, 'glyph'),
             meaning: trimmedText(radical.meaning, 'meaning'),
           },
         ]
@@ -207,7 +207,7 @@ function toKanjiEntries(record: Record<string, unknown>): SourceKanji[] {
   const meanings = asObject(record.mean, 'mean')
   return [
     {
-      character: singleCharacter(record.c),
+      character: singleCharacter(record.c, 'c'),
       // Empty when KANJIDIC2 only gives English meanings: addFrenchMeanings fills them.
       meanings: optionalStrings(meanings.fr, 'mean.fr'),
       onReadings: optionalStrings(record.on, 'on'),
@@ -311,9 +311,9 @@ function optionalStrings(value: unknown, field: string): readonly string[] {
   return value
 }
 
-function singleCharacter(value: unknown): string {
+function singleCharacter(value: unknown, field: string): string {
   if (typeof value !== 'string' || [...value].length !== 1) {
-    throw new Error(`c must be a single character, got ${JSON.stringify(value)}`)
+    throw new Error(`${field} must be a single character, got ${JSON.stringify(value)}`)
   }
   return value
 }
