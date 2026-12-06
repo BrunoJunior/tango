@@ -24,6 +24,8 @@ function seededRandom(): () => number {
   }
 }
 
+const part = (glyph: string, meaning = glyph) => ({ glyph, meaning })
+
 function kanji(meanings: string[], fields: Partial<ChoiceKanji> = {}): ChoiceKanji {
   return { meanings, jlpt: 'N3', parts: [], ...fields }
 }
@@ -33,7 +35,7 @@ function word(translation: string, category = 'nom'): ChoiceWord {
 }
 
 describe('kanjiChoices', () => {
-  const answer = kanji(['avoir', 'tenir'], { parts: ['寸', '土', '扎'] })
+  const answer = kanji(['avoir', 'tenir'], { parts: [part('寸'), part('土'), part('扎')] })
 
   it('offers the meanings of the kanji and 3 others, each as one text', () => {
     const pool = [answer, kanji(['un']), kanji(['deux', 'second']), kanji(['trois'])]
@@ -44,13 +46,23 @@ describe('kanjiChoices', () => {
     })
   })
 
+  it('does not count parts sharing a glyph but not a meaning as shared (阝)', () => {
+    const hill = kanji(['hill'], { parts: [part('阝', 'colline')] })
+    const village = kanji(['village'], { jlpt: 'N1', parts: [part('阝', 'village')] })
+    const others = Array.from({ length: 10 }, (_, index) => kanji([`other ${index}`]))
+    const pool = [hill, village, ...others]
+
+    // Counting the glyph alone, the village would be among the 10 closest: it is the 11th.
+    expect(kanjiChoices(hill, pool, KEEP_ORDER).choices).not.toContain('village')
+  })
+
   it('prefers the kanji sharing the most parts, then the same JLPT level, then any', () => {
     const pool = [
       kanji(['other level'], { jlpt: 'N1' }),
       kanji(['same level']),
-      kanji(['one part'], { parts: ['木', '寸'] }),
+      kanji(['one part'], { parts: [part('木'), part('寸')] }),
       answer,
-      kanji(['two parts'], { parts: ['寸', '土'] }),
+      kanji(['two parts'], { parts: [part('寸'), part('土')] }),
     ]
 
     expect(kanjiChoices(answer, pool, KEEP_ORDER).choices).toEqual([
@@ -63,7 +75,7 @@ describe('kanjiChoices', () => {
 
   it('draws the wrong choices among the 10 closest kanji sharing no meaning', () => {
     // Kanji n shares 13 - n parts with the answer: a strict ranking, closest first.
-    const parts = Array.from({ length: 13 }, (_, index) => `p${index}`)
+    const parts = Array.from({ length: 13 }, (_, index) => part(`p${index}`))
     const answer = kanji(['avoir'], { parts })
     const ranked = Array.from({ length: 12 }, (_, index) =>
       kanji([`rang ${index + 1}`], { parts: parts.slice(0, 12 - index) }),
@@ -94,7 +106,7 @@ describe('kanjiChoices', () => {
   it('completes with the next candidates when the 10 closest share a meaning', () => {
     const pool = [
       ...Array.from({ length: 10 }, (_, index) =>
-        kanji(['un', `sens ${index + 1}`], { parts: ['寸'] }),
+        kanji(['un', `sens ${index + 1}`], { parts: [part('寸')] }),
       ),
       kanji(['deux']),
       kanji(['trois']),

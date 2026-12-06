@@ -1,4 +1,4 @@
-import type { KanjiEntry } from '../reference/kanji.ts'
+import type { KanjiEntry, KanjiPart } from '../reference/kanji.ts'
 import { hasReadingFacet, type Word } from '../reference/word.ts'
 import { writtenForm } from '../reference/question-form.ts'
 import { shuffle } from './session.ts'
@@ -29,7 +29,10 @@ export function kanjiChoices<K extends ChoiceKanji>(
   allKanji: readonly K[],
   random: () => number,
 ): MultipleChoice {
-  const sharedParts = (other: K) => other.parts.filter((part) => kanji.parts.includes(part)).length
+  // Two parts can share a glyph with different meanings (阝, hill or village): compare both.
+  const partKey = ({ glyph, meaning }: KanjiPart) => `${glyph} ${meaning}`
+  const ownParts = new Set(kanji.parts.map(partKey))
+  const sharedParts = (other: K) => other.parts.filter((part) => ownParts.has(partKey(part))).length
   const ranked = shuffle(allKanji, random)
     .map((other) => ({
       other,

@@ -28,7 +28,7 @@ const { ICHI, SAN, OTHERS } = vi.hoisted(() => {
     kunReadings: [],
     strokeCount: 1,
     jlpt: 'N5',
-    parts: [character],
+    parts: [{ glyph: character, meaning }],
     introductionRank,
   })
   return {
