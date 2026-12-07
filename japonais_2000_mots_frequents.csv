@@ -1,11 +1,11 @@
 Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traduction de l’exemple (FR),Remarque,Fréquence (par million)
 1,,の,particule,particule possessive (« de ») ; nominalisation ; fin de phrase explicative,これは私の本です。,C’est mon livre.,,54867.3
 2,,に,particule,"particule de lieu/temps/but : à, en, dans, vers, pour",彼は日曜日に部屋を掃除した。,Il a nettoyé sa chambre dimanche.,,37080.0
-3,,て,particule,"forme en -te : et, puis, car (relie verbes et propositions)",私たちの市の動物園は大きくて新しい。,Le zoo de notre ville est grand et neuf.,,35852.7
+3,,て,particule,"et (forme verbale), puis, car (relie verbes et propositions)",私たちの市の動物園は大きくて新しい。,Le zoo de notre ville est grand et neuf.,,35852.7
 4,為る,する,verbe irrégulier,faire ; pratiquer ; coûter,私は毎朝運動をする。,Je fais de l’exercice tous les matins.,Écrit surtout en kana,29646.0
 5,,は,particule,particule du thème (« quant à… ») ; contraste,あの犬はしっぽが短い。,Ce chien a la queue courte.,,29199.2
 6,,だ,copule,copule : être (style neutre),これは本だ。,C’est un livre.,,28195.3
-7,,た,auxiliaire,marque du passé / de l’accompli (-ta),昨日、映画を見た。,"Hier, j’ai regardé un film.",,28142.5
+7,,た,auxiliaire,marque du passé / de l’accompli,昨日、映画を見た。,"Hier, j’ai regardé un film.",,28142.5
 8,,が,particule,particule du sujet ; mais,雨が降っている。,Il pleut.,,26991.9
 9,,を,particule,particule de l’objet direct,私は毎朝コーヒーを飲む。,Je bois du café tous les matins.,,25755.5
 10,,で,particule,"particule de lieu d’action / de moyen : à, dans, avec, par",私は図書館で勉強した。,J’ai étudié à la bibliothèque.,,22590.8
@@ -14,7 +14,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 13,,も,particule,aussi ; même ; ni… ni… (avec négation),アンデルセンも犬を恐がった。,Andersen aussi avait peur des chiens.,,13742.8
 14,,か,particule,particule interrogative ; ou,どこへ行ったらよいのかわからない。,Je ne sais pas où aller.,,10762.1
 15,,ます,auxiliaire (poli),suffixe de politesse (forme polie du verbe),毎朝、七時に起きます。,Je me lève à sept heures tous les matins.,,9069.9
-16,,ず,auxiliaire,sans (faire) ; négation littéraire (-zu),彼は煙草も吸わず、酒も飲まない。,Il ne fume pas et ne boit pas non plus.,,9059.2
+16,,ず,auxiliaire,sans (faire) ; négation littéraire,彼は煙草も吸わず、酒も飲まない。,Il ne fume pas et ne boit pas non plus.,,9059.2
 17,居る,いる,verbe (ichidan),"être, se trouver (êtres animés) ; -te iru : être en train de",庭に犬がいる。,Il y a un chien dans le jardin.,Écrit surtout en kana,8614.3
 18,,です,copule,copule polie : être,私は学生です。,Je suis étudiant.,,7600.4
 19,,れる,auxiliaire (passif),suffixe du passif / potentiel (verbes en -u),犬に噛まれた。,J’ai été mordu par un chien.,,7405.9
@@ -25,14 +25,14 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 24,事,こと,nom,"chose (abstraite), fait ; le fait de",「Ｕ．Ｆ．Ｏとは何を表しているの」「未確認飛行物体のことだと思う」,« Que signifie UFO ? » « Je crois que ça veut dire objet volant non identifié. »,Écrit surtout en kana,5480.6
 25,言う,いう,verbe (godan),dire ; s’appeler,この動物は日本語で何と言いますか。,Comment dit-on cet animal en japonais ?,,5225.9
 26,,ね,particule,particule finale : n’est-ce pas ?,いいお天気ですね。,"Il fait beau, n’est-ce pas ?",,4713.4
-27,,てる,auxiliaire / suffixe verbal,contraction de -te iru : être en train de,今、何してるの？,Qu’est-ce que tu fais en ce moment ?,,4278.5
+27,,てる,auxiliaire / suffixe verbal,être en train de (contraction),今、何してるの？,Qu’est-ce que tu fais en ce moment ?,,4278.5
 28,人,ひと,nom,"personne, être humain, gens",人は意識のある生き物だ。,L’homme est un être doué de conscience.,,3713.5
 29,良い,よい,adjectif en -i,"bon, bien",私にはよい友達が数人いる。,J’ai quelques bons amis.,,3681.1
-30,御,お,préfixe,préfixe honorifique / poli (o-),お茶を飲みますか。,Voulez-vous du thé ?,Écrit surtout en kana,3670.8
+30,御,お,préfixe,préfixe honorifique / poli,お茶を飲みますか。,Voulez-vous du thé ?,Écrit surtout en kana,3670.8
 31,見る,みる,verbe (ichidan),"voir, regarder",１０ページの５行目をみなさい。,Regardez la ligne 5 de la page 10.,,2870.2
 32,,や,particule,et (énumération non exhaustive) ; copule dialectale,机の上に本やペンがあります。,"Il y a des livres, des stylos, etc. sur le bureau.",,2864.4
 33,来る,くる,verbe irrégulier,"venir, arriver",１０時までに来ます。,Je viendrai avant 10 heures.,Écrit surtout en kana,2643.3
-34,,そう,interjection,"ainsi, comme ça ; (-sou) avoir l’air de",もう私は大人だから、そうは考えない。,"Je suis adulte maintenant, donc je ne pense plus comme ça.",,2575.3
+34,,そう,interjection,"ainsi, comme ça ; avoir l’air de",もう私は大人だから、そうは考えない。,"Je suis adulte maintenant, donc je ne pense plus comme ça.",,2575.3
 35,日,ひ,nom,jour ; soleil,この服は寒い冬の日には向かない。,Ce vêtement ne convient pas aux froides journées d’hiver.,,2548.7
 36,何,なに,pronom,"quoi, que, quel",今のアナウンスは何だったのですか。,Qu’était cette annonce à l’instant ?,,2529.5
 37,思う,おもう,verbe (godan),"penser, croire",状況は深刻だと思いますか。,Pensez-vous que la situation soit grave ?,,2462.9
@@ -40,11 +40,11 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 39,,これ,pronom,"ceci, ça (près de moi)",これは兄です。かっこいいですね。,"C’est mon grand frère. Il est classe, n’est-ce pas ?",,2359.2
 40,行く,いく,verbe (godan),aller,お母さん、泳ぎに行ってもいい？,"Maman, je peux aller nager ?",,2314.3
 41,,この,adjectif prénominal,"ce, cette (près de moi)",このコップをミルクで満たした。,J’ai rempli ce verre de lait.,,2263.7
-42,,たい,adjectif en -i,vouloir (faire) (-tai),私は彼女を知らないしまた知りたいとも思わない。,Je ne la connais pas et je ne veux pas non plus la connaître.,,2235.0
+42,,たい,adjectif en -i,vouloir (faire),私は彼女を知らないしまた知りたいとも思わない。,Je ne la connais pas et je ne veux pas non plus la connaître.,,2235.0
 43,,けれど,particule,"mais, cependant",高いけれど、買います。,"C’est cher, mais je l’achète.",,2217.3
 44,,その,interjection,"ce, cette (près de toi / dont on parle)",毎日、放課後に私はその本屋で彼女を待った。,"Chaque jour après les cours, je l’attendais dans cette librairie.",,2159.0
-45,,ば,particule,si (forme conditionnelle -ba),急げば間に合う。,"Si on se dépêche, on sera à l’heure.",,2155.2
-46,様,よう,nom,"manière, façon ; (-you da) il semble que",ケンは人懐っこい人であるようだ。,Ken semble être quelqu’un de sociable.,Écrit surtout en kana,2044.1
+45,,ば,particule,si (forme conditionnelle),急げば間に合う。,"Si on se dépêche, on sera à l’heure.",,2155.2
+46,様,よう,nom,"manière, façon ; (+ da) il semble que",ケンは人懐っこい人であるようだ。,Ken semble être quelqu’un de sociable.,Écrit surtout en kana,2044.1
 47,物,もの,nom,"chose, objet",遠まわしに物を言うな。,Ne parle pas par détours.,,1916.1
 48,,それ,pronom,cela (près de toi),万一それが起これば、君はどうしますか。,"Si cela arrivait, que ferais-tu ?",,1905.4
 49,年,ねん,nom,année,彼は四年刑期のところを二年で釈放された。,"Condamné à quatre ans, il a été libéré au bout de deux.",,1870.4
@@ -82,15 +82,15 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 81,又,また,adverbe,de nouveau ; aussi ; et,ジムもまたパーティーに来ます。,Jim viendra lui aussi à la fête.,Écrit surtout en kana,952.2
 82,使う,つかう,verbe (godan),"utiliser, employer",お湯を全部使わないで。,N’utilise pas toute l’eau chaude.,,945.4
 83,前,まえ,adverbe,devant ; avant,我が家の前には狭い庭があります。,"Devant chez nous, il y a un petit jardin.",,940.3
-84,,つ,compteur,compteur général (-tsu) ; … ans,りんごを三つください。,"Trois pommes, s’il vous plaît.",,921.2
+84,,つ,compteur,compteur général; … ans,りんごを三つください。,"Trois pommes, s’il vous plaît.",,921.2
 85,時間,じかん,nom,temps ; heure(s) (durée),いつだって読書の時間は見つけられる。,On peut toujours trouver du temps pour lire.,,916.0
-86,等,ら,suffixe,suffixe du pluriel (-ra) ; et autres,諸君らのたゆまぬ努力と労働によって、ついに我らがアジトが完成した！！,"Grâce à vos efforts et à votre travail infatigables, notre repaire est enfin terminé !!",Écrit surtout en kana,875.2
+86,等,ら,suffixe,suffixe du pluriel ; et autres,諸君らのたゆまぬ努力と労働によって、ついに我らがアジトが完成した！！,"Grâce à vos efforts et à votre travail infatigables, notre repaire est enfin terminé !!",Écrit surtout en kana,875.2
 87,依る,よる,verbe (godan),"dépendre de ; se baser sur (によって : selon, par)",値段は品質によって違います。,Le prix varie selon la qualité.,Écrit surtout en kana,871.5
 88,達,たち,suffixe,suffixe du pluriel (personnes),１０人の囚人たちが脱獄した。,Dix prisonniers se sont évadés.,Écrit surtout en kana,859.4
 89,下さる,くださる,verbe (godan),donner (honorifique) ; (-te kudasai) s’il vous plaît,もう一度言ってくださいますか。,"Pourriez-vous répéter, s’il vous plaît ?",Écrit surtout en kana,844.3
 90,話,はなし,nom,"histoire, conversation, discussion",人の話に水を差さないでくれ。,Ne viens pas gâcher la conversation des autres.,,835.7
 91,知る,しる,verbe (godan),"savoir, connaître",あなたは１９９０年から彼女を知っているのですか？,Vous la connaissez depuis 1990 ?,,814.1
-92,御,ご,préfixe,préfixe honorifique (go-),ご家族はお元気ですか。,Votre famille va bien ?,Écrit surtout en kana,760.8
+92,御,ご,préfixe,préfixe honorifique,ご家族はお元気ですか。,Votre famille va bien ?,Écrit surtout en kana,760.8
 93,持つ,もつ,verbe (godan),"tenir, porter ; posséder",彼は手にペンを持っていた。,Il tenait un stylo à la main.,,758.6
 94,置く,おく,verbe (godan),"poser, mettre ; laisser",それをテーブルの上に置きなさい。,Pose ça sur la table.,,753.4
 95,取る,とる,verbe (godan),prendre ; saisir ; obtenir,お皿に取ったものは全部食べなさい。,Mange tout ce que tu t’es servi dans ton assiette.,,736.6
@@ -98,7 +98,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 97,皆,みんな,pronom,"tous, tout le monde",生徒達はみんな家に帰りました。,Les élèves sont tous rentrés chez eux.,Écrit surtout en kana,726.7
 98,考える,かんがえる,verbe (ichidan),"penser, réfléchir, considérer",あなたは家族の事を考えるべきです。,Tu devrais penser à ta famille.,,723.3
 99,分,ぶん,nom,"part, portion ; (aussi : minute)",これが君の分のケーキだよ。,Voici ta part de gâteau.,,709.6
-100,,たり,auxiliaire / suffixe verbal,-tari… -tari : énumération d’actions,休みの日は、本を読んだり映画を見たりします。,"Pendant mes jours de congé, je lis, je regarde des films, etc.",,708.9
+100,,たり,auxiliaire / suffixe verbal,énumération d’actions,休みの日は、本を読んだり映画を見たりします。,"Pendant mes jours de congé, je lis, je regarde des films, etc.",,708.9
 101,本当,ほんとう,nom / adjectif en -na,"vérité ; vrai, réel",その悪い知らせは残念ながら本当だ。,Cette mauvaise nouvelle est malheureusement vraie.,,707.2
 102,入る,はいる,verbe (godan),entrer ; rejoindre ; contenir,彼は大学へ進まず実業界に入った。,Il n’est pas allé à l’université et est entré dans le monde des affaires.,,689.1
 103,二,に,nombre,"deux, 2",その穴は直径二メートルです。,Ce trou fait deux mètres de diamètre.,,682.8
@@ -110,8 +110,8 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 109,所,ところ,suffixe,"endroit, lieu ; moment (où…)",驚かない所をみると知ってたのね。,"À voir que tu n’es pas surpris, tu le savais, n’est-ce pas ?",Écrit surtout en kana,652.4
 110,円,えん,nom,yen ; cercle,これは100万円の価値がある。,Ça vaut un million de yens.,,632.9
 111,好き,すき,nom / adjectif en -na,"aimer, apprécié (adj. en -na)",「ケーキはお好きですか」「はい、好きです」,"« Aimez-vous les gâteaux ? » « Oui, j’aime ça. »",,629.1
-112,仕舞う,しまう,verbe (godan),finir complètement ; (-te shimau) faire par mégarde / avec regret,買い物を済ませてしまったら電話します。,"Quand j’aurai fini mes courses, je t’appellerai.",Écrit surtout en kana,625.4
-113,,な,particule,particule finale (« hein ») ; interdiction (-na),あっちへ行きな、ぼうや。,"Va-t’en, petit.",,625.1
+112,仕舞う,しまう,verbe (godan),finir complètement ; (-te ~) faire par mégarde / avec regret,買い物を済ませてしまったら電話します。,"Quand j’aurai fini mes courses, je t’appellerai.",Écrit surtout en kana,625.4
+113,,な,particule,particule finale (« hein ») ; interdiction,あっちへ行きな、ぼうや。,"Va-t’en, petit.",,625.1
 114,聞く,きく,verbe (godan),"écouter, entendre ; demander",音楽が好きで、毎日聴いています。,J’aime la musique et j’en écoute tous les jours.,,622.5
 115,,そんな,interjection,"un tel, comme ça (près de toi)",そんなことを言う人は嫌いだ。,Je n’aime pas les gens qui disent des choses pareilles.,,621.6
 116,,ああ,interjection,"ah ! oh ! ; ainsi, comme ça",ああ悲しい。,"Ah, que je suis triste.",,621.2
@@ -138,7 +138,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 137,必要,ひつよう,nom / adjectif en -na,nécessaire ; besoin,歯医者に行く必要はないですよ。,Il n’est pas nécessaire d’aller chez le dentiste.,,537.4
 138,,あなた,pronom,"tu, vous (2e personne) ; chéri(e)",あなたの名前は何ですか。,Comment vous appelez-vous ?,,534.8
 139,万,まん,nombre,dix mille (10 000),４０万ガロンの石油がパイプラインから溢れ出た。,400 000 gallons de pétrole se sont déversés du pipeline.,,529.7
-140,貰う,もらう,verbe (godan),recevoir ; (-te morau) se faire faire,それじゃ、僕はチキンをもらいましょう。,"Alors, je prendrai le poulet.",Écrit surtout en kana,525.6
+140,貰う,もらう,verbe (godan),recevoir ; (-te ~) se faire faire,それじゃ、僕はチキンをもらいましょう。,"Alors, je prendrai le poulet.",Écrit surtout en kana,525.6
 141,,なんて,particule,des choses comme ; quelle… ! ; dire que…,１週間でそのレポートを仕上げるなんて不可能だ。,"Finir ce rapport en une semaine, c’est impossible.",,525.0
 142,本,ほん,préfixe,livre ; (compteur d’objets longs),昨日はその本を８０ページまで読んだ。,"Hier, j’ai lu ce livre jusqu’à la page 80.",,524.5
 143,県,けん,nom,préfecture,チューリップは、私たちの県の県花です。,La tulipe est la fleur de notre préfecture.,,520.6
@@ -162,11 +162,11 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 161,同じ,おなじ,adjectif en -na,"même, identique",ジャズが使う音符は、バッハが使ったのと同じだ,Les notes utilisées par le jazz sont les mêmes que celles utilisées par Bach.,,462.8
 162,問題,もんだい,nom,"problème, question",あなたはどのようにしてその問題を解いたのですか。,Comment avez-vous résolu ce problème ?,,458.9
 163,彼,かれ,pronom,"il, lui ; petit ami",彼のスイングは実に見事だ。,Son swing est vraiment superbe.,,454.3
-164,,ちゃう,verbe (godan),"(-te chau) finir par, faire par mégarde",彼女にばっちりキスされちゃったよ。,Elle m’a carrément embrassé !,,453.7
+164,,ちゃう,verbe (godan),"(-te ~) finir par, faire par mégarde",彼女にばっちりキスされちゃったよ。,Elle m’a carrément embrassé !,,453.7
 165,三,さん,nombre,"trois, 3",彼は手荷物が三個あった。,Il avait trois bagages à main.,,444.0
 166,系,けい,nom,système ; lignée ; type,Windows系ＯＳではアドミニストレーターアカウントがルートに相当する。,"Sur les systèmes de type Windows, le compte administrateur correspond à root.",,441.6
 167,手,て,nom,"main ; moyen, méthode",こちらに来るように手で合図した。,Il m’a fait signe de la main de venir.,,437.7
-168,訳,わけ,nom,"raison, cause ; (wake dewa nai) ce n’est pas que",そういうわけで私はこんなに早く帰って来たのです。,C’est pour cette raison que je suis rentré si tôt.,,430.3
+168,訳,わけ,nom,"raison, cause ; (~ dewa nai) ce n’est pas que",そういうわけで私はこんなに早く帰って来たのです。,C’est pour cette raison que je suis rentré si tôt.,,430.3
 169,国,くに,nom,pays ; patrie,その王がその国を治めていた。,Ce roi gouvernait le pays.,,427.8
 170,,ゲーム,nom,jeu,私達はいろいろなゲームをした。,Nous avons fait toutes sortes de jeux.,,426.8
 171,子,こ,nom,enfant,その子は母親に甘えた。,L’enfant s’est blotti contre sa mère.,,423.5
@@ -178,7 +178,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 177,,ながら,particule,tout en (faisant) ; bien que,彼女は身振りを交えながら演説した。,Elle a prononcé son discours en s’aidant de gestes.,,410.4
 178,,どこ,pronom,où,あなたはどこでテレビを見ますか。,Où regardez-vous la télévision ?,,410.3
 179,情報,じょうほう,nom,"information, renseignement",この情報は正しいか。,Cette information est-elle exacte ?,,410.0
-180,力,りょく,suffixe,"force, capacité (suffixe : -ryoku)",集中力が足りない。,Il me manque de la concentration.,,407.6
+180,力,りょく,suffixe,"force, capacité (suffixe)",集中力が足りない。,Il me manque de la concentration.,,407.6
 181,,ただ,nom,seulement ; gratuit ; ordinaire,私はただの名無しの権兵衛です。,Je ne suis qu’un parfait inconnu.,,405.5
 182,可能,かのう,nom / adjectif en -na,"possible, faisable",明日までに終えることは可能ですか。,Est-il possible de finir d’ici demain ?,,398.5
 183,関係,かんけい,nom / verbe en suru,"rapport, relation, lien",これとあれはどういう関係があるの。,Quel rapport y a-t-il entre ceci et cela ?,,398.0
@@ -189,13 +189,13 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 188,読む,よむ,verbe (godan),lire,ミルトンの作品を読んだことがありますか。,Avez-vous déjà lu des œuvres de Milton ?,,391.3
 189,,しかし,conjonction,"mais, cependant",高い。しかし、品質はいい。,C’est cher. Mais la qualité est bonne.,,388.9
 190,,ほど,adverbe,"environ ; mesure, degré ; autant que",２０ほどの問題で意見の一致をみている。,Un accord a été trouvé sur une vingtaine de questions.,,388.6
-191,知れる,しれる,verbe (ichidan),être connu ; (かもしれない) peut-être,彼は来るかもしれない。,Il viendra peut-être.,,384.0
+191,知れる,しれる,verbe (ichidan),être connu ; peut-être,彼は来るかもしれない。,Il viendra peut-être.,,384.0
 192,,あっ,interjection,ah ! oh ! (surprise),あ！まずい！ガソリンが切れてきた。,Ah ! Zut ! On commence à manquer d’essence.,,383.6
 193,車,くるま,nom,"voiture, véhicule",車を運転する時はいくら注意してもしすぎることはない。,On n’est jamais trop prudent quand on conduit.,,380.6
 194,見える,みえる,verbe (ichidan),"être visible, se voir ; sembler",山がはっきり見える。,On voit clairement la montagne.,,380.3
 195,,そこ,pronom,là (près de toi),１時間以内にそこに着くでしょう。,Nous y serons dans l’heure.,,377.7
 196,間,あいだ,adverbe,entre ; pendant ; intervalle,彼はメアリーとトムの間に座った。,Il s’est assis entre Mary et Tom.,,376.7
-197,,まま,adverbe,tel quel ; (sono mama) en l’état,彼は会議中ずっと黙ったままだった。,Il est resté silencieux pendant toute la réunion.,,370.7
+197,,まま,adverbe,tel quel ; en l’état,彼は会議中ずっと黙ったままだった。,Il est resté silencieux pendant toute la réunion.,,370.7
 198,上げる,あげる,verbe (ichidan),lever ; donner ; augmenter ; terminer,手を上げてください。,"Levez la main, s’il vous plaît.",,370.1
 199,一,ひと,préfixe,un (dans les composés),一休みしましょう。,Faisons une petite pause.,,369.2
 200,掛ける,かける,verbe (ichidan),"accrocher, suspendre ; (téléphoner) ; multiplier",コートをハンガーに掛けておきなさい。,Accroche le manteau au cintre.,Écrit surtout en kana,368.7
@@ -269,7 +269,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 268,写真,しゃしん,nom,photo,あなたに何枚かの写真を見せましょう。,Je vais vous montrer quelques photos.,,282.3
 269,元,もと,nom,"origine, source ; ancien",やってしまったことは元に戻らない。,Ce qui est fait ne peut pas être défait.,,282.0
 270,否,いや,interjection,non (dénégation),「今日の新聞にいいニュース何かある？」「いや、特にないね」,"« Y a-t-il de bonnes nouvelles dans le journal d’aujourd’hui ? » « Non, rien de spécial. »",Écrit surtout en kana,282.0
-271,,らしい,adjectif en -i,il paraît que ; typique de (-rashii),彼は病気らしい。,Il paraît qu’il est malade.,,280.9
+271,,らしい,adjectif en -i,il paraît que ; typique de,彼は病気らしい。,Il paraît qu’il est malade.,,280.9
 272,十,じゅう,nombre,"dix, 10",その会は十時に終わった。,La réunion s’est terminée à dix heures.,,277.0
 273,,やはり,adverbe,"comme prévu, finalement ; quand même",欠点があるけどやはり彼が好きです。,"Il a des défauts, mais je l’aime quand même.",,276.1
 274,声,こえ,nom,voix,あなたの声が聞けてうれしいわ。,Je suis contente d’entendre ta voix.,,275.5
@@ -346,7 +346,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 345,中国,ちゅうごく,nom,Chine,中国やチベットの山に住んでいる白黒の熊はパンダと呼ばれている。,L’ours noir et blanc qui vit dans les montagnes de Chine et du Tibet s’appelle le panda.,,215.2
 346,忘れる,わすれる,verbe (ichidan),oublier,彼の名前を忘れてしまった。,J’ai oublié son nom.,,214.8
 347,以外,いがい,nom (suffixe),"excepté, à part, en dehors de",その仕事以外ならなんでもやる。,"Je ferai n’importe quoi, sauf ce travail.",,214.0
-348,,とも,particule,bien sûr ; même si (-tomo),どんなことが起ころうとも落ち着いていなさい。,"Quoi qu’il arrive, reste calme.",,214.0
+348,,とも,particule,bien sûr ; même si,どんなことが起ころうとも落ち着いていなさい。,"Quoi qu’il arrive, reste calme.",,214.0
 349,教える,おしえる,verbe (ichidan),"enseigner ; indiquer, apprendre à",地下鉄へ行く道を教えていただけませんか。,Pourriez-vous m’indiquer le chemin du métro ?,,213.4
 350,馬鹿,ばか,nom / adjectif en -na,"idiot, stupide",なんという馬鹿なことだろう。,Quelle bêtise !,Écrit surtout en kana,213.3
 351,家,け,suffixe,famille (suffixe : la famille de…),田中家は古い家柄です。,La famille Tanaka est de vieille souche.,,213.3
@@ -386,12 +386,12 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 385,変える,かえる,verbe (ichidan),"changer, modifier",なんで彼は考えを変えたのか。,Pourquoi a-t-il changé d’avis ?,,197.5
 386,研究,けんきゅう,nom / verbe en suru,"recherche, étude",私はエイズの研究に従事している。,Je me consacre à la recherche sur le sida.,,197.3
 387,放送,ほうそう,nom / verbe en suru,"diffusion, émission",ニュースは毎時放送しています。,Les informations sont diffusées toutes les heures.,,196.5
-388,易い,やすい,adjectif en -i,facile (suffixe : -yasui = facile à),言うは易く行うは難し。,"Facile à dire, difficile à faire.",Écrit surtout en kana,196.3
+388,易い,やすい,adjectif en -i,facile (suffixe = facile à),言うは易く行うは難し。,"Facile à dire, difficile à faire.",Écrit surtout en kana,196.3
 389,少ない,すくない,adjectif en -i,"peu nombreux, rare",この病気に勝てる人は少ない。,Peu de gens triomphent de cette maladie.,,195.7
 390,今回,こんかい,adverbe,cette fois,今回はしくじれないぞ。,"Cette fois, je ne peux pas me rater.",,195.0
 391,夜,よる,adverbe,"nuit, soir",あなたは夜よく寝れませんか。,Vous ne dormez pas bien la nuit ?,,195.0
 392,生活,せいかつ,nom / verbe en suru,"vie quotidienne, mode de vie",収入に応じた生活をするように。,Vivez selon vos moyens.,,194.8
-393,米,べい,nom,États-Unis (abrév.) ; riz (kome),米消費者団体がRealPlayerを「バッドウェア」と認定。,Des associations de consommateurs américains qualifient RealPlayer de « badware ».,,193.9
+393,米,べい,nom,États-Unis (abrév.) ; riz ,米消費者団体がRealPlayerを「バッドウェア」と認定。,Des associations de consommateurs américains qualifient RealPlayer de « badware ».,,193.9
 394,送る,おくる,verbe (godan),envoyer ; accompagner,この手紙を日本に送ってくれませんか。,Pouvez-vous envoyer cette lettre au Japon ?,,193.4
 395,枚,まい,compteur,"compteur d’objets plats (feuilles, tickets)",このページのコピーを３枚とってください。,"Faites trois copies de cette page, s’il vous plaît.",,192.8
 396,初,はつ,nom,"premier, première fois (préfixe)",彼らはエベレストに初登頂した。,Ils ont réalisé la première ascension de l’Everest.,,192.3
@@ -474,7 +474,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 473,部分,ぶぶん,nom,"partie, portion",この部分がよくわかりません。,Je ne comprends pas bien cette partie.,,164.1
 474,描く,えがく,verbe (godan),"dessiner, peindre ; décrire",やっと絵を描き終えた。,J’ai enfin fini de dessiner le tableau.,,163.9
 475,自由,じゆう,nom / adjectif en -na,liberté ; libre,お金を使うも貯めるも自由にしなさい。,Dépensez ou économisez votre argent comme bon vous semble.,,163.5
-476,屋,や,suffixe,"boutique, magasin (suffixe : -ya)",パン屋でパンを買った。,J’ai acheté du pain à la boulangerie.,,163.3
+476,屋,や,suffixe,"boutique, magasin (suffixe)",パン屋でパンを買った。,J’ai acheté du pain à la boulangerie.,,163.3
 477,御免,ごめん,interjection,"pardon, désolé",待たせてごめん。,Désolé de t’avoir fait attendre.,Écrit surtout en kana,163.3
 478,,イベント,nom,événement,このイベントに参加しませんか。,Voulez-vous participer à cet événement ?,,163.1
 479,与える,あたえる,verbe (ichidan),"donner, accorder",子供に本を与えた。,J’ai donné un livre à l’enfant.,,163.1
@@ -484,7 +484,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 483,攻撃,こうげき,nom / verbe en suru,"attaque, assaut",敵は夜に私達を攻撃した。,L’ennemi nous a attaqués de nuit.,,162.0
 484,自身,じしん,nom,soi-même,ジェーン自身がこの手紙を書いた。,Jane elle-même a écrit cette lettre.,,162.0
 485,叔父,おじ,nom,oncle (frère cadet d’un parent),いまおじの家に滞在しています。,Je loge en ce moment chez mon oncle.,,161.7
-486,館,かん,nom,"bâtiment, salle (suffixe : -kan)",タッソーろう人形館へ行く道を教えて頂けませんか。,Pourriez-vous m’indiquer le chemin du musée de cire de Madame Tussauds ?,,160.4
+486,館,かん,nom,"bâtiment, salle (suffixe)",タッソーろう人形館へ行く道を教えて頂けませんか。,Pourriez-vous m’indiquer le chemin du musée de cire de Madame Tussauds ?,,160.4
 487,期間,きかん,nom,"période, durée",治るのにどのくらいの期間がかかりますか。,Combien de temps faudra-t-il pour guérir ?,,159.1
 488,昔,むかし,adverbe,"autrefois, jadis",ここは昔、畑だった。,"Ici, il y avait autrefois des champs.",,158.4
 489,自動,じどう,nom,automatique,彼女は自動式の洗濯機をもっている。,Elle possède une machine à laver automatique.,,158.2
@@ -559,10 +559,10 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 558,毎日,まいにち,adverbe,"chaque jour, tous les jours",その犬に毎日食べ物をやって下さい。,Donnez à manger à ce chien tous les jours.,,144.4
 559,軍,ぐん,nom,armée,我が軍はその王国を襲った。,Notre armée a attaqué le royaume.,,144.4
 560,求める,もとめる,verbe (ichidan),"demander, chercher, exiger",救助された難民は自由を求めていた。,Les réfugiés secourus réclamaient la liberté.,,144.0
-561,室,しつ,nom,"pièce, salle (suffixe : -shitsu)",先生は生徒達に講義室を退出させなかった。,Le professeur n’a pas laissé les élèves quitter la salle de cours.,,143.9
+561,室,しつ,nom,"pièce, salle (suffixe)",先生は生徒達に講義室を退出させなかった。,Le professeur n’a pas laissé les élèves quitter la salle de cours.,,143.9
 562,纏める,まとめる,verbe (ichidan),"rassembler, résumer, mettre en ordre",データはまだまとめていません。,Je n’ai pas encore rassemblé les données.,Écrit surtout en kana,143.6
 563,程度,ていど,adverbe,"degré, niveau",この程度のお金じゃ長くは持たないだろう。,"Avec une somme pareille, ça ne durera pas longtemps.",,143.2
-564,振り,ぶり,suffixe,manière (suffixe -buri) ; après (une longue période),彼は彼女の話し振りが気に入らなかった。,Il n’aimait pas sa façon de parler.,Écrit surtout en kana,142.9
+564,振り,ぶり,suffixe,manière (suffixe) ; après (une longue période),彼は彼女の話し振りが気に入らなかった。,Il n’aimait pas sa façon de parler.,Écrit surtout en kana,142.9
 565,,なさる,verbe (godan),faire (honorifique),ステーキの焼き方はどうなさいますか。,Comment voulez-vous votre steak ?,,142.7
 566,海,うみ,nom,mer,何としても海をひと目みたいものだ。,Je voudrais à tout prix voir la mer.,,142.5
 567,見つける,みつける,verbe (ichidan),"trouver, découvrir",探していた珍本を見つけた。,J’ai trouvé le livre rare que je cherchais.,,142.1
@@ -702,7 +702,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 701,伝える,つたえる,verbe (ichidan),"transmettre, communiquer",奥様によろしくお伝えください。,Transmettez mes salutations à votre femme.,,115.6
 702,逆,ぎゃく,nom / adjectif en -na,"contraire, inverse",夫の方が殴ったと彼女は言っているが、実はその逆だった。,"Elle dit que c’est le mari qui a frappé, mais c’était en fait l’inverse.",,115.4
 703,,プロ,nom,professionnel (abrév. de « professional »),彼はプロの歌手です。,C’est un chanteur professionnel.,,115.2
-704,毎,ごと,adverbe,"chaque, tous les (suffixe -goto)",一時間ごとに電車が来る。,Un train passe toutes les heures.,Écrit surtout en kana,115.2
+704,毎,ごと,adverbe,"chaque, tous les (suffixe)",一時間ごとに電車が来る。,Un train passe toutes les heures.,Écrit surtout en kana,115.2
 705,出演,しゅつえん,nom / verbe en suru,"apparition (spectacle, film)",我々は丸一ヶ月間、ブロードウェーで出演予定です。,Nous nous produirons à Broadway pendant tout un mois.,,115.0
 706,協力,きょうりょく,nom / verbe en suru,"coopération, collaboration",ご協力に感謝します。,Merci de votre coopération.,,115.0
 707,量,りょう,nom,quantité,彼女はかなりの量の酒を飲んだ。,Elle a bu une assez grande quantité d’alcool.,,115.0
@@ -795,7 +795,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 794,桜,さくら,nom,"cerisier, fleur de cerisier",満開をチョイ過ぎた感はありましたが、それでも、美しい桜を満喫してきました。,"C’était un peu après la pleine floraison, mais j’ai quand même pleinement profité des beaux cerisiers en fleurs.",,103.9
 795,残す,のこす,verbe (godan),"laisser, conserver",論文は結論を残し、あとは仕上がっている。,"La thèse est terminée, sauf la conclusion.",,103.9
 796,決まる,きまる,verbe (godan),être décidé,いつ始めるのかはまだ決まっていない。,On n’a pas encore décidé quand commencer.,,103.8
-797,積もり,つもり,nom,intention ; (-tsumori) croire que,私は来年留学するつもりです。,J’ai l’intention d’étudier à l’étranger l’an prochain.,Écrit surtout en kana,103.5
+797,積もり,つもり,nom,intention ; croire que,私は来年留学するつもりです。,J’ai l’intention d’étudier à l’étranger l’an prochain.,Écrit surtout en kana,103.5
 798,薬,くすり,nom,médicament,この薬を飲めば、あなたは頭痛が治るでしょう。,"Si tu prends ce médicament, ton mal de tête passera.",,103.3
 799,価値,かち,nom,"valeur, mérite",この本にはある程度の価値はあります。,Ce livre a une certaine valeur.,,103.2
 800,必ず,かならず,adverbe,"à coup sûr, sans faute",あの歌は必ずヒットするよ。,Cette chanson sera à coup sûr un tube.,,103.0
@@ -811,7 +811,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 810,倍,ばい,nom,fois (multiplication) ; double,あの山はこの山の５倍の高さである。,Cette montagne est cinq fois plus haute que celle-ci.,,102.0
 811,詳細,しょうさい,nom / adjectif en -na,détail ; détaillé,私たちはその件を詳細に検討した。,Nous avons examiné la question en détail.,,102.0
 812,消す,けす,verbe (godan),éteindre ; effacer,寝る前に電気を消してください。,Éteins la lumière avant de dormir.,,101.9
-813,師,し,suffixe,"maître, professeur (suffixe : -shi)",彼は彼らの師と仰がれた。,Ils le vénéraient comme leur maître.,,101.9
+813,師,し,suffixe,"maître, professeur (suffixe)",彼は彼らの師と仰がれた。,Ils le vénéraient comme leur maître.,,101.9
 814,自然,しぜん,nom / adjectif en -na,nature ; naturel,われわれは自然の法則に従う。,Nous suivons les lois de la nature.,,101.9
 815,,プレイ,nom / verbe en suru,"jeu, partie ; jouer (sport)",そのチームは今日ほどよくプレーしたことはなかった。,L’équipe n’avait jamais aussi bien joué qu’aujourd’hui.,,101.7
 816,大人,おとな,nom / adjectif en -na,adulte,大人だけこの映画が見える。,Seuls les adultes peuvent voir ce film.,,101.5
@@ -940,7 +940,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 939,恋,こい,nom,amour (romantique),それは片思いの恋だった。,C’était un amour à sens unique.,,90.1
 940,疲れる,つかれる,verbe (ichidan),être fatigué,今日はとても疲れた。,Je suis très fatigué aujourd’hui.,,89.8
 941,宜しく,よろしく,adverbe,"bien, s’il vous plaît ; mes amitiés",ご家族の皆さんによろしく。,Mes amitiés à toute votre famille.,Écrit surtout en kana,89.6
-942,重,じゅう,nom,"couche, pli (suffixe : -jū)",二重の意味がある。,Cela a un double sens.,,89.5
+942,重,じゅう,nom,"couche, pli (suffixe)",二重の意味がある。,Cela a un double sens.,,89.5
 943,教徒,きょうと,nom,"fidèle, adepte (d’une religion)",ヒンズー教徒は寺院で礼拝をします。,Les hindous prient au temple.,,89.5
 944,階,かい,nom,étage,それはもう一つ下の階ですよ。,C’est un étage plus bas.,,89.5
 945,作,さく,nom,"œuvre, production",この絵はモネの作とされている。,On attribue ce tableau à Monet.,,89.4
@@ -1010,7 +1010,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1009,電車,でんしゃ,nom,train (électrique),あなたは始発電車に間にあいましたか。,As-tu eu le premier train ?,,83.2
 1010,森,もり,nom,forêt,野獣は森に住んでいる。,Les bêtes sauvages vivent dans la forêt.,,83.2
 1011,様々,さまざま,nom / adjectif en -na,"divers, variés",庭には様々な花が咲き乱れていた。,Toutes sortes de fleurs fleurissaient dans le jardin.,,83.2
-1012,付き,つき,nom,"avec (suffixe : -tsuki), muni de",ああ、バスタブ付きがいいな。,"Ah, je préfère une chambre avec baignoire.",,83.2
+1012,付き,つき,nom,"avec (suffixe), muni de",ああ、バスタブ付きがいいな。,"Ah, je préfère une chambre avec baignoire.",,83.2
 1013,北,きた,nom,nord,船はまっすぐ北に向かっている。,Le bateau fait cap droit vers le nord.,,83.0
 1014,器,き,nom,"appareil, instrument (suffixe)",掃除機を買った。,J’ai acheté un aspirateur.,,82.9
 1015,,カップ,nom,tasse,カップの取っ手がこわれている。,L’anse de la tasse est cassée.,,82.8
@@ -1028,7 +1028,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1027,相,あい,préfixe,"mutuellement, ensemble (préfixe)",相変わらず元気です。,Il est toujours en forme.,,81.7
 1028,稼ぐ,かせぐ,verbe (godan),gagner de l’argent,私は自分の生活費を稼がなくてはならない。,Je dois gagner ma vie.,,81.4
 1029,五,ご,nombre,"cinq, 5",五分待ってください。,"Attendez cinq minutes, s’il vous plaît.",,81.4
-1030,院,いん,suffixe,"institution, chambre (suffixe : -in)",大学院に進学した。,"Après la licence, j’ai fait un master.",,81.3
+1030,院,いん,suffixe,"institution, chambre (suffixe)",大学院に進学した。,"Après la licence, j’ai fait un master.",,81.3
 1031,,アイドル,nom,idole,彼女はいわば我々のアイドルだった。,Elle était pour ainsi dire notre idole.,,81.3
 1032,,ロシア,nom,Russie,フランスはロシアと戦争をしていた。,La France était en guerre contre la Russie.,,81.3
 1033,国家,こっか,nom,"État, nation",同じ事が国家についても当てはまる。,La même chose vaut pour l’État.,,81.3
@@ -1098,7 +1098,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1097,金,きん,nom,or (métal),輝くものすべてが金とは限らない。,Tout ce qui brille n’est pas or.,,76.9
 1098,比べる,くらべる,verbe (ichidan),comparer,周りの人達と比べると彼は本当に幸せそうだった。,"Comparé à ceux qui l’entouraient, il avait l’air vraiment heureux.",,76.8
 1099,差す,さす,verbe (godan),ouvrir (un parapluie) ; se lever (soleil) ; verser,彼は雨の中を傘もささずに歩きつづけた。,Il a continué à marcher sous la pluie sans parapluie.,,76.6
-1100,発,はつ,compteur,départ de (suffixe : -hatsu),６時発のニューヨーク行きの列車に乗りたいのです。,Je voudrais prendre le train de 6 heures pour New York.,,76.4
+1100,発,はつ,compteur,départ de (suffixe),６時発のニューヨーク行きの列車に乗りたいのです。,Je voudrais prendre le train de 6 heures pour New York.,,76.4
 1101,,コード,nom,code,Ｍａｃ ＯＳ Ｘといっても、Ｍａｃ ＯＳのコードをバージョンアップした訳ではない。,Mac OS X n’est pas une simple mise à jour du code de Mac OS.,,76.2
 1102,郡,ぐん,nom,district (rural),これは豊能郡の地図です。,Voici une carte du district de Toyono.,,76.2
 1103,低,てい,préfixe,bas (préfixe),低価格の商品を売っている。,Ce magasin vend des produits à bas prix.,,75.9
@@ -1311,7 +1311,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1310,,ガス,nom,gaz,もうガスは消した？,As-tu éteint le gaz ?,,63.0
 1311,間違う,まちがう,verbe (godan),"se tromper, faire une erreur",彼女の名前のつづりが間違っていた。,Son nom était mal orthographié.,,63.0
 1312,,リスト,nom,liste ; poignet,あなたの名前はリストからはずされた。,Votre nom a été retiré de la liste.,,62.8
-1313,兼ねる,かねる,verbe (ichidan),"cumuler, servir aussi de ; (-kaneru) ne pas pouvoir",私は勉強と遊びを兼ねている仕事につきたい。,Je voudrais un travail qui allie étude et divertissement.,Écrit surtout en kana,62.8
+1313,兼ねる,かねる,verbe (ichidan),"cumuler, servir aussi de ; ne pas pouvoir",私は勉強と遊びを兼ねている仕事につきたい。,Je voudrais un travail qui allie étude et divertissement.,Écrit surtout en kana,62.8
 1314,技,わざ,nom,"technique, art",彼は柔道の技がうまい。,Il maîtrise bien les techniques de judo.,,62.7
 1315,,あんな,adjectif prénominal,"tel, comme ça (loin)",あんな男見ても胸くそが悪い。,Cet homme-là me répugne rien que de le voir.,,62.7
 1316,元々,もともと,nom / adjectif en -na,"à l’origine, au départ",彼らは元々あった文明を破壊した。,Ils ont détruit la civilisation qui existait à l’origine.,Écrit surtout en kana,62.7
@@ -1324,7 +1324,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1323,類,るい,nom,"sorte, catégorie",あの店には織物類が置いてありますか。,Ce magasin vend-il des tissus ?,,62.4
 1324,朝日,あさひ,nom,soleil levant,昇る朝日は何と美しいのだろう。,Que le soleil levant est beau !,,62.3
 1325,,そちら,pronom,là (près de toi) ; vous,これとそちらとの違いは何だい。,Quelle est la différence entre ceci et cela ?,,62.3
-1326,済み,ずみ,nom,déjà fait (suffixe : -zumi),支払い済みです。,Le paiement est déjà effectué.,,62.3
+1326,済み,ずみ,nom,déjà fait (suffixe),支払い済みです。,Le paiement est déjà effectué.,,62.3
 1327,機械,きかい,nom,"machine, appareil",僕は今日この機械を試験するつもりです。,Je vais tester cette machine aujourd’hui.,,62.2
 1328,,びっくり,nom / verbe en suru,surprise ; être surpris,びっくりした！,Quelle surprise !,,62.1
 1329,暫く,しばらく,adverbe,"un instant, un moment",ここしばらく彼にまるで会わない。,Je ne l’ai pas vu du tout ces derniers temps.,Écrit surtout en kana,61.9
@@ -1458,7 +1458,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1457,患者,かんじゃ,nom,patient,私はあなたの第一号の患者になるわ。,Je serai votre première patiente.,,56.2
 1458,魂,たましい,nom,"âme, esprit",魂の吐息を感じ始めた。,J’ai commencé à sentir le souffle de mon âme.,,56.2
 1459,年度,ねんど,nom,"année (fiscale, scolaire)",零細小売店などは新年度には利益を上げるでしょう。,Les petits commerces feront sûrement des bénéfices au nouvel exercice.,,56.1
-1460,付け,づけ,suffixe,daté du (suffixe : -zuke),１月７日付けのお手紙、ありがとうございました。,Merci pour votre lettre du 7 janvier.,,56.0
+1460,付け,づけ,suffixe,daté du (suffixe),１月７日付けのお手紙、ありがとうございました。,Merci pour votre lettre du 7 janvier.,,56.0
 1461,座,ざ,nom,"siège, place ; position",ついに彼女は権力の座を手に入れた。,Elle a enfin obtenu le pouvoir.,,56.0
 1462,,はっきり,adverbe,"clairement, nettement",彼ははっきりと意見を言った。,Il a exprimé son opinion clairement.,,55.9
 1463,総合,そうごう,nom / verbe en suru,"synthèse, intégré, général",このプロダクトはインテリジェント総合情報システムです。,Ce produit est un système d’information intégré intelligent.,,55.8
@@ -1476,7 +1476,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1475,受け入れる,うけいれる,verbe (ichidan),"accepter, accueillir",このホテルは犬は受け入れない。,Cet hôtel n’accepte pas les chiens.,,55.5
 1476,突然,とつぜん,adjectif en -na,soudain,すべて突然起こった。,Tout est arrivé soudainement.,,55.5
 1477,大分,だいぶ,adverbe,"plutôt, considérablement",だいぶ痛みがなくなりました。,La douleur a beaucoup diminué.,Écrit surtout en kana,55.4
-1478,界,かい,nom,"monde, milieu (suffixe : -kai)",彼女はきっと東京のファッション界に旋風を巻き起こすことでしょう。,Elle va sûrement faire un tabac dans le monde de la mode tokyoïte.,,55.3
+1478,界,かい,nom,"monde, milieu (suffixe)",彼女はきっと東京のファッション界に旋風を巻き起こすことでしょう。,Elle va sûrement faire un tabac dans le monde de la mode tokyoïte.,,55.3
 1479,回復,かいふく,nom / verbe en suru,"guérison, rétablissement",回復はほとんど不可能だった。,Le rétablissement était presque impossible.,,55.3
 1480,魚,さかな,nom,poisson,こうして私はいつも魚を料理する。,C’est ainsi que je cuisine toujours le poisson.,,55.3
 1481,病気,びょうき,nom,maladie,あなたの病気がよくなることを願っています。,J’espère que votre maladie ira mieux.,,55.2
@@ -1505,7 +1505,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1504,倒す,たおす,verbe (godan),"abattre, renverser, rabattre",シート横にあるノブを前に動かし、シートを倒します。,Poussez le bouton à côté du siège vers l’avant pour incliner le siège.,,54.3
 1505,鉄,てつ,nom,fer,鉄は最も有用な金属です。,Le fer est le métal le plus utile.,,54.3
 1506,週,しゅう,nom,semaine,それはその前の週に買ったものでした。,C’était ce qu’il avait acheté la semaine précédente.,,54.3
-1507,剤,ざい,suffixe,"agent, produit (suffixe : -zai)",イースト菌はパンを膨らませる際の作用剤だ。,La levure est l’agent qui fait gonfler le pain.,,54.2
+1507,剤,ざい,suffixe,"agent, produit (suffixe)",イースト菌はパンを膨らませる際の作用剤だ。,La levure est l’agent qui fait gonfler le pain.,,54.2
 1508,,ダンス,nom / verbe en suru,danse,私はダンスを習っています。,J’apprends la danse.,,54.1
 1509,,パンツ,nom,culotte ; pantalon,パンツとブラジャー以外は全部脱いでください。,"Enlevez tout, sauf votre culotte et votre soutien-gorge.",,54.1
 1510,下,もと,nom,"sous (la direction, la loi)",法のもとではすべての人は平等だ。,"Sous la loi, tous les hommes sont égaux.",,54.0
@@ -1519,7 +1519,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1518,外す,はずす,verbe (godan),"enlever, détacher ; rater",私は野球チームから外された。,J’ai été retiré de l’équipe de baseball.,,53.8
 1519,我々,われわれ,pronom,nous (soutenu),しかし我々は彼なしで続行した。,Mais nous avons continué sans lui.,,53.8
 1520,範囲,はんい,nom,"étendue, limites",自分の収入の範囲で生活するようにしなさい。,Vivez dans la limite de vos revenus.,,53.8
-1521,効く,きく,verbe (godan),être efficace ; (kuchi o kiku) parler,よくもまあ私にそんな口がきけるね。,Ce médicament est très efficace.,,53.7
+1521,効く,きく,verbe (godan),être efficace ; (kuchi o ~) parler,よくもまあ私にそんな口がきけるね。,Ce médicament est très efficace.,,53.7
 1522,,やっと,adverbe,"enfin, finalement",やっと期末試験が終わった。,Les examens de fin de semestre sont enfin terminés.,,53.7
 1523,,プログラム,nom / verbe en suru,programme (informatique),私は解読プログラムを持っていません。,Je n’ai pas de programme de décodage.,,53.7
 1524,,リリース,nom / verbe en suru,"sortie, publication (logiciel)",Mozilla Foundationは5月1日、メール/ニュースクライアントソフトの最新版「Thunderbird 2.0.0.14」をリリースした。,La fondation a publié la dernière version du logiciel de messagerie.,,53.7
@@ -1544,7 +1544,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1543,午後,ごご,adverbe,après-midi,その急行は午後六時三十分着だ。,L’express arrive à 18 h 30.,,52.5
 1544,声優,せいゆう,nom,doubleur (acteur de doublage),声優になるのが夢です。,Mon rêve est de devenir doubleur.,,52.5
 1545,女優,じょゆう,nom,actrice,その女優はせりふを台なしにした。,L’actrice a gâché son texte.,,52.5
-1546,帯,たい,suffixe,"zone, bande (suffixe : -tai)",時間帯を変える。,Je change de tranche horaire.,,52.5
+1546,帯,たい,suffixe,"zone, bande (suffixe)",時間帯を変える。,Je change de tranche horaire.,,52.5
 1547,支持,しじ,nom / verbe en suru,"soutien, appui",我々はこぞって君を支持する。,Nous te soutenons tous.,,52.5
 1548,本来,ほんらい,adverbe,"à l’origine, par nature",この詩は本来フランス語で書かれていた。,Ce poème était à l’origine écrit en français.,,52.5
 1549,注目,ちゅうもく,nom / verbe en suru,attention (porter),ご注目下さい。,"Votre attention, s’il vous plaît.",,52.5
@@ -1563,7 +1563,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1562,詐欺,さぎ,nom,"escroquerie, fraude",私の知る限り、彼はその詐欺の企みには関与していません。,"À ma connaissance, il n’a pas participé à cette escroquerie.",,52.1
 1563,空気,くうき,nom,"air, atmosphère",空気は音の媒体だ。,L’air est le support du son.,,52.0
 1564,お腹,おなか,nom,ventre,いいえ、結構です。お腹が一杯ですから。,"Non merci, je n’ai plus faim.",,51.9
-1565,業,ぎょう,nom,"activité, secteur (suffixe : -gyō)",大学を卒業したら、輸出業に従事したいと思っています。,"Quand j’aurai fini l’université, je voudrais travailler dans l’exportation.",,51.8
+1565,業,ぎょう,nom,"activité, secteur (suffixe)",大学を卒業したら、輸出業に従事したいと思っています。,"Quand j’aurai fini l’université, je voudrais travailler dans l’exportation.",,51.8
 1566,一生,いっしょう,adverbe,toute la vie,あなたは、一生勉強しなければならない。,Il faut étudier toute sa vie.,,51.7
 1567,刑事,けいじ,nom,"inspecteur, détective",その泥棒は刑事を見ると走って逃げた。,Le voleur s’est enfui en voyant l’inspecteur.,,51.7
 1568,,ブロック,nom,pâté de maisons ; bloc,銀行は３ブロック先です。,La banque est à trois blocs d’ici.,,51.6
@@ -1589,7 +1589,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1588,納得,なっとく,nom / verbe en suru,"conviction, accord",「そっか」ウィリーはようやく納得した。,"« Ah, je vois », dit enfin Willy, convaincu.",,51.3
 1589,暑い,あつい,adjectif en -i,chaud (température de l’air),この夏最高の暑さだ。,C’est la chaleur la plus forte de cet été.,,51.3
 1590,不足,ふそく,nom / verbe en suru,"manque, insuffisance",食糧が不足している。,Il y a une pénurie de nourriture.,,51.2
-1591,鬼,おに,nom,"démon, ogre (oni)",鬼は外、福は内。,"Dehors les démons, dedans le bonheur !",,51.2
+1591,鬼,おに,nom,"démon, ogre",鬼は外、福は内。,"Dehors les démons, dedans le bonheur !",,51.2
 1592,,エンジン,nom,moteur,そのエンジンは蒸気で動く。,Ce moteur fonctionne à la vapeur.,,51.1
 1593,下がる,さがる,verbe (godan),"baisser, descendre, pendre",ランプは天井から下がっていた。,La lampe pendait du plafond.,,51.0
 1594,触る,さわる,verbe (godan),toucher,触らぬ神に祟りなし。,Il ne faut pas toucher à ce qui est dangereux.,,50.6
@@ -1627,7 +1627,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1626,交渉,こうしょう,nom / verbe en suru,négociation,労働組合は経営陣と交渉している。,Le syndicat négocie avec la direction.,,49.4
 1627,会員,かいいん,nom,membre (d’une association),会員になりたいです。,Je voudrais devenir membre.,,49.4
 1628,重い,おもい,adjectif en -i,"lourd ; grave, sérieux",前途に苦難があるという思いで彼の心は重かった。,Son cœur était lourd à la pensée des épreuves à venir.,,49.3
-1629,振る,ぶる,verbe (godan),se donner des airs de… (suffixe -buru),建築家は芸術家ぶってはならない。,Un architecte ne doit pas se prendre pour un artiste.,Écrit surtout en kana,49.3
+1629,振る,ぶる,verbe (godan),se donner des airs de… (suffixe),建築家は芸術家ぶってはならない。,Un architecte ne doit pas se prendre pour un artiste.,Écrit surtout en kana,49.3
 1630,便,びん,nom,"courrier, vol (aérien), service",ちょっとした事故が原因で、２、３便に遅れが出た。,"À cause d’un petit accident, deux ou trois vols ont été retardés.",,49.3
 1631,,シングル,nom,"simple, individuel (chambre)",１泊５０ドルのシングルのお部屋がございます。,Nous avons une chambre simple à 50 dollars la nuit.,,49.3
 1632,悩む,なやむ,verbe (godan),"se tourmenter, être préoccupé",悩んでも何の利益にもならない。,S’inquiéter ne sert à rien.,,49.2
@@ -1722,8 +1722,8 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1721,首相,しゅしょう,nom,Premier ministre,首相の留守中は外務大臣が代理を務める。,"En l’absence du Premier ministre, le ministre des Affaires étrangères le remplace.",,46.8
 1722,稲妻,いなずま,nom,éclair,彼女は稲妻の閃光を見て悲鳴をあげた。,Elle a crié en voyant l’éclair.,,46.8
 1723,教,きょう,suffixe,"-isme, religion (suffixe)",仏教は六世紀に日本に伝わった。,Le bouddhisme est arrivé au Japon au VIe siècle.,,46.8
-1724,餡,あん,nom,pâte de haricots rouges (anko),あんパンが好きです。,J’aime les pains fourrés à la pâte de haricots rouges.,Écrit surtout en kana,46.5
-1725,切り,きり,nom,"complètement (suffixe : -kiri), tout seul",彼は３８歳なのに両親に頼りきりです。,"Il a 38 ans, mais il dépend entièrement de ses parents.",Écrit surtout en kana,46.5
+1724,餡,あん,nom,pâte de haricots rouges,あんパンが好きです。,J’aime les pains fourrés à la pâte de haricots rouges.,Écrit surtout en kana,46.5
+1725,切り,きり,nom,"complètement (suffixe), tout seul",彼は３８歳なのに両親に頼りきりです。,"Il a 38 ans, mais il dépend entièrement de ses parents.",Écrit surtout en kana,46.5
 1726,,ブランド,nom,marque,好きなブランドはなんですか。,Quelle est votre marque préférée ?,,46.4
 1727,神経,しんけい,nom,nerf ; sensibilité,必ずしも成長段階の子供たちを、あまり細かい神経をつかって扱うべきでない。,Il ne faut pas toujours traiter les enfants en pleine croissance avec trop de précautions.,,46.4
 1728,模様,もよう,nom,"motif, dessin",彼女はその皿の模様が気に入っている。,Elle aime le motif de cette assiette.,,46.3
@@ -1887,7 +1887,7 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 1886,袋,ふくろ,nom,sac,それを持ち運べる袋が欲しい。,Je voudrais un sac pour le transporter.,,41.8
 1887,喜び,よろこび,nom,joie,我々はお互いに喜びをわかちあった。,Nous avons partagé notre joie.,,41.7
 1888,,ワイン,nom,vin,あのおいしいワインをなぜ飲まないんだい。,Pourquoi ne bois-tu pas ce délicieux vin ?,,41.7
-1889,世,せい,compteur,"génération, règne (suffixe : -sei)",ジョージ３世は歴史家によって不当に悪し様に言われてきた。,George III a été injustement dénigré par les historiens.,,41.7
+1889,世,せい,compteur,"génération, règne (suffixe)",ジョージ３世は歴史家によって不当に悪し様に言われてきた。,George III a été injustement dénigré par les historiens.,,41.7
 1890,住宅,じゅうたく,nom,"logement, habitation",どちらかといえば木造住宅に住みたい。,Je préférerais habiter une maison en bois.,,41.7
 1891,単位,たんい,nom,unité,ここでは、魚はポンド単位で売られています。,"Ici, le poisson est vendu à la livre.",,41.7
 1892,増加,ぞうか,nom / verbe en suru,augmentation,犯罪率は着実に増加している。,Le taux de criminalité augmente régulièrement.,,41.7
