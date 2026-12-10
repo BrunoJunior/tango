@@ -13,6 +13,7 @@ import SearchScreen from './search/SearchScreen.vue'
 import SessionScreen from './session/SessionScreen.vue'
 import SettingsScreen from './settings/SettingsScreen.vue'
 import StatsScreen from './stats/StatsScreen.vue'
+import StudyListScreen from './home/StudyListScreen.vue'
 import { useSearch } from './search/use-search.ts'
 import { useSession } from './session/use-session.ts'
 
@@ -70,6 +71,8 @@ export const router = createRouter({
     { path: '/average', name: 'average', component: AverageScreen },
     // A sub-screen of home: the sheets of the new items of the day (D128).
     { path: '/new-items', name: 'newItems', component: NewItemsScreen },
+    // A sub-screen of home: the sheets of the personal list (D131).
+    { path: '/study-list', name: 'studyList', component: StudyListScreen },
     // A sub-screen of Settings, pushed above it: back leads to Settings (D82, D84).
     { path: '/backup', name: 'backup', component: BackupScreen },
     { path: '/:unknown(.*)', redirect: { name: 'home' } },
