@@ -14,6 +14,7 @@ import {
   type FinishedSession,
   type SessionRecord,
 } from '../domain/session/session-record.ts'
+import type { StudyListEntry } from '../domain/session/session.ts'
 import { withDefaults, type Settings } from '../domain/settings/settings.ts'
 import type { WeightedScore } from '../domain/stats/average-score.ts'
 import { studyDay } from '../domain/card/study-day.ts'
@@ -34,6 +35,7 @@ export const db = new Dexie('tango') as Dexie & {
   reviews: EntityTable<StoredReview, 'id'>
   notes: EntityTable<StoredNote, 'id'>
   sessions: EntityTable<SessionRecord, 'id'>
+  studyList: EntityTable<StudyListEntry, 'cardKey'>
   /** A single record, under SETTINGS_KEY. */
   settings: Table<Settings, string>
 }
@@ -65,6 +67,8 @@ db.version(6).stores({ sessions: 'id, startedAt' })
 // Settings are stored from now on, out-of-line under one key; no data changes. Until the first
 // save, the defaults apply (D90).
 db.version(7).stores({ settings: '' })
+// The personal list is stored from now on, keyed by card; no data changes (D131).
+db.version(8).stores({ studyList: 'cardKey' })
 
 /**
  * Saves the review and reschedules its card, with the saved target retention, in one transaction:
@@ -216,27 +220,52 @@ export async function savePersonalNote(cardKey: string, text: string): Promise<v
 }
 
 /**
- * Whether any card, review, note or session is stored: an import must then ask before replacing it
+ * Adds the card to the personal list; one already there keeps the date it was first added (D131).
+ */
+export async function addToStudyList(cardKey: string, addedAt: Date): Promise<void> {
+  await db.transaction('rw', db.studyList, async () => {
+    if (!(await db.studyList.get(cardKey))) await db.studyList.add({ cardKey, addedAt })
+  })
+}
+
+export async function removeFromStudyList(cardKey: string): Promise<void> {
+  await db.studyList.delete(cardKey)
+}
+
+export function loadStudyListEntries(): Promise<StudyListEntry[]> {
+  return db.studyList.toArray()
+}
+
+/** Those of the given cards that are in the personal list, read in one go. */
+export async function loadStudyListKeys(cardKeys: readonly string[]): Promise<Set<string>> {
+  const entries = await db.studyList.bulkGet([...cardKeys])
+  return new Set(entries.flatMap((entry) => entry?.cardKey ?? []))
+}
+
+/**
+ * Whether any card, review, note, session or personal list entry is stored: an import must then ask before replacing it
  * (D45). Settings alone do not count (D91).
  */
 export async function hasUserData(): Promise<boolean> {
   const counts = await Promise.all(
-    [db.cards, db.reviews, db.notes, db.sessions].map((table) => table.count()),
+    [db.cards, db.reviews, db.notes, db.sessions, db.studyList].map((table) => table.count()),
   )
   return counts.some((count) => count > 0)
 }
 
 /**
  * Every user table without its ids and study days; reviews and notes in insertion order, sessions
- * by start, settings as loadSettings gives them.
+ * by start, the list by date added, settings as loadSettings gives them.
  */
 export function loadUserData(): Promise<UserData> {
-  return db.transaction('r', db.cards, db.reviews, db.notes, db.sessions, db.settings, async () => {
-    const [cards, reviews, notes, sessions, settings] = await Promise.all([
+  const tables = [db.cards, db.reviews, db.notes, db.sessions, db.studyList, db.settings]
+  return db.transaction('r', tables, async () => {
+    const [cards, reviews, notes, sessions, studyList, settings] = await Promise.all([
       db.cards.toArray(),
       db.reviews.orderBy('id').toArray(),
       db.notes.orderBy('id').toArray(),
       db.sessions.toArray(),
+      loadStudyListEntries(),
       loadSettings(),
     ])
     return {
@@ -244,6 +273,7 @@ export function loadUserData(): Promise<UserData> {
       reviews: reviews.map(toReview),
       notes: notes.map(({ cardKey, text }) => ({ cardKey, text })),
       sessions: sessions.sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime()),
+      studyList: studyList.sort((a, b) => a.addedAt.getTime() - b.addedAt.getTime()),
       settings,
     }
   })
@@ -254,7 +284,7 @@ export function loadUserData(): Promise<UserData> {
  * study day of each review is derived as when it was first saved (D39). The settings given replace
  * the saved ones; the others stay: a backup from before the settings has none (D91), a version 4
  * backup has no fr_jp quota (D104), a version 4 or 5 backup no theme (D107), a version 4 to 6
- * backup no reading quota (D117), a version 4 to 7 backup no daily review limit (D127). Without a
+ * backup no reading quota (D117), a version 4 to 7 backup no daily review limit (D127), a version 1 to 8 backup an empty personal list (D131). Without a
  * saved reading quota either, it starts at the words quota of the backup, not at the saved one.
  */
 export async function replaceUserData({
@@ -262,9 +292,10 @@ export async function replaceUserData({
   reviews,
   notes,
   sessions,
+  studyList,
   settings,
 }: RestoredData): Promise<void> {
-  const tables = [db.cards, db.reviews, db.notes, db.sessions]
+  const tables = [db.cards, db.reviews, db.notes, db.sessions, db.studyList]
   await db.transaction('rw', [...tables, db.settings], async () => {
     await Promise.all(tables.map((table) => table.clear()))
     await db.cards.bulkAdd(cards)
@@ -273,6 +304,7 @@ export async function replaceUserData({
     )
     await db.notes.bulkAdd(notes)
     await db.sessions.bulkAdd(sessions)
+    await db.studyList.bulkAdd(studyList)
     // The saved record as stored, not as loadSettings fills it in, so that withDefaults reads the
     // words quota of the backup.
     if (settings) {

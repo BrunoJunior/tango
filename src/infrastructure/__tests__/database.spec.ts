@@ -11,6 +11,7 @@ import {
   countNormalAnswersOn,
   db,
   finishSession,
+  addToStudyList,
   hasUserData,
   loadSessionReviews,
   loadCards,
@@ -18,8 +19,11 @@ import {
   loadLatestSession,
   loadNotes,
   loadSettings,
+  loadStudyListEntries,
+  loadStudyListKeys,
   loadUserData,
   loadWeightedScores,
+  removeFromStudyList,
   replaceUserData,
   savePersonalNote,
   saveReview,
@@ -339,13 +343,20 @@ describe('user data replacement', () => {
     expect(await hasUserData()).toBe(true)
   })
 
+  it('counts a study list entry alone as user data (D131)', async () => {
+    await addToStudyList('kanji:持:meaning', answeredAt)
+
+    expect(await hasUserData()).toBe(true)
+  })
+
   it('counts a session started without any answer as user data', async () => {
     await addSession({ id: 'session-1', type: 'normal', startedAt: answeredAt })
 
     expect(await hasUserData()).toBe(true)
   })
 
-  it('replaces every card, review, note and session', async () => {
+  it('replaces every card, review, note, session and study list entry', async () => {
+    await addToStudyList('kanji:一:meaning', answeredAt)
     await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 30)))
     await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'old note' })
     await addSession({ id: 'old', type: 'normal', startedAt: answeredAt })
@@ -358,10 +369,14 @@ describe('user data replacement', () => {
       reviews: [importedReview],
       notes: [{ cardKey: 'kanji:持:meaning', text: 'confondu avec 寺' }],
       sessions: [importedSession],
+      studyList: [{ cardKey: 'kanji:持:meaning', addedAt: answeredAt }],
     })
 
     expect(await loadCards()).toEqual([importedCard])
     expect(await db.sessions.toArray()).toEqual([importedSession])
+    expect(await loadStudyListEntries()).toEqual([
+      { cardKey: 'kanji:持:meaning', addedAt: answeredAt },
+    ])
     // The study day is derived as when the review was first saved (D39).
     expect(await db.reviews.toArray()).toEqual([
       expect.objectContaining({ ...importedReview, studyDay: '2026-11-28' }),
@@ -374,7 +389,7 @@ describe('user data replacement', () => {
   it('replaces the settings when given, and keeps them otherwise', async () => {
     const saved = { ...DEFAULT_SETTINGS, dailyNewKanji: 5 }
     const restored = { ...DEFAULT_SETTINGS, targetRetention: 85 }
-    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const noData = { cards: [], reviews: [], notes: [], sessions: [], studyList: [] }
     await saveSettings(saved)
 
     // A backup from before the settings has none: they stay (D91).
@@ -386,7 +401,7 @@ describe('user data replacement', () => {
   })
 
   it('keeps the saved settings a backup file does not hold (#57)', async () => {
-    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const noData = { cards: [], reviews: [], notes: [], sessions: [], studyList: [] }
     await saveSettings({ ...DEFAULT_SETTINGS, dailyNewFrJp: 4 })
 
     // A version 4 file predates the fr_jp quota.
@@ -396,7 +411,7 @@ describe('user data replacement', () => {
   })
 
   it('starts the reading quota a backup file does not hold at its words quota (#92)', async () => {
-    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const noData = { cards: [], reviews: [], notes: [], sessions: [], studyList: [] }
     const { dailyNewReading, ...versionSix } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
 
     // A version 6 file predates the reading quota; nothing saved yet.
@@ -407,7 +422,7 @@ describe('user data replacement', () => {
   })
 
   it('takes the words quota of the backup for a reading quota never saved (#92)', async () => {
-    const noData = { cards: [], reviews: [], notes: [], sessions: [] }
+    const noData = { cards: [], reviews: [], notes: [], sessions: [], studyList: [] }
     const { dailyNewReading, ...savedBefore } = { ...DEFAULT_SETTINGS, dailyNewWords: 4 }
     await db.settings.put(savedBefore as typeof DEFAULT_SETTINGS, 'settings')
     const versionSix = { ...savedBefore, dailyNewWords: 15 }
@@ -449,6 +464,7 @@ describe('user data replacement', () => {
     } as const
     await addSession(later)
     await addSession(earlier)
+    await addToStudyList('kanji:二:meaning', new Date(2026, 10, 29, 15, 0))
 
     const userData = await loadUserData()
 
@@ -460,6 +476,7 @@ describe('user data replacement', () => {
         { cardKey: 'kanji:一:meaning', text: 'second' },
       ],
       sessions: [earlier, later],
+      studyList: [{ cardKey: 'kanji:二:meaning', addedAt: new Date(2026, 10, 29, 15, 0) }],
       settings: DEFAULT_SETTINGS,
     })
     expect(userData.reviews[1]).not.toHaveProperty('typedAnswer')
@@ -470,10 +487,11 @@ describe('user data replacement', () => {
     await db.notes.add({ cardKey: 'kanji:一:meaning', text: 'note' })
     await addSession({ id: 'session-1', type: 'normal', startedAt: answeredAt })
     await finishSession('session-1', new Date(2026, 10, 29, 14, 30))
+    await addToStudyList('kanji:一:meaning', answeredAt)
     const saved = await loadUserData()
     const savedReviews = await db.reviews.toArray()
 
-    await replaceUserData({ cards: [], reviews: [], notes: [], sessions: [] })
+    await replaceUserData({ cards: [], reviews: [], notes: [], sessions: [], studyList: [] })
     await replaceUserData(saved)
 
     expect(await loadUserData()).toEqual(saved)
@@ -485,6 +503,15 @@ describe('user data replacement', () => {
     expect(card?.lastReview).toBeInstanceOf(Date)
     expect((await db.reviews.toArray())[0]?.answeredAt).toBeInstanceOf(Date)
     expect((await db.sessions.toArray())[0]?.endedAt).toBeInstanceOf(Date)
+    expect((await loadStudyListEntries())[0]?.addedAt).toBeInstanceOf(Date)
+  })
+
+  it('empties the study list when the backup holds none (D131)', async () => {
+    await addToStudyList('kanji:一:meaning', answeredAt)
+
+    await replaceUserData({ cards: [], reviews: [], notes: [], sessions: [], studyList: [] })
+
+    expect(await loadStudyListEntries()).toEqual([])
   })
 
   it('keeps the previous data when the replacement fails', async () => {
@@ -494,7 +521,13 @@ describe('user data replacement', () => {
     Object.assign(unstorable, { text: () => 'note' })
 
     await expect(
-      replaceUserData({ cards: [importedCard], reviews: [], notes: [unstorable], sessions: [] }),
+      replaceUserData({
+        cards: [importedCard],
+        reviews: [],
+        notes: [unstorable],
+        sessions: [],
+        studyList: [],
+      }),
     ).rejects.toThrow()
 
     expect((await loadCards()).map((card) => card.cardKey)).toEqual(['kanji:一:meaning'])
@@ -507,6 +540,7 @@ describe('user data replacement', () => {
       cards: [],
       reviews: [],
       sessions: [],
+      studyList: [],
       notes: [
         { cardKey: 'kanji:持:meaning', text: 'first' },
         { cardKey: 'kanji:言:meaning', text: 'other card' },
@@ -529,6 +563,7 @@ describe('user data replacement', () => {
       cards: [],
       reviews: [],
       sessions: [],
+      studyList: [],
       notes: [
         { cardKey: 'kanji:持:meaning', text: 'first' },
         history,
@@ -553,6 +588,72 @@ describe('user data replacement', () => {
     await savePersonalNote('kanji:持:meaning', '')
 
     expect(await db.notes.count()).toBe(0)
+  })
+})
+
+describe('study list', () => {
+  const first = new Date(2026, 10, 29, 14, 0)
+
+  beforeEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('adds a card once, keeping the date it was first added', async () => {
+    await addToStudyList('kanji:一:meaning', first)
+    await addToStudyList('kanji:一:meaning', new Date(2026, 10, 30, 9, 0))
+
+    expect(await loadStudyListEntries()).toEqual([{ cardKey: 'kanji:一:meaning', addedAt: first }])
+  })
+
+  it('removes a card, and ignores one that is not in the list', async () => {
+    await addToStudyList('kanji:一:meaning', first)
+    await addToStudyList('word:1:jp_fr', first)
+
+    await removeFromStudyList('kanji:一:meaning')
+    await removeFromStudyList('kanji:二:meaning')
+
+    expect((await loadStudyListEntries()).map(({ cardKey }) => cardKey)).toEqual(['word:1:jp_fr'])
+  })
+
+  it('tells which of the given cards are in the list', async () => {
+    await addToStudyList('kanji:一:meaning', first)
+    await addToStudyList('word:1:jp_fr', first)
+
+    expect(await loadStudyListKeys(['kanji:一:meaning', 'kanji:二:meaning'])).toEqual(
+      new Set(['kanji:一:meaning']),
+    )
+  })
+})
+
+describe('database upgrade to version 8', () => {
+  it('keeps every card, review, note, session and setting, and starts with an empty list', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const version7 = new Dexie('tango')
+    version7.version(1).stores({ reviews: '++id, studyDay' })
+    version7.version(2).stores({ cards: 'cardKey, due' })
+    version7.version(3).stores({ notes: '++id, cardKey' })
+    version7.version(4).stores({})
+    version7.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
+    version7.version(6).stores({ sessions: 'id, startedAt' })
+    version7.version(7).stores({ settings: '' })
+    const card = reviewCard(
+      undefined,
+      { cardKey: 'kanji:一:meaning', answeredAt: new Date(2026, 10, 29, 14, 1), rating: 'Good' },
+      90,
+    )
+    const settings = { ...DEFAULT_SETTINGS, dailyNewKanji: 5 }
+    await version7.table('cards').add(card)
+    await version7.table('notes').add({ cardKey: 'kanji:一:meaning', text: 'confondu avec 二' })
+    await version7.table('settings').put(settings, 'settings')
+    version7.close()
+
+    await db.open()
+
+    expect(await loadCards()).toEqual([card])
+    expect(await db.notes.count()).toBe(1)
+    expect(await loadSettings()).toEqual(settings)
+    expect(await loadStudyListEntries()).toEqual([])
   })
 })
 
