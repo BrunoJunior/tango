@@ -84,7 +84,9 @@ async function restore(page: Page): Promise<void> {
 
 async function expectQuestion(page: Page, position: number): Promise<void> {
   await expect(page.getByText(`${position} / ${QUESTIONS.length}`, { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(QUESTIONS[position - 1] ?? '')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(
+    QUESTIONS[position - 1] ?? '',
+  )
 }
 
 async function answerAllRight(page: Page, from: number): Promise<void> {

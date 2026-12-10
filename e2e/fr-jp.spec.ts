@@ -79,7 +79,7 @@ test('a due fr_jp card asks the word from its French meaning, never showing the 
 }) => {
   await startSession(page)
 
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('enfant')
   await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
   await expect(page.getByText('nom', { exact: true })).toBeVisible()
   // 子 is "enfant" too: the question rules it out (D101).
@@ -97,7 +97,7 @@ test('a typed reading is found right, then the correction shows the whole word',
   await page.getByRole('button', { name: 'Je sais' }).click()
 
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供こども')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供こども')
   await expect(page.getByText('Vocabulaire', { exact: true })).toBeVisible()
   // The ribbon in the colour of the facet asked, FR → JP (D125).
   await expect(page.getByText('Vocabulaire', { exact: true })).toHaveCSS(

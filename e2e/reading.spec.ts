@@ -85,7 +85,7 @@ test('a word answered in jp_fr gets its reading as a new item on the next study 
   await restore(page, [card('word:224:jp_fr', DUE)])
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供')
   await page.getByRole('textbox', { name: 'Traduction Fr (facultatif)' }).fill('enfant')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: 'Suivant' }).click()
@@ -105,7 +105,7 @@ test('a word answered in jp_fr gets its reading as a new item on the next study 
     'background-color',
     'rgb(29, 78, 216)',
   )
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供')
   await expect(page.getByText('nom', { exact: true })).toBeVisible()
   // Neither the reading nor, the word not being a homograph, the translation.
   await expect(page.getByRole('main')).not.toContainText('こども')
@@ -115,7 +115,7 @@ test('a word answered in jp_fr gets its reading as a new item on the next study 
   await answerField(page).fill('こども')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(page.getByText('Bonne réponse !')).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供こども')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供こども')
   await expect(page.getByRole('definition').first()).toHaveText('Lecture')
   expect((await storedCardKeys(page)).sort()).toEqual(['word:224:jp_fr', 'word:224:reading'])
 })
@@ -152,7 +152,7 @@ test('the reading question of a homograph shows its translation', async ({ page 
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
 
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('人')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('人')
   await expect(page.getByText('personne, être humain, gens')).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText('ひと')
 })

@@ -186,7 +186,7 @@ test('the settings survive a backup export and restore', async ({
   await freshPage.goto('/#/backup')
   await freshPage.getByLabel('Restaurer une sauvegarde').setInputFiles(backupPath)
   await expect(freshPage.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session, 0 carte dans ta liste et les paramètres.',
   )
   await openSettingsScreen(freshPage)
 
@@ -208,7 +208,7 @@ test('a backup from before the settings keeps the current ones', async ({ page }
   // A version 1 file, without settings (D91).
   await page.getByLabel('Restaurer une sauvegarde').setInputFiles('e2e/fixtures/backup.json')
   await expect(page.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.',
+    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note, 0 session et 0 carte dans ta liste.',
   )
   await openSettingsScreen(page)
 
@@ -243,7 +243,7 @@ test('a version 4 backup restores its settings and keeps the current fr_jp quota
     buffer: Buffer.from(JSON.stringify(versionFour)),
   })
   await expect(page.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session, 0 carte dans ta liste et les paramètres.',
   )
   await openSettingsScreen(page)
 
@@ -281,7 +281,7 @@ test('a version 6 backup restores its settings and keeps the current reading quo
     buffer: Buffer.from(JSON.stringify(versionSix)),
   })
   await expect(page.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session et les paramètres.',
+    'Sauvegarde restaurée : 0 carte, 0 révision, 0 note, 0 session, 0 carte dans ta liste et les paramètres.',
   )
   await openSettingsScreen(page)
 

@@ -346,9 +346,10 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   // The Réviser tile says so and starts nothing: no button (D128).
   await expect(page.getByRole('status')).toHaveText('Rien à réviser aujourd’hui, reviens demain !')
   await expect(page.getByRole('button', { name: /^Réviser/ })).toHaveCount(0)
-  // No question left on screen: home's only headings are its tiles' (D109, D111, D128).
+  // No question left on screen: home's only headings are its tiles' (D109, D111, D128, D131).
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Nouvelles cartes du jour',
+    'Ma liste',
     'Dernière note',
     'Moyenne',
   ])
@@ -400,7 +401,7 @@ test('the correction of a particle shows its note', async ({ page }) => {
   await page.getByRole('button', { name: 'Réviser' }).click()
 
   await expectQuestion(page, 1, 31)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('の')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('の')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   const note = page.locator('.particle-note')
   await expect(note.getByRole('heading', { name: 'Rôle de la particule' })).toBeVisible()
@@ -458,7 +459,7 @@ test('the correction of a kanji shows its seen words and readable kun readings',
 
   // 1 due, 20 new kanji, 10 new words, and the new readings of 言う and 言葉 (D117).
   await expectQuestion(page, 1, 33)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('言')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('言')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByText('い（う）、こと')).toBeVisible()
   await expect(page.getByText('Mots vus')).toBeVisible()
@@ -508,7 +509,7 @@ test('long kun readings wrap inside the correction on a phone, even before 〜',
   await expect(page.getByRole('status')).toHaveText(/^Sauvegarde restaurée/u)
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: /^Réviser/u }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('付')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('付')
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
 
   await expect(page.getByText('〜つ（ける）', { exact: false })).toBeVisible()
@@ -648,7 +649,7 @@ test('an interrupted session resumes at its next question and is scored on every
   await page.getByRole('button', { name: 'Reprendre la session (3 / 3)' }).click()
 
   await expectQuestion(page, 3, 3)
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('大')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('大')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: "J'avais juste" }).click()
 
