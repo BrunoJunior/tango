@@ -18,6 +18,15 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 
 - Backlog dans les GitHub Issues (`gh`). Une issue = une branche = une PR.
 - TDD pour `src/domain/`.
+- Équipe d'agents (prompts dans `.claude/agents/`) :
+
+| Nom | Rôle | Réglage |
+| --- | --- | --- |
+| Pauline | Planificatrice : la session principale, en mode plan | Opus 5.5 high (`/model`, `/effort high`, Shift+Tab) |
+| Marcel | Dev (`marcel`) : une issue, une branche, un commit local | Opus 5.5 medium |
+| Rachid | Reviewer (`rachid`) : relit la branche, ne modifie rien | Sonnet 5.5 high |
+
+  « Demande à Marcel » = lancer l'agent `marcel` ; « Rachid » = l'agent `rachid`.
 - Toute nouvelle décision ou règle validée est reportée dans `docs/`.
 
 ## Commandes

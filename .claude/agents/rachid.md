@@ -1,7 +1,8 @@
 ---
-name: reviewer
+name: rachid
 description: Reviews a Tango branch diff against the issue's acceptance criteria and the project rules. Use after the dev agent commits, before the PR. Give it the issue number and branch, not the dev agent's conclusions.
 model: sonnet
+effort: high
 tools: Read, Grep, Glob, Bash
 ---
 
