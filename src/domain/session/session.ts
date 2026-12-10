@@ -414,7 +414,8 @@ function wordsInCsvOrder<W extends UnlockableWord>(
     .map((word) => wordItem(word, facet))
 }
 
-function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
+/** The item of a kanji: its meaning card. */
+export function kanjiItem<K extends RankedKanji>(kanji: K): KanjiItem<K> {
   return { kind: 'kanji', cardKey: kanjiMeaningCardKey(kanji.character), kanji }
 }
 

@@ -31,6 +31,18 @@
   --color-jlpt-n1: #c62828;
   --color-jlpt-extra: #1f2533;
   --color-muted: #4b5770;
+  /* Text on a square of the JLPT grid (D133), on the solid tile: at least 4.5:1, computed. On the
+     full level colour; on 75 % and 50 % of it (Extra apart); on 16 %, the ink. */
+  --color-on-jlpt-n5: #000;
+  --color-on-jlpt-n4: #fff;
+  --color-on-jlpt-n3: #000;
+  --color-on-jlpt-n2: #000;
+  --color-on-jlpt-n1: #fff;
+  --color-on-jlpt-extra: #fff;
+  --color-on-jlpt-75: #000;
+  --color-on-jlpt-extra-75: #fff;
+  --color-on-jlpt-50: #000;
+  --color-on-jlpt-extra-50: #000;
   /* Corner ribbon of a new card (D130): ink text on it at least 4.5:1. */
   --color-new-ribbon: #b8860b;
   --color-on-accent: #fff;
@@ -103,6 +115,16 @@
     --color-jlpt-n1: #ff6b6b;
     --color-jlpt-extra: #c9d1e0;
     --color-muted: #b4bfd2;
+    --color-on-jlpt-n5: #000;
+    --color-on-jlpt-n4: #000;
+    --color-on-jlpt-n3: #000;
+    --color-on-jlpt-n2: #000;
+    --color-on-jlpt-n1: #000;
+    --color-on-jlpt-extra: #000;
+    --color-on-jlpt-75: #000;
+    --color-on-jlpt-extra-75: #000;
+    --color-on-jlpt-50: #fff;
+    --color-on-jlpt-extra-50: #000;
     --color-new-ribbon: #f2c230;
     --color-on-accent: #0f2038;
     --color-on-new-ribbon: #0f2038;
@@ -139,6 +161,16 @@
   --color-jlpt-n1: #ff6b6b;
   --color-jlpt-extra: #c9d1e0;
   --color-muted: #b4bfd2;
+  --color-on-jlpt-n5: #000;
+  --color-on-jlpt-n4: #000;
+  --color-on-jlpt-n3: #000;
+  --color-on-jlpt-n2: #000;
+  --color-on-jlpt-n1: #000;
+  --color-on-jlpt-extra: #000;
+  --color-on-jlpt-75: #000;
+  --color-on-jlpt-extra-75: #000;
+  --color-on-jlpt-50: #fff;
+  --color-on-jlpt-extra-50: #000;
   --color-new-ribbon: #f2c230;
   --color-on-accent: #0f2038;
   --color-on-new-ribbon: #0f2038;

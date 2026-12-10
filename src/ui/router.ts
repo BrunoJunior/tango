@@ -4,6 +4,7 @@ import BackupScreen from './backup/BackupScreen.vue'
 import DailyValuesScreen from './stats/DailyValuesScreen.vue'
 import FacetScreen from './stats/FacetScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
+import JlptKanjiScreen from './stats/JlptKanjiScreen.vue'
 import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
 import NewItemsScreen from './home/NewItemsScreen.vue'
@@ -53,6 +54,13 @@ export const router = createRouter({
     // The values of the JLPT rings (D119), of the facet rings (D125) and of each daily chart (D110),
     // sub-screens of Stats too.
     { path: '/stats/jlpt', name: 'jlpt', component: JlptScreen },
+    // The sheet of a kanji of the JLPT grid, pushed above its sub-screen: back leads to it (D133).
+    {
+      path: '/stats/jlpt/:character',
+      name: 'jlptKanji',
+      component: JlptKanjiScreen,
+      props: true,
+    },
     { path: '/stats/facets', name: 'facets', component: FacetScreen },
     {
       path: '/stats/answers',
@@ -81,10 +89,13 @@ export const router = createRouter({
 
 /**
  * History state of a sub-screen pushed from the current screen: when that screen is right above
- * home, home is two entries back from the sub-screen (D82, D98).
+ * home, home is two entries back from the sub-screen (D82, D98); three from the sheet of a kanji
+ * pushed above the JLPT sub-screen (D133).
  */
-export function subScreenState(): { twoAboveHome?: true } {
-  return stepsToHome() === 1 ? { twoAboveHome: true } : {}
+export function subScreenState(): { twoAboveHome?: true } | { threeAboveHome?: true } {
+  const steps = stepsToHome()
+  if (steps === 1) return { twoAboveHome: true }
+  return steps === 2 ? { threeAboveHome: true } : {}
 }
 
 /** How many entries back home is; null when it is not behind (direct open, reload). */
@@ -92,7 +103,8 @@ export function stepsToHome(): number | null {
   const state: unknown = history.state
   if (typeof state !== 'object' || state === null) return null
   if ('back' in state && state.back === '/') return 1
-  return 'twoAboveHome' in state && state.twoAboveHome === true ? 2 : null
+  if ('twoAboveHome' in state && state.twoAboveHome === true) return 2
+  return 'threeAboveHome' in state && state.threeAboveHome === true ? 3 : null
 }
 
 /** Leads home without stacking an entry: back from home must still leave the app (D82, D84). */

@@ -2,11 +2,15 @@ import { averageScore, type AverageScore } from '../domain/stats/average-score.t
 import {
   facetCompletion,
   jlptCompletion,
+  jlptKanjiGrid,
   type FacetCompletion,
   type LevelCompletion,
+  type LevelGrid,
 } from '../domain/stats/completion.ts'
 import { chartDays, dailyActivity, type DailyActivity } from '../domain/stats/daily-activity.ts'
 import type { FinishedSession } from '../domain/session/session-record.ts'
+import { kanjiItem } from '../domain/session/session.ts'
+import { detailedItems, type DetailedItem } from './session.ts'
 import {
   loadCards,
   loadFinishedSessions,
@@ -30,8 +34,10 @@ export {
   ringBounds,
   type CompletionFacet,
   type FacetCompletion,
+  type GridKanji,
   type GroupCompletion,
   type LevelCompletion,
+  type LevelGrid,
   type RingBounds,
 } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
@@ -50,6 +56,21 @@ export interface Completions {
 export async function loadCompletions(): Promise<Completions> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
   return { levels: jlptCompletion(kanji, cards), facets: facetCompletion(kanji, words, cards) }
+}
+
+/** Each JLPT level with its kanji in grid order, from one read of the kanji and the cards (D133). */
+export async function loadJlptGrid(): Promise<readonly LevelGrid[]> {
+  const [kanji, cards] = await Promise.all([loadKanji(), loadCards()])
+  return jlptKanjiGrid(kanji, cards)
+}
+
+/** The sheet of a kanji opened from the JLPT grid (D133); null for a character not in the data. */
+export async function loadKanjiSheet(character: string): Promise<DetailedItem | null> {
+  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
+  const entry = kanji.find((candidate) => candidate.character === character)
+  if (!entry) return null
+  const [item] = await detailedItems([kanjiItem(entry)], words, cards)
+  return item ?? null
 }
 
 /** Answers and error rate of each of the last study days; reads only the reviews of those days. */

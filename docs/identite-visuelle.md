@@ -48,6 +48,11 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-jlpt-n2` (nouveau, D119) | `#d0590c` | `#ff9447` | Anneau N2 (orange) |
 | `--color-jlpt-n1` (nouveau, D119) | `#c62828` | `#ff6b6b` | Anneau N1 (rouge) |
 | `--color-jlpt-extra` (nouveau, D119) | `#1f2533` | `#c9d1e0` | Anneau « Extra », kanji sans niveau (noir en clair, argent en sombre : le noir y disparaît) |
+| `--color-on-jlpt-n5` … `--color-on-jlpt-extra` (nouveau, D133) | N5 `#000`, N4 `#fff`, N3 `#000`, N2 `#000`, N1 `#fff`, Extra `#fff` | `#000` | Texte d'un carré de la grille JLPT sur la couleur pleine du niveau (kanji assimilé) |
+| `--color-on-jlpt-75` (nouveau, D133) | `#000` | `#000` | Texte d'un carré à 75 % (kanji connu), N5 à N1 |
+| `--color-on-jlpt-extra-75` (nouveau, D133) | `#fff` | `#000` | Texte d'un carré « Extra » à 75 % |
+| `--color-on-jlpt-50` (nouveau, D133) | `#000` | `#fff` | Texte d'un carré à 50 % (kanji en cours), N5 à N1 |
+| `--color-on-jlpt-extra-50` (nouveau, D133) | `#000` | `#000` | Texte d'un carré « Extra » à 50 % |
 
 ## Fond et taches
 
@@ -183,6 +188,19 @@ Texte du ruban (`--color-on-accent`) sur chaque couleur, fond opaque, calculé :
 Tuile sans flou (#126, D126) : les trois tableaux des anneaux ont été refaits sur le rendu de la tuile teintée, même méthode, mêmes écrans ; colonnes sombres mises à jour (au plus 0,1 de moins qu'avant), colonnes claires inchangées (même rendu). Toute couleur pleine garde au moins 3:1 sur la tuile (minimum en sombre : N1 et Kanji, 4,3:1 ; en clair : N3, 3,4:1). Le texte des rubans est posé sur leur couleur opaque : il ne dépend pas de la tuile.
 
 Ruban « Nouveau » (#138, D130), mêmes captures à 390 et 320 px en clair et en sombre (question, correction, fiche des nouvelles cartes du jour, recherche) : couleur de fond du ruban et pixel le plus sombre de son texte lus sur le rendu, puis contraste du fond du ruban contre trois pixels de la tuile à son coin. Texte : 5,0:1 en clair (valeur du calcul, rendu identique), au moins 11,1:1 en sombre sur le rendu (le calcul, 9,8:1, reste la valeur garantie : les pixels du texte lissé sont un peu plus sombres que le jeton). Ruban contre la tuile : de 3,1:1 à 3,2:1 en clair sur le rendu (2,8:1 à 3,1:1 au calcul, sur la tuile posée sur chaque tache pure), de 8,3:1 à 9,1:1 en sombre. L'or clair `#b8860b` est donc juste à 3:1 contre la tuile : accepté par l'utilisateur sur captures, parce que le mot « Nouveau » porte l'information et que le ruban n'est qu'un repère de plus (WCAG 1.4.11 ne vise que les composants qui seuls portent l'information). Un or plus clair (`#c8960f`) gagne en lisibilité du texte mais perd ce contraste ; l'ambre N3 (`#a87a00`) ne donne que 4,2:1 sous le texte. Pas de collision avec le ruban ni avec le compteur « n / total » (testés avec un compteur « 199 / 200 » et une longue traduction sur la question, et le mot インターネット sur une fiche, à 320 px).
+
+Carrés de la grille JLPT (#142, D133), par calcul : chaque carré est posé sur `--color-tile-solid`, opaque, puis peint de la couleur du niveau à 100, 75, 50 ou 16 % ; contraste de son texte contre ce mélange. Sur la tuile translucide, le fond dépendrait de la tache dessous et N3 à 50 % en sombre n'atteint 4,5:1 avec aucun texte (noir : 4,47:1 au pire) ; d'où le fond opaque. Le texte vient des jetons `--color-on-jlpt-*` (noir ou blanc, le mieux placé), `--color-ink` à 16 %. Minimum (toujours au moins 4,5:1) :
+
+| Niveau | Clair 100 % | Clair 75 % | Clair 50 % | Clair 16 % | Sombre 100 % | Sombre 75 % | Sombre 50 % | Sombre 16 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| N5 | 4,8:1 | 7,1:1 | 10,3:1 | 12,7:1 | 9,3:1 | 6,0:1 | 5,7:1 | 10,1:1 |
+| N4 | 5,7:1 | 6,0:1 | 9,3:1 | 12,3:1 | 8,4:1 | 5,6:1 | 6,0:1 | 10,2:1 |
+| N3 | 5,4:1 | 7,8:1 | 11,0:1 | 12,9:1 | 12,5:1 | 7,8:1 | 4,7:1 | 9,6:1 |
+| N2 | 5,1:1 | 7,2:1 | 10,3:1 | 12,6:1 | 9,6:1 | 6,1:1 | 5,7:1 | 10,2:1 |
+| N1 | 5,6:1 | 5,4:1 | 8,6:1 | 12,0:1 | 7,6:1 | 5,0:1 | 6,7:1 | 10,8:1 |
+| Extra | 15,3:1 | 6,9:1 | 6,5:1 | 11,3:1 | 13,7:1 | 8,5:1 | 4,8:1 | 9,2:1 |
+
+Pas de relevé sur le rendu : le fond des carrés est opaque, le calcul est exact (captures à 390 et 320 px, clair et sombre, vérifiées à l'œil).
 
 Une nouvelle couleur de texte ou de tache, ou un nouveau fond de tuile, refait les deux vérifications.
 
