@@ -95,7 +95,7 @@ test('a word with both cards due is asked in the facet reviewed least recently, 
   // 子供 (rank 224, « enfant »): its new fr_jp item on day 1.
   await restore(page, [knownWordCard(224)])
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('enfant')
   await answerDontKnow(page)
   expect((await storedCardKeys(page)).sort()).toEqual(['word:224:fr_jp', 'word:224:jp_fr'])
 
@@ -105,7 +105,7 @@ test('a word with both cards due is asked in the facet reviewed least recently, 
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   // Home and its score tile gone first: its h2 would match too (D109).
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供')
   await answerDontKnow(page)
 
   // Next study day, both due again: the other facet's turn.
@@ -113,7 +113,7 @@ test('a word with both cards due is asked in the facet reviewed least recently, 
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('enfant')
   await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
 })
 
@@ -131,7 +131,7 @@ test('the other facet of a word waits for the next study day, not the next sessi
   ])
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('子供')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('子供')
   await answerDontKnow(page)
 
   // Same study day, even late at night: the fr_jp card, still due, is not offered (D116).
@@ -145,7 +145,7 @@ test('the other facet of a word waits for the next study day, not the next sessi
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser (1)', exact: true }).click()
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('enfant')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('enfant')
   await expect(page.getByText('Question du français vers le japonais')).toBeAttached()
 })
 

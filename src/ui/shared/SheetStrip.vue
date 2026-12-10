@@ -1,11 +1,12 @@
 <script setup lang="ts" generic="T extends { readonly cardKey: string }">
-import { defineComponent, ref, useTemplateRef } from 'vue'
+import { defineComponent, nextTick, ref, useTemplateRef, watch } from 'vue'
 import AppButton from './AppButton.vue'
 
 /**
  * Sheets browsed one at a time, right to left (D98): « Précédent », the position, « Suivant », then
  * a strip of native horizontal scroll. Each sheet goes in the slot. `beforeLeave` runs before a
- * button moves away from the sheet in view; false keeps it there.
+ * button moves away from the sheet in view; false keeps it there. When `items` shrinks, the sheet
+ * in view is the one that took the place of the removed one, or the previous one at the end (D132).
  */
 const props = defineProps<{
   items: readonly T[]
@@ -27,6 +28,19 @@ const Sheet = defineComponent(
       slots.default?.(),
 )
 
+watch(
+  () => props.items.length,
+  async (length, before) => {
+    if (length >= before) return
+    position.value = Math.min(position.value, Math.max(length - 1, 0))
+    // The strip is shorter once drawn: without this, a browser that keeps its scroll offset would
+    // leave the position pointing at a sheet that is not in view.
+    await nextTick()
+    const strip = sheets.value
+    strip?.scrollTo({ left: position.value * strip.clientWidth, behavior: 'instant' })
+  },
+)
+
 /** Only the sheet in view and its neighbours are drawn: a swipe never shows an empty one (D122). */
 function isNear(index: number): boolean {
   return Math.abs(index - position.value) <= 1
@@ -39,6 +53,12 @@ function onScrollEnd(): void {
   // Zero wide while hidden: no position to read.
   if (strip?.clientWidth) position.value = Math.round(strip.scrollLeft / strip.clientWidth)
 }
+
+/** Puts the focus on the strip, for a screen whose focused sheet button was just removed. */
+function focus(): void {
+  sheets.value?.focus()
+}
+defineExpose({ focus })
 
 async function show(index: number): Promise<void> {
   const current = props.items[position.value]

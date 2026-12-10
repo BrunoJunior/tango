@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTemplateRef } from 'vue'
 import type { DetailedItem } from '../../application/session.ts'
 import AppTile from './AppTile.vue'
 import ItemDetail from './ItemDetail.vue'
@@ -7,11 +8,18 @@ import SheetStrip from './SheetStrip.vue'
 import { STATUS_LABELS } from './status-labels.ts'
 
 /**
- * Sheets of items with their status and an editable personal note: the search results (D120) and
- * the new items of the day (D128).
+ * Sheets of items with their status and an editable personal note: the search results (D120), the
+ * new items of the day (D128) and the personal list (D131). The `actions` slot adds buttons below
+ * the note, with a way to save a note typed but not saved first.
  */
 defineProps<{ items: readonly DetailedItem[]; label: string }>()
 const emit = defineEmits<{ saved: [cardKey: string, text: string] }>()
+defineSlots<{
+  actions?(props: { item: DetailedItem; saveNote: () => Promise<boolean> }): unknown
+}>()
+
+const strip = useTemplateRef('strip')
+defineExpose({ focusStrip: () => strip.value?.focus() })
 
 type NoteTile = InstanceType<typeof PersonalNoteTile>
 /** The note tile of each sheet, by card key. */
@@ -30,7 +38,13 @@ async function saveNoteBeforeLeaving(item: DetailedItem): Promise<boolean> {
 </script>
 
 <template>
-  <SheetStrip v-slot="{ item }" :items="items" :label="label" :before-leave="saveNoteBeforeLeaving">
+  <SheetStrip
+    v-slot="{ item }"
+    ref="strip"
+    :items="items"
+    :label="label"
+    :before-leave="saveNoteBeforeLeaving"
+  >
     <div class="flex flex-col gap-4">
       <!-- The tile is the item itself: its ribbon sits in the tile's corner (D98). -->
       <AppTile
@@ -49,6 +63,7 @@ async function saveNoteBeforeLeaving(item: DetailedItem): Promise<boolean> {
         :personal-note="item.personalNote"
         @saved="emit('saved', item.cardKey, $event)"
       />
+      <slot name="actions" :item="item" :save-note="() => saveNoteBeforeLeaving(item)" />
     </div>
   </SheetStrip>
 </template>

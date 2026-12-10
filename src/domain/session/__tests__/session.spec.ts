@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest'
 import type { Card } from '../../card/card.ts'
 import {
   composeSession,
+  itemsByCardKey,
   mostFailedItems,
   newItemsToday,
   resumedItems,
   sessionSize,
   shuffle,
+  studyListItems,
 } from '../session.ts'
 import { DEFAULT_SETTINGS } from '../../settings/settings.ts'
 
@@ -1300,6 +1302,59 @@ describe('resumedItems', () => {
     expect(() => resumedItems(questions, KANJI, WORDS)).toThrow(
       'No kanji or word for card word:999:jp_fr',
     )
+  })
+})
+
+describe('studyListItems', () => {
+  const entry = (cardKey: string, addedAt: Date) => ({ cardKey, addedAt })
+
+  it('turns the entries into items, the most recently added first', () => {
+    const entries = [
+      entry('word:2:jp_fr', new Date(2026, 10, 27)),
+      entry(`kanji:${character(1)}:meaning`, new Date(2026, 10, 29)),
+      entry('word:3:fr_jp', new Date(2026, 10, 28)),
+    ]
+
+    expect(studyListItems(entries, KANJI, WORDS)).toEqual([
+      { kind: 'kanji', cardKey: `kanji:${character(1)}:meaning`, kanji: KANJI[1] },
+      { kind: 'word', facet: 'fr_jp', cardKey: 'word:3:fr_jp', word: WORDS[2] },
+      { kind: 'word', facet: 'jp_fr', cardKey: 'word:2:jp_fr', word: WORDS[1] },
+    ])
+  })
+
+  it('does not reorder the entries it is given', () => {
+    const entries = [
+      entry('word:1:jp_fr', new Date(2026, 10, 27)),
+      entry('word:2:jp_fr', new Date(2026, 10, 28)),
+    ]
+
+    studyListItems(entries, KANJI, WORDS)
+
+    expect(entries.map(({ cardKey }) => cardKey)).toEqual(['word:1:jp_fr', 'word:2:jp_fr'])
+  })
+
+  it('ignores a card key of no kanji or word of the reference', () => {
+    const entries = [
+      entry('word:999:jp_fr', new Date(2026, 10, 29)),
+      entry('word:1:jp_fr', new Date(2026, 10, 28)),
+    ]
+
+    expect(studyListItems(entries, KANJI, WORDS).map(({ cardKey }) => cardKey)).toEqual([
+      'word:1:jp_fr',
+    ])
+  })
+})
+
+describe('itemsByCardKey', () => {
+  it('indexes every kanji and word facet by its card key', () => {
+    const words = wordList(1, [character(0)])
+    const items = itemsByCardKey(KANJI, words)
+
+    expect(items.get(`kanji:${character(0)}:meaning`)).toMatchObject({ kind: 'kanji' })
+    expect(items.get('word:1:jp_fr')).toMatchObject({ kind: 'word', facet: 'jp_fr' })
+    expect(items.get('word:1:fr_jp')).toMatchObject({ kind: 'word', facet: 'fr_jp' })
+    expect(items.get('word:1:reading')).toMatchObject({ kind: 'word', facet: 'reading' })
+    expect(items.get('word:999:jp_fr')).toBeUndefined()
   })
 })
 

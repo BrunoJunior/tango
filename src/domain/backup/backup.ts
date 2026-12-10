@@ -11,6 +11,7 @@ import { isCardKey } from '../card/card-key.ts'
 import type { CardNote } from '../card/card-note.ts'
 import type { AnswerPath, Rating, Review } from '../card/review.ts'
 import type { SessionRecord, SessionType } from '../session/session-record.ts'
+import type { StudyListEntry } from '../session/session.ts'
 import { checkSettings, DEFAULT_SETTINGS, type Settings } from '../settings/settings.ts'
 import { studyDay } from '../card/study-day.ts'
 import { isRecord, withEntryName } from './validation.ts'
@@ -21,6 +22,7 @@ export interface UserData {
   readonly reviews: readonly Review[]
   readonly notes: readonly CardNote[]
   readonly sessions: readonly SessionRecord[]
+  readonly studyList: readonly StudyListEntry[]
   readonly settings: Settings
 }
 
@@ -28,11 +30,11 @@ export interface UserData {
  * What a backup file restores: the settings it holds, the stored ones stay for the others; none in
  * a file from before them (D91), no fr_jp quota in a version 4 file (D104), no theme in a version 4
  * or 5 file (D107), no reading quota in a version 4 to 6 file (D117), no daily review limit in a
- * version 4 to 7 file (D127).
+ * version 4 to 7 file (D127). The list is always restored, empty for a file from before it (D131).
  */
 export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Partial<Settings> }
 
-const BACKUP_VERSION = 8
+const BACKUP_VERSION = 9
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
 const VERSION_WITHOUT_LAST_RATING = 1
 // Versions 1 and 2 predate stored sessions: they restore none (D77).
@@ -47,6 +49,8 @@ const VERSION_WITHOUT_THEME = 5
 const VERSION_WITHOUT_READING_QUOTA = 6
 // Version 7 predates the daily review limit: the stored one stays (D127).
 const VERSION_WITHOUT_REVIEW_LIMIT = 7
+// Version 8 predates the personal list: it restores an empty one (D131).
+const VERSION_WITHOUT_STUDY_LIST = 8
 const ROOT_KEYS = ['version', 'exportedAt', 'cards', 'reviews', 'notes']
 const SESSION_TYPES: readonly SessionType[] = ['normal', 'mostFailed']
 const CARD_STATES: readonly CardState[] = ['new', 'learning', 'review', 'relearning']
@@ -84,9 +88,10 @@ export function parseBackup(data: unknown): RestoredData {
     version !== VERSION_WITHOUT_THEME &&
     version !== VERSION_WITHOUT_READING_QUOTA &&
     version !== VERSION_WITHOUT_REVIEW_LIMIT &&
+    version !== VERSION_WITHOUT_STUDY_LIST &&
     version !== BACKUP_VERSION
   ) {
-    throw new Error(`version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « ${String(version)} »`)
+    throw new Error(`version 1, 2, 3, 4, 5, 6, 7, 8 ou 9 attendue, trouvée « ${String(version)} »`)
   }
   field(data, 'exportedAt', isoDate)
   const withSettings =
@@ -94,12 +99,15 @@ export function parseBackup(data: unknown): RestoredData {
     version === VERSION_WITHOUT_THEME ||
     version === VERSION_WITHOUT_READING_QUOTA ||
     version === VERSION_WITHOUT_REVIEW_LIMIT ||
+    version === VERSION_WITHOUT_STUDY_LIST ||
     version === BACKUP_VERSION
   const withSessions = version === VERSION_WITHOUT_SETTINGS || withSettings
+  const withStudyList = version === BACKUP_VERSION
   rejectUnexpectedKey(data, [
     ...ROOT_KEYS,
     ...(withSessions ? ['sessions'] : []),
     ...(withSettings ? ['settings'] : []),
+    ...(withStudyList ? ['studyList'] : []),
   ])
   const reviews = entries(data, 'reviews', 'révision', parseReview)
   const cards =
@@ -115,7 +123,20 @@ export function parseBackup(data: unknown): RestoredData {
     'session',
     sessions.map((session) => session.id),
   )
-  const restored = { cards, reviews, notes: entries(data, 'notes', 'note', parseNote), sessions }
+  const studyList = withStudyList
+    ? entries(data, 'studyList', 'carte de la liste', parseListed)
+    : []
+  rejectDuplicate(
+    'carte de la liste',
+    studyList.map((listed) => listed.cardKey),
+  )
+  const restored = {
+    cards,
+    reviews,
+    notes: entries(data, 'notes', 'note', parseNote),
+    sessions,
+    studyList,
+  }
   if (!withSettings) return restored
   const missing: readonly (keyof Settings)[] =
     version === VERSION_WITHOUT_FR_JP_QUOTA
@@ -184,6 +205,10 @@ function parseReview(entry: Record<string, unknown>): Review {
 
 function parseNote(entry: Record<string, unknown>): CardNote {
   return { cardKey: field(entry, 'cardKey', cardKey), text: field(entry, 'text', text) }
+}
+
+function parseListed(entry: Record<string, unknown>): StudyListEntry {
+  return { cardKey: field(entry, 'cardKey', cardKey), addedAt: field(entry, 'addedAt', isoDate) }
 }
 
 // An end without a score, or the reverse, is refused: a session is either finished or interrupted.

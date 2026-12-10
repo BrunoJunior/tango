@@ -4,13 +4,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionRecord } from '../../domain/session/session-record.ts'
 import { DEFAULT_SETTINGS } from '../../domain/settings/settings.ts'
 import type { Card } from '../../domain/card/card.ts'
-import { addSession, db, saveReview, saveSettings } from '../../infrastructure/database.ts'
+import {
+  addSession,
+  addToStudyList,
+  db,
+  saveReview,
+  saveSettings,
+} from '../../infrastructure/database.ts'
 import { loadWords } from '../../infrastructure/reference-data.ts'
 import {
   loadMostFailed,
   loadNewItemsToday,
   loadHomeCounts,
+  loadStudyList,
   resumeSession,
+  savePersonalNote,
   SessionInProgressError,
   settleLatestSession,
   startMostFailedSession,
@@ -124,6 +132,7 @@ describe('loadHomeCounts and loadNewItemsToday', () => {
       available: 3,
       session: { kanji: 3, jp_fr: 0, fr_jp: 0, reading: 0 },
       newToday: { kanji: 3, jp_fr: 0, fr_jp: 0, reading: 0 },
+      studyList: { kanji: 0, jp_fr: 0, fr_jp: 0, reading: 0 },
     })
     expect(await loadNewItemsToday(NOW)).toEqual([
       expect.objectContaining({
@@ -212,6 +221,62 @@ function failedCard(character: string, lapses: number): Card {
     lastRating: 'Good',
   }
 }
+
+describe('the personal list (D131)', () => {
+  const earlier = new Date(2026, 10, 28, 9, 0)
+  const later = new Date(2026, 10, 29, 9, 0)
+
+  beforeEach(async () => {
+    vi.mocked(loadWords).mockResolvedValue([])
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('lists its items most recently added first, with their details', async () => {
+    await addToStudyList('kanji:一:meaning', earlier)
+    await addToStudyList('kanji:三:meaning', later)
+    await savePersonalNote('kanji:三:meaning', 'confondu avec 二')
+
+    expect(await loadStudyList()).toEqual([
+      expect.objectContaining({
+        cardKey: 'kanji:三:meaning',
+        kanji: SAN,
+        status: 'new',
+        personalNote: 'confondu avec 二',
+        inStudyList: true,
+      }),
+      expect.objectContaining({ cardKey: 'kanji:一:meaning', inStudyList: true }),
+    ])
+  })
+
+  it('skips a card that is no longer in the reference, and counts the others by kind', async () => {
+    await addToStudyList('kanji:二:meaning', later)
+    await addToStudyList('kanji:一:meaning', earlier)
+
+    expect(await loadStudyList()).toHaveLength(1)
+    expect((await loadHomeCounts(NOW)).studyList).toEqual({
+      kanji: 1,
+      jp_fr: 0,
+      fr_jp: 0,
+      reading: 0,
+    })
+    // It stays in the database.
+    expect(await db.studyList.count()).toBe(2)
+  })
+
+  it('flags the items of a session that are in the list, and leaves the quotas alone', async () => {
+    await addToStudyList('kanji:三:meaning', later)
+
+    const { items } = await startSession(NOW)
+
+    expect(Object.fromEntries(items.map((item) => [item.cardKey, item.inStudyList]))).toEqual({
+      'kanji:一:meaning': false,
+      'kanji:三:meaning': true,
+      'kanji:四:meaning': false,
+      'kanji:五:meaning': false,
+    })
+    expect(await loadHomeCounts(NOW)).toMatchObject({ questions: 4, available: 4 })
+  })
+})
 
 describe('loadMostFailed and startMostFailedSession', () => {
   beforeEach(async () => {
@@ -338,6 +403,7 @@ describe('resumeSession', () => {
           personalNote: 'confondu avec 二',
           seenWords: [],
           frenchQuestion: null,
+          inStudyList: false,
         },
       ],
     })
@@ -381,6 +447,7 @@ describe('typedAnswerMatches', () => {
     personalNote: '',
     seenWords: [],
     frenchQuestion: null,
+    inStudyList: false,
   }
   const jpFr: QuizItem = {
     kind: 'word',

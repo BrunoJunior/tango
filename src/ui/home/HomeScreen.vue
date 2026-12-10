@@ -19,8 +19,8 @@ import {
 } from '../../application/stats.ts'
 import AppButton from '../shared/AppButton.vue'
 import AverageScoreTile from '../shared/AverageScoreTile.vue'
+import CountsTile from './CountsTile.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
-import NewItemsTile from './NewItemsTile.vue'
 import ReviewTile from './ReviewTile.vue'
 import { useSession } from '../session/use-session.ts'
 
@@ -33,8 +33,8 @@ const { busy, run, showSession } = useSession()
 const resumable = ref<ResumableSession | null | undefined>(undefined)
 
 /**
- * Size of the session Réviser would start, its questions by kind and the new items of the day,
- * counted when home shows; null until counted, or on failure (D87, D128).
+ * Size of the session Réviser would start, its questions by kind, the new items of the day and
+ * the personal list, counted when home shows; null until counted, or on failure (D87, D128, D131).
  */
 const size = ref<HomeCounts | null>(null)
 
@@ -141,11 +141,27 @@ function openSession(shown: Session, position: number): void {
 
 <template>
   <!-- Before Réviser: set with its count, so that it never pushes Réviser down (D128). -->
-  <NewItemsTile v-if="size && resumable !== undefined" :counts="size.newToday" />
+  <CountsTile
+    v-if="size && resumable !== undefined"
+    title="Nouvelles cartes du jour"
+    heading-id="new-items"
+    route="newItems"
+    empty-text="Pas de nouveauté aujourd’hui, reviens demain !"
+    :counts="size.newToday"
+  />
   <AppButton v-if="resumable" type="button" variant="primary" :disabled="busy" @click="resume">
     Reprendre la session ({{ resumable.position + 1 }} / {{ resumable.questions.length }})
   </AppButton>
   <ReviewTile v-else-if="resumable === null" :counts="size" :busy="busy" @start="start" />
+  <!-- Right below Réviser, set with its count like the new items tile (D131). -->
+  <CountsTile
+    v-if="size && resumable !== undefined"
+    title="Ma liste"
+    heading-id="study-list"
+    route="studyList"
+    empty-text="Aucun élément dans ta liste"
+    :counts="size.studyList"
+  />
   <!-- Below Réviser: read apart, shown first, they would push it down (D109, D128). -->
   <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
   <AverageScoreTile v-if="average && resumable !== undefined" :average="average" />

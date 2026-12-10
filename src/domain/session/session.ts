@@ -354,18 +354,47 @@ export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
 ): (SessionItem<K, W> & { readonly multipleChoice: MultipleChoice })[] {
-  const items = new Map<string, SessionItem<K, W>>(
+  const items = itemsByCardKey(kanji, words)
+  return questions.map(({ cardKey, multipleChoice }) => {
+    const item = items.get(cardKey)
+    if (!item) throw new Error(`No kanji or word for card ${cardKey}`)
+    return { ...item, multipleChoice }
+  })
+}
+
+/** Every item of the reference, by card key: the kanji and each facet of each word. */
+export function itemsByCardKey<K extends RankedKanji, W extends UnlockableWord>(
+  kanji: readonly K[],
+  words: readonly W[],
+): ReadonlyMap<string, SessionItem<K, W>> {
+  return new Map<string, SessionItem<K, W>>(
     [
       ...kanji.map((entry) => kanjiItem(entry)),
       ...words.flatMap((word) => [wordItem(word, 'jp_fr'), wordItem(word, 'fr_jp')]),
       ...wordsInCsvOrder(words, 'reading'),
     ].map((item) => [item.cardKey, item]),
   )
-  return questions.map(({ cardKey, multipleChoice }) => {
-    const item = items.get(cardKey)
-    if (!item) throw new Error(`No kanji or word for card ${cardKey}`)
-    return { ...item, multipleChoice }
-  })
+}
+
+/** A card of the personal list, and when it was added (D131). */
+export interface StudyListEntry {
+  readonly cardKey: string
+  readonly addedAt: Date
+}
+
+/**
+ * The items of the personal list, the most recently added first (D131). A card key that matches
+ * nothing in the reference is ignored: it stays in the database.
+ */
+export function studyListItems<K extends RankedKanji, W extends UnlockableWord>(
+  entries: readonly StudyListEntry[],
+  kanji: readonly K[],
+  words: readonly W[],
+): SessionItem<K, W>[] {
+  const items = itemsByCardKey(kanji, words)
+  return [...entries]
+    .sort((a, b) => b.addedAt.getTime() - a.addedAt.getTime())
+    .flatMap(({ cardKey }) => items.get(cardKey) ?? [])
 }
 
 function kanjiInLearningOrder<K extends RankedKanji>(kanji: readonly K[]): KanjiItem<K>[] {

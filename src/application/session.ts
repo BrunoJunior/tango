@@ -15,6 +15,7 @@ import {
   resumedItems,
   sessionSize,
   shuffle,
+  studyListItems,
   type FailedItem,
   type SessionItem,
   type SessionSize,
@@ -41,6 +42,8 @@ import {
   loadNotes,
   loadSessionReviews,
   loadSettings,
+  loadStudyListEntries,
+  loadStudyListKeys,
   saveReview,
 } from '../infrastructure/database.ts'
 import { loadKanji, loadWords, type QuizKanji } from '../infrastructure/reference-data.ts'
@@ -53,7 +56,12 @@ export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export type { Status } from '../domain/card/status.ts'
 export type { WordFacet } from '../domain/session/session.ts'
-export { finishSession, savePersonalNote } from '../infrastructure/database.ts'
+export {
+  addToStudyList,
+  finishSession,
+  removeFromStudyList,
+  savePersonalNote,
+} from '../infrastructure/database.ts'
 export { NOTE_MAX_LENGTH, personalNoteText } from '../domain/card/card-note.ts'
 
 /**
@@ -73,6 +81,8 @@ interface ItemDetails {
   readonly seenWords: readonly Word[]
   /** Null but for a fr_jp word. */
   readonly frenchQuestion: FrenchQuestion | null
+  /** The card is in the personal list (D131). */
+  readonly inStudyList: boolean
 }
 
 /** A question of the session, with its details, shown in the correction, and its choices. */
@@ -189,31 +199,35 @@ export type KindCounts = Readonly<Record<'kanji' | WordFacet, number>>
 
 /**
  * What home shows of the session to start, its questions by kind, and of the new items of the day
- * (D87, D128).
+ * (D87, D128), and of the personal list (D131).
  */
 export type HomeCounts = SessionSize & {
   readonly session: KindCounts
   readonly newToday: KindCounts
+  readonly studyList: KindCounts
 }
 
 /**
  * Size of the session `startSession` would start now and its questions by kind, from the same
  * composition, and the new items still offered today, from the same reads; reads only, stores
- * nothing (D87, D128).
+ * nothing (D87, D128). The personal list is counted by the same read, with no effect on the
+ * session (D131).
  */
 export async function loadHomeCounts(now: Date): Promise<HomeCounts> {
-  const [kanji, words, cards, settings, answeredToday] = await Promise.all([
+  const [kanji, words, cards, settings, answeredToday, entries] = await Promise.all([
     loadKanji(),
     loadWords(),
     loadCards(),
     loadSettings(),
     countNormalAnswersOn(studyDay(now)),
+    loadStudyListEntries(),
   ])
   const read = [kanji, words, cards, settings, answeredToday, now] as const
   return {
     ...sessionSize(...read),
     session: kindCounts(composeSession(...read)),
     newToday: kindCounts(newItemsToday(...read)),
+    studyList: kindCounts(studyListItems(entries, kanji, words)),
   }
 }
 
@@ -237,6 +251,20 @@ export async function loadNewItemsToday(now: Date): Promise<DetailedItem[]> {
   ])
   const items = newItemsToday(kanji, words, cards, settings, answeredToday, now)
   return detailedItems(items, words, cards)
+}
+
+/**
+ * The items of the personal list, the most recently added first, with their details; reads only
+ * (D131).
+ */
+export async function loadStudyList(): Promise<DetailedItem[]> {
+  const [kanji, words, cards, entries] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadStudyListEntries(),
+  ])
+  return detailedItems(studyListItems(entries, kanji, words), words, cards)
 }
 
 /**
@@ -272,14 +300,16 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
 
 /**
  * Adds to each item its status and the notes of its card and, for a kanji, its seen words (D73);
- * for a fr_jp word, what its question shows (D101).
+ * for a fr_jp word, what its question shows (D101); and whether its card is in the personal list
+ * (D131).
  */
 export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   items: readonly T[],
   words: readonly Word[],
   cards: readonly Card[],
 ): Promise<(T & ItemDetails)[]> {
-  const notes = await loadNotes(items.map((item) => item.cardKey))
+  const cardKeys = items.map((item) => item.cardKey)
+  const [notes, listed] = await Promise.all([loadNotes(cardKeys), loadStudyListKeys(cardKeys)])
   const cardNotes = (cardKey: string) =>
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
@@ -292,6 +322,7 @@ export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
       item.kind === 'kanji' ? seenWordsWithKanji(item.kanji.character, words, cardsByKey) : [],
     frenchQuestion:
       item.kind === 'word' && item.facet === 'fr_jp' ? frenchQuestion(item.word, words) : null,
+    inStudyList: listed.has(item.cardKey),
   }))
 }
 

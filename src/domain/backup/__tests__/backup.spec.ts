@@ -45,6 +45,10 @@ const USER_DATA: UserData = {
     // Interrupted: no end, no score (D75).
     { id: 'session-2', type: 'mostFailed', startedAt: new Date(2026, 10, 29, 8, 15) },
   ],
+  studyList: [
+    { cardKey: 'kanji:言:meaning', addedAt: new Date(2026, 10, 29, 9, 0) },
+    { cardKey: 'word:25:jp_fr', addedAt: new Date(2026, 10, 30, 21, 30, 15, 500) },
+  ],
   settings: {
     ...DEFAULT_SETTINGS,
     dailyNewReading: 7,
@@ -55,12 +59,14 @@ const USER_DATA: UserData = {
   },
 }
 
-// What a file from before the settings gives back: no settings, so the stored ones stay (D91).
+// What a file from before the settings gives back: no settings, so the stored ones stay (D91); and
+// no list, so it is emptied (D131).
 const WITHOUT_SETTINGS = {
   cards: USER_DATA.cards,
   reviews: USER_DATA.reviews,
   notes: USER_DATA.notes,
   sessions: USER_DATA.sessions,
+  studyList: [],
 }
 
 const exportedAt = new Date(2026, 10, 30, 21, 45)
@@ -73,6 +79,7 @@ function backupFile(
     readonly review?: Record<string, unknown>
     readonly note?: Record<string, unknown>
     readonly session?: Record<string, unknown>
+    readonly studyListEntry?: Record<string, unknown>
     readonly settings?: Record<string, unknown>
   } = {},
 ): Record<string, unknown> {
@@ -81,14 +88,23 @@ function backupFile(
     reviews: Record<string, unknown>[]
     notes: Record<string, unknown>[]
     sessions: Record<string, unknown>[]
+    studyList?: Record<string, unknown>[]
     settings: Record<string, unknown>
   }
   const [firstCard, ...otherCards] = file.cards
   const [firstReview, ...otherReviews] = file.reviews
   const [firstNote, ...otherNotes] = file.notes
   const [firstSession, ...otherSessions] = file.sessions
+  const [firstListed, ...otherListed] = file.studyList ?? []
+  const version = overrides.root?.version
+  // A file from before version 9 has no list: a key there would be refused (D131).
+  const hasList = typeof version !== 'number' || version >= 9
+  if (!hasList) delete file.studyList
   return {
     ...file,
+    ...(hasList && {
+      studyList: [{ ...firstListed, ...overrides.studyListEntry }, ...otherListed],
+    }),
     cards: [{ ...firstCard, ...overrides.card }, ...otherCards],
     reviews: [{ ...firstReview, ...overrides.review }, ...otherReviews],
     notes: [{ ...firstNote, ...overrides.note }, ...otherNotes],
@@ -101,7 +117,7 @@ function backupFile(
 describe('serializeBackup', () => {
   it('writes the format version, the export date and every user table, dates in ISO form', () => {
     expect(JSON.parse(serializeBackup(USER_DATA, exportedAt))).toEqual({
-      version: 8,
+      version: 9,
       exportedAt: exportedAt.toISOString(),
       cards: [
         {
@@ -122,6 +138,10 @@ describe('serializeBackup', () => {
           endedAt: firstAnswer.toISOString(),
         },
         { ...USER_DATA.sessions[1], startedAt: '2026-11-29T07:15:00.000Z' },
+      ],
+      studyList: [
+        { cardKey: 'kanji:言:meaning', addedAt: '2026-11-29T08:00:00.000Z' },
+        { cardKey: 'word:25:jp_fr', addedAt: '2026-11-30T20:30:15.500Z' },
       ],
       settings: USER_DATA.settings,
     })
@@ -179,9 +199,15 @@ describe('parseBackup', () => {
     }
     const file = JSON.parse(
       serializeBackup({ ...USER_DATA, cards: [card, failedCard] }, exportedAt),
-    ) as { cards: Record<string, unknown>[]; sessions?: unknown; settings?: unknown }
+    ) as {
+      cards: Record<string, unknown>[]
+      sessions?: unknown
+      settings?: unknown
+      studyList?: unknown
+    }
     delete file.sessions
     delete file.settings
+    delete file.studyList
 
     const userData = parseBackup({ ...file, version: 1, cards: file.cards.map(versionOne) })
 
@@ -315,6 +341,20 @@ describe('parseBackup', () => {
     expect(() => parseBackup(file)).toThrow(new Error('clé inattendue « sessions »'))
   })
 
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('rejects a study list in a version %i file', (version) => {
+    const file: Record<string, unknown> = { ...backupFile({ root: { version } }), studyList: [] }
+    if (version < 4) delete file.settings
+    if (version < 3) delete file.sessions
+
+    expect(() => parseBackup(file)).toThrow(new Error('clé inattendue « studyList »'))
+  })
+
+  it('reads a version 8 file, which has no list, as emptying it (D131)', () => {
+    const file = backupFile({ root: { version: 8 } })
+
+    expect(parseBackup(file)).toStrictEqual({ ...WITHOUT_SETTINGS, settings: USER_DATA.settings })
+  })
+
   it.each([1, 2, 3])('rejects settings in a version %i file', (version) => {
     const file = backupFile({ root: { version } })
     delete file.sessions
@@ -372,7 +412,7 @@ describe('parseBackup', () => {
   })
 
   it('accepts empty tables', () => {
-    const empty = { cards: [], reviews: [], notes: [], sessions: [] }
+    const empty = { cards: [], reviews: [], notes: [], sessions: [], studyList: [] }
 
     expect(parseBackup(backupFile({ root: empty }))).toEqual({
       ...empty,
@@ -382,10 +422,13 @@ describe('parseBackup', () => {
 
   it.each([
     [[], 'le fichier doit contenir un objet JSON'],
-    [{ ...backupFile(), version: 9 }, 'version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « 9 »'],
+    [
+      { ...backupFile(), version: 10 },
+      'version 1, 2, 3, 4, 5, 6, 7, 8 ou 9 attendue, trouvée « 10 »',
+    ],
     [
       { ...backupFile(), version: undefined },
-      'version 1, 2, 3, 4, 5, 6, 7 ou 8 attendue, trouvée « undefined »',
+      'version 1, 2, 3, 4, 5, 6, 7, 8 ou 9 attendue, trouvée « undefined »',
     ],
     [
       { ...backupFile(), exportedAt: 'yesterday' },
@@ -395,6 +438,7 @@ describe('parseBackup', () => {
     [{ ...backupFile(), settings: undefined }, '« settings » : objet attendu'],
     [{ ...backupFile(), reviews: {} }, '« reviews » : tableau attendu'],
     [{ ...backupFile(), sessions: undefined }, '« sessions » : tableau attendu'],
+    [{ ...backupFile(), studyList: undefined }, '« studyList » : tableau attendu'],
   ])('rejects a malformed file root', (file, message) => {
     expect(() => parseBackup(file)).toThrow(new Error(message))
   })
@@ -479,6 +523,29 @@ describe('parseBackup', () => {
   ])('rejects a session with %o', (session, message) => {
     expect(() => parseBackup(backupFile({ session }))).toThrow(
       new Error(`session n° 1 : ${message}`),
+    )
+  })
+
+  it.each([
+    [
+      { cardKey: 'kanji:言語:meaning' },
+      '« cardKey » : clé de carte invalide « kanji:言語:meaning »',
+    ],
+    [{ addedAt: '2026-11-30' }, '« addedAt » : date ISO attendue, trouvée « 2026-11-30 »'],
+    [{ addedAt: undefined }, '« addedAt » : date ISO attendue, trouvée « undefined »'],
+    [{ position: 1 }, 'clé inattendue « position »'],
+  ])('rejects a study list entry with %o', (studyListEntry, message) => {
+    expect(() => parseBackup(backupFile({ studyListEntry }))).toThrow(
+      new Error(`carte de la liste n° 1 : ${message}`),
+    )
+  })
+
+  it('rejects a card stored twice in the study list', () => {
+    const file = backupFile()
+    const [listed] = file.studyList as unknown[]
+
+    expect(() => parseBackup({ ...file, studyList: [listed, listed] })).toThrow(
+      new Error('carte de la liste « kanji:言:meaning » en double'),
     )
   })
 

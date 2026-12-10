@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 const FIXTURE = 'e2e/fixtures/backup.json'
-const RESTORED = 'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.'
+const RESTORED =
+  'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note, 0 session et 0 carte dans ta liste.'
 
 type StoredRecord = Record<string, unknown>
 
@@ -130,7 +131,7 @@ test('a backup restores the answered card and its review, every date a Date', as
   await backupFileInput(freshPage).setInputFiles(backupPath)
 
   await expect(freshPage.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session et les paramètres.',
+    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session, 0 carte dans ta liste et les paramètres.',
   )
   expect(questions).toEqual([])
   // The questions kept to resume the session are not backed up (D80).
@@ -138,6 +139,37 @@ test('a backup restores the answered card and its review, every date a Date', as
     ...saved,
     sessions: saved.sessions.map((session) => ({ ...session, questions: undefined })),
   })
+  await freshContext.close()
+})
+
+test('a backup restores the personal list (D131)', async ({ page, browser, baseURL }, testInfo) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Ajouter à ma liste' }).click()
+  await expect(page.getByText('Carte ajoutée à ta liste.')).toBeVisible()
+  await page.goto('/')
+  await openBackupScreen(page)
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
+  ])
+  const backupPath = testInfo.outputPath(download.suggestedFilename())
+  await download.saveAs(backupPath)
+
+  const freshContext = await browser.newContext({ baseURL })
+  const freshPage = await freshContext.newPage()
+  await freshPage.goto('/')
+  await openBackupScreen(freshPage)
+  await backupFileInput(freshPage).setInputFiles(backupPath)
+
+  await expect(freshPage.getByRole('status')).toHaveText(
+    'Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session, 1 carte dans ta liste et les paramètres.',
+  )
+  await freshPage.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(freshPage.getByRole('region', { name: 'Ma liste', exact: true })).toContainText(
+    'Kanji : 1',
+  )
   await freshContext.close()
 })
 
@@ -262,12 +294,12 @@ test('a restored card imported from the old progress file shows its history, nev
     ),
   })
   await expect(page.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 0 révision, 2 notes et 0 session.',
+    'Sauvegarde restaurée : 1 carte, 0 révision, 2 notes, 0 session et 0 carte dans ta liste.',
   )
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await page.getByRole('button', { name: 'Réviser' }).click()
 
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText('人')
+  await expect(page.getByRole('heading', { name: '人', level: 2 })).toBeVisible()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('textbox', { name: /^Ta note/u })).toHaveValue('confondu avec 入')
   await expect(page.getByText('Historique : 5:L- sens 5:Q+')).toBeVisible()

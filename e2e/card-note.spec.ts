@@ -55,7 +55,7 @@ test('a note saved on a correction comes back on the next one, after a restore t
     'Note : « Historique : » est réservé à l’historique importé. Rien n’a été enregistré.',
   )
   await expect(noteField(page)).toHaveValue('Historique : sens')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(asked ?? '')
   await expect(noteField(page)).toBeFocused()
   await expect(noteField(page)).toHaveAttribute('aria-invalid', 'true')
 
@@ -65,7 +65,7 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await expect(page.getByRole('alert')).toBeHidden()
   // Still on the same correction, its answer saved once (D42).
   await expect(noteField(page)).toHaveValue('confondu avec 二')
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(asked ?? '')
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
   expect(await storedNotes(page)).toEqual([
     { cardKey: expect.any(String), text: 'confondu avec 二' },
@@ -91,12 +91,12 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await openBackupScreen(freshPage)
   await freshPage.getByLabel('Restaurer une sauvegarde').setInputFiles(backupPath)
   await expect(freshPage.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 1 révision, 1 note, 1 session et les paramètres.',
+    'Sauvegarde restaurée : 1 carte, 1 révision, 1 note, 1 session, 0 carte dans ta liste et les paramètres.',
   )
   await freshPage.getByRole('link', { name: 'Tango, accueil' }).click()
   await freshPage.getByRole('button', { name: 'Réviser' }).click()
   await freshPage.getByRole('button', { name: 'Je ne sais pas' }).click()
-  await expect(freshPage.getByRole('heading', { level: 2 })).toHaveText(asked ?? '')
+  await expect(freshPage.getByRole('heading', { level: 2 }).first()).toHaveText(asked ?? '')
   // A card with a note: the field is open and filled.
   await expect(noteField(freshPage)).toBeVisible()
   await expect(noteField(freshPage)).toHaveValue('confondu avec 二')

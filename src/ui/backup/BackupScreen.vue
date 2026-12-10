@@ -37,7 +37,9 @@ async function onBackupFile(event: Event): Promise<void> {
         count(restored.reviews.length, 'révision'),
         count(restored.notes.length, 'note'),
         count(restored.sessions.length, 'session'),
-        // Only a version 4 to 7 file carries settings; an older one leaves them as they are (D91).
+        // The personal list is always restored, empty for a file before version 9 (D131).
+        `${count(restored.studyList.length, 'carte')} dans ta liste`,
+        // Only a version 4 or later file carries settings; an older one leaves them as they are (D91).
         ...(restored.settings ? ['les paramètres'] : []),
       ]
       fileStatus.value = `Sauvegarde restaurée : ${parts.slice(0, -1).join(', ')} et ${parts.at(-1) ?? ''}.`

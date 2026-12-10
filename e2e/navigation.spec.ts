@@ -182,7 +182,7 @@ test('the backup screen cannot be left during a restore, so its outcome is never
   await release()
 
   await expect(page.getByRole('status')).toHaveText(
-    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note et 0 session.',
+    'Sauvegarde restaurée : 1 carte, 2 révisions, 1 note, 0 session et 0 carte dans ta liste.',
   )
   await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
   expect(new URL(page.url()).hash).toBe('#/backup')
