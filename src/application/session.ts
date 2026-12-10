@@ -26,7 +26,7 @@ import {
   type SessionType,
 } from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
-import type { Status } from '../domain/card/status.ts'
+import { cardStatus, type Status } from '../domain/card/status.ts'
 import { isHistoryNote, personalNote } from '../domain/card/card-note.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
@@ -63,6 +63,8 @@ export { NOTE_MAX_LENGTH, personalNoteText } from '../domain/card/card-note.ts'
 export type DetailedItem = SessionItem<QuizKanji, Word> & ItemDetails
 
 interface ItemDetails {
+  /** Of the card, at the time the details are read (regles.md §11). */
+  readonly status: Status
   /** The history notes of the card, never edited (D54). */
   readonly notes: readonly string[]
   /** Empty without one. */
@@ -221,14 +223,11 @@ function kindCounts(items: readonly SessionItem<QuizKanji, Word>[]): KindCounts 
   return counts
 }
 
-/** A new item of the day, with its details and its status. */
-export type NewItem = DetailedItem & { readonly status: Status }
-
 /**
  * The new items still offered today, those counted by `loadHomeCounts`, in priority order, with
  * their details; reads only (D128).
  */
-export async function loadNewItemsToday(now: Date): Promise<NewItem[]> {
+export async function loadNewItemsToday(now: Date): Promise<DetailedItem[]> {
   const [kanji, words, cards, settings, answeredToday] = await Promise.all([
     loadKanji(),
     loadWords(),
@@ -237,8 +236,7 @@ export async function loadNewItemsToday(now: Date): Promise<NewItem[]> {
     countNormalAnswersOn(studyDay(now)),
   ])
   const items = newItemsToday(kanji, words, cards, settings, answeredToday, now)
-  // A new item has no card yet.
-  return (await detailedItems(items, words, cards)).map((item) => ({ ...item, status: 'new' }))
+  return detailedItems(items, words, cards)
 }
 
 /**
@@ -273,8 +271,8 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
 }
 
 /**
- * Adds to each item the notes of its card and, for a kanji, its seen words (D73); for a fr_jp
- * word, what its question shows (D101).
+ * Adds to each item its status and the notes of its card and, for a kanji, its seen words (D73);
+ * for a fr_jp word, what its question shows (D101).
  */
 export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   items: readonly T[],
@@ -287,6 +285,7 @@ export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   return items.map((item) => ({
     ...item,
+    status: cardStatus(cardsByKey.get(item.cardKey)),
     notes: cardNotes(item.cardKey).filter(isHistoryNote),
     personalNote: personalNote(cardNotes(item.cardKey)),
     seenWords:

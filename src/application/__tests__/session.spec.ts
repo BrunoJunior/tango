@@ -77,6 +77,17 @@ describe('startSession and loadHomeCounts', () => {
     expect((await startSession(NOW)).items).toEqual([])
   })
 
+  it('give each question the status of its card as of the start: new without card (D130)', async () => {
+    await db.cards.put({ ...failedCard('一', 0), due: new Date(2026, 10, 29, 8, 0) })
+
+    const status = Object.fromEntries(
+      (await startSession(NOW)).items.map((item) => [item.cardKey, item.status]),
+    )
+
+    expect(status['kanji:一:meaning']).toBe('inProgress')
+    expect(status['kanji:三:meaning']).toBe('new')
+  })
+
   it('count the answers of the day in normal sessions only against the daily limit (D127)', async () => {
     await saveSettings({ ...DEFAULT_SETTINGS, dailyMaxReviews: 100 })
     const startedAt = new Date(2026, 10, 29, 9, 0)
@@ -322,6 +333,7 @@ describe('resumeSession', () => {
           cardKey: 'kanji:一:meaning',
           kanji: ICHI,
           multipleChoice,
+          status: 'new',
           notes: ['Historique : 1:L- sens'],
           personalNote: 'confondu avec 二',
           seenWords: [],
@@ -364,6 +376,7 @@ describe('typedAnswerMatches', () => {
   }
   const details = {
     multipleChoice,
+    status: 'new' as const,
     notes: [],
     personalNote: '',
     seenWords: [],

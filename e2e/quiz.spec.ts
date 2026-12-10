@@ -91,6 +91,31 @@ test('each answer is saved with its path, rating and typed answer', async ({ pag
   expect(new Set(reviews.map((review) => review.sessionId)).size).toBe(1)
 })
 
+test('a new card shows the "Nouveau" ribbon on its question and its correction', async ({
+  page,
+}) => {
+  const ribbon = page.getByText('Nouveau', { exact: true })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await expectQuestion(page, 1)
+  await expect(ribbon).toBeVisible()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  // The status is the one from before the answer.
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  await expect(ribbon).toBeVisible()
+})
+
+test('a due card never shows the "Nouveau" ribbon', async ({ page }) => {
+  const ribbon = page.getByText('Nouveau', { exact: true })
+  await restoreThreeDueKanji(page)
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await expectQuestion(page, 1, 3)
+  await expect(ribbon).toBeHidden()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  await expect(ribbon).toBeHidden()
+})
+
 test('a typed answer found right is saved as L+ without self-assessment, else assessed', async ({
   page,
 }) => {

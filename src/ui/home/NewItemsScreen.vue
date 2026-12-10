@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { loadNewItemsToday, type NewItem } from '../../application/session.ts'
+import { loadNewItemsToday, type DetailedItem } from '../../application/session.ts'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import ItemSheets from '../shared/ItemSheets.vue'
 
 /** The new items of the day, in priority order (D128); null until read. */
-const items = ref<readonly NewItem[] | null>(null)
+const items = ref<readonly DetailedItem[] | null>(null)
 const error = ref<string | null>(null)
 
 onMounted(async () => {
