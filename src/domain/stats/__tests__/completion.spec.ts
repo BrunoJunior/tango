@@ -13,6 +13,7 @@ import {
   completionText,
   facetCompletion,
   jlptCompletion,
+  jlptKanjiGrid,
   jlptLevelName,
   ringBounds,
 } from '../completion.ts'
@@ -86,6 +87,69 @@ describe('jlptCompletion', () => {
         ({ inProgress, known, mastered }) => inProgress + known + mastered === 0,
       ),
     ).toBe(true)
+  })
+})
+
+describe('jlptKanjiGrid', () => {
+  // Introduction ranks out of the list order, so that the sort is by rank, not by input.
+  const GRID_KANJI = [
+    { character: '人', jlpt: 'N5', introductionRank: 5 },
+    { character: '見', jlpt: 'N5', introductionRank: 4 },
+    { character: '日', jlpt: 'N5', introductionRank: 3 },
+    { character: '月', jlpt: 'N5', introductionRank: 2 },
+    { character: '火', jlpt: 'N5', introductionRank: 1 },
+    { character: '働', jlpt: 'N4', introductionRank: 6 },
+    { character: '的', jlpt: null, introductionRank: 7 },
+  ] as const
+
+  const characters = (grid: ReturnType<typeof jlptKanjiGrid>) =>
+    grid.map(({ kanji }) => kanji.map(({ character }) => character))
+
+  it('gives every level from N5 to N1, then the kanji without a level, with its completion', () => {
+    const grid = jlptKanjiGrid(GRID_KANJI, [kanjiCard('人', 30)])
+    expect(grid.map(({ level }) => level)).toEqual(['N5', 'N4', 'N3', 'N2', 'N1', null])
+    expect(grid[0]).toMatchObject({ inProgress: 0, known: 0, mastered: 1, total: 5 })
+    expect(characters(grid)).toEqual([['人', '火', '月', '日', '見'], ['働'], [], [], [], ['的']])
+  })
+
+  it('puts the mastered kanji first, then the known, the in progress, then the others', () => {
+    const grid = jlptKanjiGrid(GRID_KANJI, [
+      kanjiCard('火', 1),
+      kanjiCard('月', 10),
+      kanjiCard('見', 30),
+    ])
+    expect(grid[0]?.kanji).toEqual([
+      { character: '見', status: 'mastered' },
+      { character: '月', status: 'known' },
+      { character: '火', status: 'inProgress' },
+      { character: '日', status: 'new' },
+      { character: '人', status: 'new' },
+    ])
+  })
+
+  it('mixes the seen kanji with the new ones, by introduction rank', () => {
+    const grid = jlptKanjiGrid(GRID_KANJI, [
+      kanjiCard('人', 1, 'Again'),
+      kanjiCard('月', 1, 'Again'),
+    ])
+    expect(grid[0]?.kanji).toEqual([
+      { character: '火', status: 'new' },
+      { character: '月', status: 'seen' },
+      { character: '日', status: 'new' },
+      { character: '見', status: 'new' },
+      { character: '人', status: 'seen' },
+    ])
+  })
+
+  it('orders kanji of the same status by introduction rank', () => {
+    const grid = jlptKanjiGrid(GRID_KANJI, [kanjiCard('人', 30), kanjiCard('日', 30)])
+    expect(characters(grid)[0]).toEqual(['日', '人', '火', '月', '見'])
+  })
+
+  it('ignores word cards and cards of kanji missing from the reference', () => {
+    const grid = jlptKanjiGrid(GRID_KANJI, [kanjiCard('猫', 30), card(wordJpFrCardKey(1), 30)])
+    expect(characters(grid).flat()).toEqual(['火', '月', '日', '見', '人', '働', '的'])
+    expect(grid.every(({ known, mastered }) => known + mastered === 0)).toBe(true)
   })
 })
 

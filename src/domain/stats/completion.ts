@@ -1,4 +1,4 @@
-import { JLPT_LEVELS, type KanjiEntry } from '../reference/kanji.ts'
+import { JLPT_LEVELS, type Kanji, type KanjiEntry } from '../reference/kanji.ts'
 import { hasReadingFacet, type Word } from '../reference/word.ts'
 import type { Card } from '../card/card.ts'
 import {
@@ -50,6 +50,53 @@ export function jlptCompletion(
       kanjiMeaningCardKey,
       cardsByKey,
     ),
+  }))
+}
+
+/** A kanji of the grid of its level, with the status of its meaning card (D133). */
+export interface GridKanji {
+  readonly character: string
+  readonly status: Status
+}
+
+/** A JLPT level, or the kanji without a level (`null`), with its kanji in grid order (D133). */
+export interface LevelGrid extends LevelCompletion {
+  readonly kanji: readonly GridKanji[]
+}
+
+// The order of the grid: the most advanced first; seen kanji go with the new ones (D133).
+const GRID_GROUP: Readonly<Record<Status, number>> = {
+  mastered: 0,
+  known: 1,
+  inProgress: 2,
+  seen: 3,
+  new: 3,
+}
+
+/**
+ * The completion of each level, as `jlptCompletion`, with its kanji: mastered, known, in progress,
+ * then the new and seen ones together, each group by introduction rank (regles.md §11, D133).
+ */
+export function jlptKanjiGrid(
+  kanji: readonly Pick<Kanji, 'character' | 'jlpt' | 'introductionRank'>[],
+  cards: readonly Card[],
+): readonly LevelGrid[] {
+  const cardsByKey = indexByKey(cards)
+  const ranked = kanji.map(({ character, jlpt, introductionRank }) => ({
+    character,
+    jlpt,
+    introductionRank,
+    status: cardStatus(cardsByKey.get(kanjiMeaningCardKey(character))),
+  }))
+  return jlptCompletion(kanji, cards).map((completion) => ({
+    ...completion,
+    kanji: ranked
+      .filter(({ jlpt }) => jlpt === completion.level)
+      .sort(
+        (a, b) =>
+          GRID_GROUP[a.status] - GRID_GROUP[b.status] || a.introductionRank - b.introductionRank,
+      )
+      .map(({ character, status }) => ({ character, status })),
   }))
 }
 

@@ -1,30 +1,48 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import {
   completionText,
   jlptLevelName,
-  loadCompletions,
-  type LevelCompletion,
+  loadJlptGrid,
+  type LevelGrid,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
-import ValuesTable from '../shared/ValuesTable.vue'
+import { STATUS_LABELS } from '../shared/status-labels.ts'
+import { JLPT_SQUARE_TONES } from '../shared/tones.ts'
+import { subScreenState } from '../router.ts'
 
-/** The values of the JLPT rings of Stats, their text alternative (D119). */
-const completion = ref<readonly LevelCompletion[] | null>(null)
+/** The values of the JLPT rings of Stats, their text alternative (D119), and every kanji (D133). */
+const grid = ref<readonly LevelGrid[] | null>(null)
 const error = ref<string | null>(null)
+const sheetState = subScreenState()
 
-/** « N5 », « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours » (D95, D124). */
-const rows = computed(() =>
-  completion.value?.map(
-    (levelCompletion) =>
-      [jlptLevelName(levelCompletion.level), completionText(levelCompletion)] as const,
-  ),
-)
+/**
+ * The kanji whose sheet back just left, from the entry ahead in the history: its square gets the
+ * focus, so that the page scrolls back to it (D133).
+ */
+const returnedFrom = returnedFromCharacter()
+let returnedSquare: HTMLElement | null = null
+
+function returnedFromCharacter(): string | null {
+  const state: unknown = history.state
+  if (typeof state !== 'object' || state === null || !('forward' in state)) return null
+  const forward = state.forward
+  if (typeof forward !== 'string' || !forward.startsWith('/stats/jlpt/')) return null
+  return decodeURIComponent(forward.slice('/stats/jlpt/'.length))
+}
+
+function keepReturnedSquare(character: string, square: unknown): void {
+  if (character !== returnedFrom) return
+  returnedSquare = (square as { $el?: HTMLElement } | null)?.$el ?? null
+}
 
 onMounted(async () => {
   try {
-    completion.value = (await loadCompletions()).levels
+    grid.value = await loadJlptGrid()
+    await nextTick()
+    returnedSquare?.focus()
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de calculer les statistiques.'
@@ -34,12 +52,47 @@ onMounted(async () => {
 
 <template>
   <HeaderScreen title="Complétion JLPT">
-    <AppTile v-if="rows" as="div" class="flex flex-col gap-3">
-      <p>Kanji au statut « connu » ou mieux. Les mots n’ont pas de niveau JLPT.</p>
-      <p>Sur les anneaux, du plus vif au plus effacé : kanji assimilés, connus, en cours.</p>
-      <p>Dans l’ordre des anneaux, du centre vers l’extérieur.</p>
-      <ValuesTable :headers="['Niveau', 'Kanji complétés']" :rows="rows" />
-    </AppTile>
+    <template v-if="grid">
+      <AppTile as="div" class="flex flex-col gap-3">
+        <p>Kanji au statut « connu » ou mieux. Les mots n’ont pas de niveau JLPT.</p>
+        <p>Sur les anneaux, du plus vif au plus effacé : kanji assimilés, connus, en cours.</p>
+        <p>Un bloc par niveau, dans l’ordre des anneaux, du centre vers l’extérieur.</p>
+        <p>
+          Dans un bloc, un carré par kanji, de la même teinte : assimilés, connus, en cours, puis
+          les autres, chaque groupe dans l’ordre d’apprentissage. Un carré ouvre la fiche du kanji.
+        </p>
+      </AppTile>
+      <AppTile
+        v-for="level in grid"
+        :key="jlptLevelName(level.level)"
+        as="section"
+        :aria-labelledby="`jlpt-${jlptLevelName(level.level)}`"
+        class="flex flex-col gap-3"
+      >
+        <h3 :id="`jlpt-${jlptLevelName(level.level)}`" class="text-lg font-bold">
+          {{ jlptLevelName(level.level) }}
+        </h3>
+        <p>{{ completionText(level) }}</p>
+        <!-- Squares on the solid tile: their text contrast is computed against it (D133). -->
+        <ul class="flex flex-wrap gap-1">
+          <li
+            v-for="{ character, status } in level.kanji"
+            :key="character"
+            class="rounded-control bg-tile-solid"
+          >
+            <RouterLink
+              :ref="(square) => keepReturnedSquare(character, square)"
+              :to="{ name: 'jlptKanji', params: { character }, state: sheetState }"
+              class="flex min-h-12 min-w-12 items-center justify-center rounded-control no-underline"
+              :class="JLPT_SQUARE_TONES[jlptLevelName(level.level)][status]"
+              :aria-label="`${character}, ${STATUS_LABELS[status]}`"
+            >
+              <span lang="ja">{{ character }}</span>
+            </RouterLink>
+          </li>
+        </ul>
+      </AppTile>
+    </template>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>

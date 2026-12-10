@@ -82,22 +82,88 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
 
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
-  await expect(page.getByRole('row')).toHaveText([
-    /^Niveau\s*Kanji complétés$/,
+  // One block per level, its completion under its name (D133).
+  const blocks = page.getByRole('region', { name: /^(N\d|Extra)$/ })
+  await expect(blocks).toHaveCount(6)
+  await expect(blocks.locator('h3, p')).toHaveText([
+    'N5',
     // Completed: 人 and 見, of which 見 mastered; then 日 in progress (D124).
-    new RegExp(`^N5\\s*2 / ${total('N5')} \\(\\d+\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`),
-    new RegExp(`^N4\\s*0 / ${total('N4')} \\(0\\s%\\)$`),
-    new RegExp(`^N3\\s*0 / ${total('N3')} \\(`),
-    new RegExp(`^N2\\s*0 / ${total('N2')} \\(`),
-    new RegExp(`^N1\\s*0 / ${total('N1')} \\(`),
+    new RegExp(`^2 / ${total('N5')} \\(\\d+\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`),
+    'N4',
+    new RegExp(`^0 / ${total('N4')} \\(0\\s%\\)$`),
+    'N3',
+    new RegExp(`^0 / ${total('N3')} \\(`),
+    'N2',
+    new RegExp(`^0 / ${total('N2')} \\(`),
+    'N1',
+    new RegExp(`^0 / ${total('N1')} \\(`),
+    'Extra',
     // Over 100 kanji without a level: one completed is under 1 %; known, none mastered.
-    new RegExp(`^Extra\\s*1 / ${total(null)} \\(<\\s1\\s%\\)$`),
+    new RegExp(`^1 / ${total(null)} \\(<\\s1\\s%\\)$`),
   ])
 
   // A sub-screen stacked once above Stats (D110); opened from another header screen, Stats
   // replaced it: back leads home (D82).
   await page.goBack()
   await expect(stats).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
+})
+
+test('the JLPT sub-screen shows every kanji of each level as a square that opens its sheet', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await page.getByRole('link', { name: 'Sauvegarde' }).click()
+  await page.getByLabel('Restaurer une sauvegarde').setInputFiles({
+    name: 'tango-backup-2026-11-29.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(BACKUP)),
+  })
+  await expect(page.getByRole('status')).toContainText('Sauvegarde restaurée')
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await page.getByRole('link', { name: 'Complétion JLPT', exact: true }).click()
+
+  // A square per kanji of the level, named by the kanji and its status (D133).
+  const levels = [
+    ['N5', 'N5'],
+    ['N4', 'N4'],
+    ['N3', 'N3'],
+    ['N2', 'N2'],
+    ['N1', 'N1'],
+    ['Extra', null],
+  ] as const
+  for (const [name, level] of levels) {
+    const block = page.getByRole('region', { name, exact: true })
+    await expect(block.getByRole('listitem')).toHaveCount(total(level))
+  }
+  // Mastered, known, in progress, then the new ones.
+  const n5 = page.getByRole('region', { name: 'N5', exact: true }).getByRole('link')
+  await expect(n5.nth(0)).toHaveAccessibleName('見, assimilé')
+  await expect(n5.nth(1)).toHaveAccessibleName('人, connu')
+  await expect(n5.nth(2)).toHaveAccessibleName('日, en cours')
+  await expect(n5.nth(3)).toHaveAccessibleName(/, nouveau$/)
+
+  const square = page.getByRole('link', { name: '人, connu' })
+  await square.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du kanji', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '人', level: 3 })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: /^connu$/ })).toBeVisible()
+  // The sheet alone: no strip to browse.
+  await expect(page.getByRole('button', { name: 'Suivant' })).toHaveCount(0)
+
+  // Back to the grid, the focus on the square just opened.
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
+  await expect(square).toBeFocused()
+
+  // From the sheet, three entries above home, a header icon still opens its screen right above
+  // home: back from it leads home (D82, D133).
+  await square.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du kanji', level: 2 })).toBeVisible()
+  await page.getByRole('link', { name: 'Recherche' }).click()
+  await expect(page.getByRole('heading', { name: 'Recherche', level: 2 })).toBeVisible()
   await page.goBack()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })
