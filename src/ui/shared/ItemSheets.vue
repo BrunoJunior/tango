@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import type { DetailedItem, Status } from '../../application/session.ts'
+import type { DetailedItem } from '../../application/session.ts'
 import AppTile from './AppTile.vue'
 import ItemDetail from './ItemDetail.vue'
 import PersonalNoteTile from './PersonalNoteTile.vue'
 import SheetStrip from './SheetStrip.vue'
 import { STATUS_LABELS } from './status-labels.ts'
 
-type SheetItem = DetailedItem & { readonly status: Status }
-
 /**
  * Sheets of items with their status and an editable personal note: the search results (D120) and
  * the new items of the day (D128).
  */
-defineProps<{ items: readonly SheetItem[]; label: string }>()
+defineProps<{ items: readonly DetailedItem[]; label: string }>()
 const emit = defineEmits<{ saved: [cardKey: string, text: string] }>()
 
 type NoteTile = InstanceType<typeof PersonalNoteTile>
@@ -26,7 +24,7 @@ function keepNoteTile(cardKey: string, tile: unknown): void {
 
 // « Précédent » and « Suivant » save a note typed but not saved, as « Suivant » on the correction
 // (D115, D120); a refused note keeps its sheet in view.
-async function saveNoteBeforeLeaving(item: SheetItem): Promise<boolean> {
+async function saveNoteBeforeLeaving(item: DetailedItem): Promise<boolean> {
   return (await noteTiles.get(item.cardKey)?.saveUnsaved()) ?? true
 }
 </script>

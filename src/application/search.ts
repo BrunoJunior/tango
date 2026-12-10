@@ -1,16 +1,12 @@
-import { cardStatus, type Status } from '../domain/card/status.ts'
 import { wordFrJpCardKey, wordReadingCardKey } from '../domain/card/card-key.ts'
 import { search } from '../domain/search/search.ts'
 import { loadCards, loadNotes } from '../infrastructure/database.ts'
 import { loadKanji, loadWords } from '../infrastructure/reference-data.ts'
 import { detailedItems, type DetailedItem } from './session.ts'
 
-/** A kanji or a word found, with its details and the status of its card (D120). */
-export type FoundItem = DetailedItem & { readonly status: Status }
-
 export interface FoundItems {
   /** At most SEARCH_RESULT_CAP, best first. */
-  readonly items: readonly FoundItem[]
+  readonly items: readonly DetailedItem[]
   /** Every match, beyond the cap too. */
   readonly total: number
 }
@@ -34,7 +30,6 @@ export async function searchItems(query: string): Promise<FoundItems> {
     detailedItems(found.items, words, cards),
     loadNotes(ranks.flatMap((rank) => OTHER_FACETS.map((facet) => facet.cardKey(rank)))),
   ])
-  const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
   const facetNotes = (rank: number) =>
     OTHER_FACETS.flatMap(({ label, cardKey }) =>
       otherNotes
@@ -45,7 +40,6 @@ export async function searchItems(query: string): Promise<FoundItems> {
     items: detailed.map((item) => ({
       ...item,
       notes: item.kind === 'word' ? [...item.notes, ...facetNotes(item.word.rank)] : item.notes,
-      status: cardStatus(cardsByKey.get(item.cardKey)),
     })),
     total: found.total,
   }

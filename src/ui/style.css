@@ -31,7 +31,10 @@
   --color-jlpt-n1: #c62828;
   --color-jlpt-extra: #1f2533;
   --color-muted: #4b5770;
+  /* Corner ribbon of a new card (D130): ink text on it at least 4.5:1. */
+  --color-new-ribbon: #b8860b;
   --color-on-accent: #fff;
+  --color-on-new-ribbon: #172033;
   --color-selected: #dce6f3;
   --color-shadow: rgb(30 58 95 / 0.12);
   --color-success: #155c33;
@@ -100,7 +103,9 @@
     --color-jlpt-n1: #ff6b6b;
     --color-jlpt-extra: #c9d1e0;
     --color-muted: #b4bfd2;
+    --color-new-ribbon: #f2c230;
     --color-on-accent: #0f2038;
+    --color-on-new-ribbon: #0f2038;
     --color-selected: #24314a;
     --color-shadow: rgb(0 0 0 / 0.5);
     --color-success: #8fd6a6;
@@ -134,7 +139,9 @@
   --color-jlpt-n1: #ff6b6b;
   --color-jlpt-extra: #c9d1e0;
   --color-muted: #b4bfd2;
+  --color-new-ribbon: #f2c230;
   --color-on-accent: #0f2038;
+  --color-on-new-ribbon: #0f2038;
   --color-selected: #24314a;
   --color-shadow: rgb(0 0 0 / 0.5);
   --color-success: #8fd6a6;

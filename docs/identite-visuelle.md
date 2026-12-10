@@ -40,6 +40,8 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-facet-fr-jp` (nouveau, D125) | `#0369a1` | `#38bdf8` | Mot du français vers le japonais (bleu ciel) : anneau « FR → JP », ruban d'une carte `fr_jp` |
 | `--color-facet-reading` (nouveau, D125) | `#1d4ed8` | `#60a5fa` | Lecture d'un mot (bleu) : anneau « Lecture », ruban d'une carte `reading` |
 | `--color-facet-jp-fr` (nouveau, D125) | `#4338ca` | `#a5b4fc` | Mot du japonais vers le français (indigo) : anneau « JP → FR », ruban d'une carte `jp_fr` (et des fiches de la recherche) |
+| `--color-new-ribbon` (nouveau, D130) | `#b8860b` | `#f2c230` | Ruban « Nouveau » d'une carte nouvelle, coin haut gauche (or sombre en clair, or vif en sombre) |
+| `--color-on-new-ribbon` (nouveau, D130) | `#172033` | `#0f2038` | Texte du ruban « Nouveau » (l'encre du thème, pas le blanc) |
 | `--color-jlpt-n5` (nouveau, D119) | `#1f8a4c` | `#4cc27a` | Anneau N5 de la complétion JLPT (vert) |
 | `--color-jlpt-n4` (nouveau, D119) | `#2563c9` | `#6aa5ff` | Anneau N4 (bleu) |
 | `--color-jlpt-n3` (nouveau, D119) | `#a87a00` | `#f2c230` | Anneau N3 (ambre en clair, le jaune pur y est illisible ; jaune en sombre) |
@@ -71,6 +73,8 @@ Une tuile (« Dernière note » et « Moyenne » de l'accueil et des statistique
 Repli opaque (`--color-tile-solid`) sous `prefers-reduced-transparency: reduce` (variante Tailwind `transparency-reduce`). Sans flou, la tuile translucide est le cas par défaut : plus de condition `supports-backdrop-filter` (D126).
 
 Code : le composant `AppTile` (`src/ui/shared/AppTile.vue`), une `section` par défaut ; `as` en change la balise ou le composant (lien `RouterLink` de la tuile « Les plus ratés », `ItemDetail` d'une fiche des plus ratés, dont le ruban reste ainsi dans le coin de la tuile ; de même pour la correction ; `fieldset` d'un groupe des Paramètres, sa `legend` flottante pour rester dans la tuile, D113). Sur la question, le ruban (`ItemRibbon`) est dans le coin de la tuile et le compteur « n / total » au centre. Le ruban dit « Kanji » ou « Vocabulaire » sur la couleur de la facette de l'élément (D125) : un kanji sur `--color-facet-meaning`, un mot sur celle de la facette posée ou montrée (une fiche de la recherche montre la carte `jp_fr`).
+
+Une carte nouvelle (statut `new`) porte aussi un ruban or « Nouveau » dans le coin haut gauche de sa tuile, le miroir exact du ruban du type (même carré de 80 px, même rotation en sens inverse, `rounded-tl-tile`), `--color-new-ribbon` sous `--color-on-new-ribbon` (D130). Il est dans `ItemRibbon`, donc sur la question, la correction et les fiches de la recherche et des nouvelles cartes du jour ; le compteur « n / total » reste au centre.
 
 Les champs et les boutons secondaires ne sont pas en verre : fond opaque `--color-field`, pour garder un contraste fixe sous le texte saisi.
 
@@ -122,6 +126,8 @@ Deux vérifications.
 | Succès | 5,8:1 | 6,7:1 |
 | Texte du bouton principal | 11,5:1 | 9,5:1 |
 | Texte des rubans (D125) : sens / FR → JP / lecture / JP → FR | 4,7:1 / 5,9:1 / 6,7:1 / 7,9:1 | 6,1:1 / 7,6:1 / 6,4:1 / 8,2:1 |
+| Texte du ruban « Nouveau » (D130) | 5,0:1 | 9,8:1 |
+| Ruban « Nouveau » sur la tuile (1.4.11) | 2,8:1 | 6,9:1 |
 | Bordure des champs (1.4.11) | 3,1:1 | 3,2:1 |
 | Ligne de repère (bordure à 50 %) sur la tuile, D112 | 1,7:1 | 2,2:1 |
 | Barre (accent / erreur) sur une ligne de repère, D112 | 5,0:1 / 3,8:1 | 3,8:1 / 3,6:1 |
@@ -175,6 +181,8 @@ Anneaux de la complétion par type (#124, D125), même méthode : captures à 39
 Texte du ruban (`--color-on-accent`) sur chaque couleur, fond opaque, calculé : au moins 4,7:1 (framboise en clair), voir le tableau du calcul ci-dessus. Teintes à 50 % sous 3:1 : comme pour JLPT, le tableau du sous-écran porte tout (D124).
 
 Tuile sans flou (#126, D126) : les trois tableaux des anneaux ont été refaits sur le rendu de la tuile teintée, même méthode, mêmes écrans ; colonnes sombres mises à jour (au plus 0,1 de moins qu'avant), colonnes claires inchangées (même rendu). Toute couleur pleine garde au moins 3:1 sur la tuile (minimum en sombre : N1 et Kanji, 4,3:1 ; en clair : N3, 3,4:1). Le texte des rubans est posé sur leur couleur opaque : il ne dépend pas de la tuile.
+
+Ruban « Nouveau » (#138, D130), mêmes captures à 390 et 320 px en clair et en sombre (question, correction, fiche des nouvelles cartes du jour, recherche) : couleur de fond du ruban et pixel le plus sombre de son texte lus sur le rendu, puis contraste du fond du ruban contre trois pixels de la tuile à son coin. Texte : 5,0:1 en clair (valeur du calcul, rendu identique), au moins 11,1:1 en sombre sur le rendu (le calcul, 9,8:1, reste la valeur garantie : les pixels du texte lissé sont un peu plus sombres que le jeton). Ruban contre la tuile : de 3,1:1 à 3,2:1 en clair sur le rendu (2,8:1 à 3,1:1 au calcul, sur la tuile posée sur chaque tache pure), de 8,3:1 à 9,1:1 en sombre. L'or clair `#b8860b` est donc juste à 3:1 contre la tuile : accepté par l'utilisateur sur captures, parce que le mot « Nouveau » porte l'information et que le ruban n'est qu'un repère de plus (WCAG 1.4.11 ne vise que les composants qui seuls portent l'information). Un or plus clair (`#c8960f`) gagne en lisibilité du texte mais perd ce contraste ; l'ambre N3 (`#a87a00`) ne donne que 4,2:1 sous le texte. Pas de collision avec le ruban ni avec le compteur « n / total » (testés avec un compteur « 199 / 200 » et une longue traduction sur la question, et le mot インターネット sur une fiche, à 320 px).
 
 Une nouvelle couleur de texte ou de tache, ou un nouveau fond de tuile, refait les deux vérifications.
 
