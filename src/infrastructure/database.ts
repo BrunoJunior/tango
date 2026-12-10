@@ -243,8 +243,8 @@ export async function loadStudyListKeys(cardKeys: readonly string[]): Promise<Se
 }
 
 /**
- * Whether any card, review, note, session or personal list entry is stored: an import must then ask before replacing it
- * (D45). Settings alone do not count (D91).
+ * Whether any card, review, note, session or personal list entry is stored: an import must then
+ * ask before replacing it (D45). Settings alone do not count (D91).
  */
 export async function hasUserData(): Promise<boolean> {
   const counts = await Promise.all(
@@ -284,8 +284,9 @@ export function loadUserData(): Promise<UserData> {
  * study day of each review is derived as when it was first saved (D39). The settings given replace
  * the saved ones; the others stay: a backup from before the settings has none (D91), a version 4
  * backup has no fr_jp quota (D104), a version 4 or 5 backup no theme (D107), a version 4 to 6
- * backup no reading quota (D117), a version 4 to 7 backup no daily review limit (D127), a version 1 to 8 backup an empty personal list (D131). Without a
- * saved reading quota either, it starts at the words quota of the backup, not at the saved one.
+ * backup no reading quota (D117), a version 4 to 7 backup no daily review limit (D127), a version
+ * 1 to 8 backup an empty personal list (D131). Without a saved reading quota either, it starts at
+ * the words quota of the backup, not at the saved one.
  */
 export async function replaceUserData({
   cards,

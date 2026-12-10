@@ -366,7 +366,7 @@ export function resumedItems<K extends RankedKanji, W extends UnlockableWord>(
 export function itemsByCardKey<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
   words: readonly W[],
-): Map<string, SessionItem<K, W>> {
+): ReadonlyMap<string, SessionItem<K, W>> {
   return new Map<string, SessionItem<K, W>>(
     [
       ...kanji.map((entry) => kanjiItem(entry)),
