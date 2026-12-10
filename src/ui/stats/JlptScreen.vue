@@ -74,7 +74,8 @@ onMounted(async () => {
         </h3>
         <p>{{ completionText(level) }}</p>
         <!-- Squares on the solid tile: their text contrast is computed against it (D133). -->
-        <ul class="flex flex-wrap gap-1">
+        <!-- As many columns as 44 px squares fit, stretched to the full width: no gap on the right. -->
+        <ul class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1">
           <li
             v-for="{ character, status } in level.kanji"
             :key="character"
@@ -83,7 +84,7 @@ onMounted(async () => {
             <RouterLink
               :ref="(square) => keepReturnedSquare(character, square)"
               :to="{ name: 'jlptKanji', params: { character }, state: sheetState }"
-              class="flex min-h-12 min-w-12 items-center justify-center rounded-control no-underline"
+              class="flex aspect-square items-center justify-center rounded-control no-underline"
               :class="JLPT_SQUARE_TONES[jlptLevelName(level.level)][status]"
               :aria-label="`${character}, ${STATUS_LABELS[status]}`"
             >
