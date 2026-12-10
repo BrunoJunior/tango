@@ -45,7 +45,7 @@
 
 - Vue 3, Composition API avec `<script setup>`.
 - Pas de Pinia en V1 : des composables suffisent. Un état partagé entre écrans vit dans un composable à état de module (`src/ui/session/use-session.ts`, D83).
-- Navigation : `vue-router`, mode hash (D81). Une entrée d'historique par écran, jamais par étape d'un écran, un écran de l'en-tête juste au-dessus de l'accueil, et au plus un sous-écran au-dessus de lui ou de l'accueil (D82, D98, D109).
+- Navigation : `vue-router`, mode hash (D81). Une entrée d'historique par écran, jamais par étape d'un écran, un écran de l'en-tête juste au-dessus de l'accueil, et au plus un sous-écran au-dessus de lui ou de l'accueil (D82, D98, D109) ; seule exception, la fiche d'un kanji de la grille JLPT, empilée au-dessus du sous-écran « Complétion JLPT » (D133).
 - Les composants n'appellent que les cas d'usage de `application/`, jamais Dexie directement.
 
 ## 7. Styles

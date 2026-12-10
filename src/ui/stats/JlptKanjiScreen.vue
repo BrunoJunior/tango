@@ -14,13 +14,19 @@ const error = ref<string | null>(null)
 // Watched: an address typed for another kanji keeps this screen, only its character changes.
 watch(
   () => props.character,
-  async (character) => {
+  async (character, _before, onCleanup) => {
+    // A response for a character already left must not overwrite the sheet in view.
+    let stale = false
+    onCleanup(() => (stale = true))
     item.value = null
     error.value = null
     try {
-      item.value = await loadKanjiSheet(character)
-      if (!item.value) error.value = `Aucun kanji « ${character} ».`
+      const sheet = await loadKanjiSheet(character)
+      if (stale) return
+      item.value = sheet
+      if (!sheet) error.value = `Aucun kanji « ${character} ».`
     } catch (cause) {
+      if (stale) return
       console.error(cause)
       error.value = 'Impossible de lire la fiche du kanji.'
     }
@@ -31,7 +37,8 @@ watch(
 
 <template>
   <HeaderScreen title="Fiche du kanji">
-    <ItemSheet v-if="item" :item="item" />
+    <!-- Keyed: a note being typed never carries over to another kanji. -->
+    <ItemSheet v-if="item" :key="item.cardKey" :item="item" />
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>

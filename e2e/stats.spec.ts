@@ -157,6 +157,15 @@ test('the JLPT sub-screen shows every kanji of each level as a square that opens
   await page.goBack()
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 2 })).toBeVisible()
   await expect(square).toBeFocused()
+
+  // From the sheet, three entries above home, a header icon still opens its screen right above
+  // home: back from it leads home (D82, D133).
+  await square.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du kanji', level: 2 })).toBeVisible()
+  await page.getByRole('link', { name: 'Recherche' }).click()
+  await expect(page.getByRole('heading', { name: 'Recherche', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })
 
 /** Ranks from `first` to `last`. */
