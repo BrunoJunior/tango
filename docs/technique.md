@@ -10,7 +10,7 @@ Carte du code : pile, modèle de données, sauvegarde, couches et écrans, tests
 | Interface | Vue 3 |
 | Build | Vite |
 | Styles | Tailwind CSS 4 (`@tailwindcss/vite`), jetons dans `@theme` de `src/ui/style.css` (D94) |
-| PWA | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
+| PWA | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) ; commit du build affiché dans Paramètres (`__BUILD_SHA__`, D136) |
 | Navigation | `vue-router` 4, mode hash (D81) |
 | Base locale | IndexedDB via Dexie |
 | Répétition espacée | `ts-fsrs` 5 (FSRS-6, D47), encapsulé dans `src/domain/card/card.ts` (D48) : pas de pas courts (D27), rétention cible des réglages (D89), pas de fuzz |
