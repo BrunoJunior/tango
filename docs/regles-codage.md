@@ -15,8 +15,8 @@
 ## 2. Architecture
 
 - Hexagonale légère (voir `technique.md`, section 6). Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur.
-- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70). Un nouveau module du domaine va dans le groupe de la fonctionnalité qui l'utilise (`domain/<groupe>/`) : `reference/` (référentiel), `card/` (carte, révision, statut, jour d'étude), `session/`, `backup/`, `settings/`, `stats/` ; une nouvelle fonctionnalité crée son groupe. Un nouvel écran va dans `ui/<fonctionnalité>/` avec ses sous-composants et son composable ; un composant utilisé par plusieurs écrans va dans `ui/shared/`. `App.vue`, `router.ts` et `style.css` restent à la racine de `ui/`.
-- Dépendances du domaine dans un seul sens : groupes de fonctionnalité (`session`, `backup`, `stats`, `settings`) → `card` → `reference`. `card` et `reference` n'importent jamais un groupe de fonctionnalité. Un groupe de fonctionnalité peut en importer un autre, sans cycle.
+- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70). Un nouveau module du domaine va dans le groupe de la fonctionnalité qui l'utilise (`domain/<groupe>/`) : `reference/` (référentiel), `card/` (carte, révision, statut, jour d'étude), `session/`, `backup/`, `settings/`, `stats/`, `search/` ; une nouvelle fonctionnalité crée son groupe. Un nouvel écran va dans `ui/<fonctionnalité>/` avec ses sous-composants et son composable ; un composant utilisé par plusieurs écrans va dans `ui/shared/`. `App.vue`, `router.ts` et `style.css` restent à la racine de `ui/`.
+- Dépendances du domaine dans un seul sens : groupes de fonctionnalité (`session`, `backup`, `stats`, `settings`, `search`) → `card` → `reference`. `card` et `reference` n'importent jamais un groupe de fonctionnalité. Un groupe de fonctionnalité peut en importer un autre, sans cycle.
 - Pas d'interface (port) par principe : on en crée une seulement quand un 2e adaptateur existe vraiment.
 - L'heure courante est passée en paramètre (`now: Date`), jamais lue directement dans le domaine.
 - **Domaine** : types immuables (`readonly`) et fonctions pures (`review(card, rating): Card`). Pas de classes.

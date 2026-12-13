@@ -126,9 +126,9 @@ e2e/                  # tests Playwright
 
 Règles :
 
-- Dépendances vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
+- Dépendances vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`. `ui` n'importe jamais `domain/` directement : `application/` réexporte les types et fonctions utiles à l'interface.
 - `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `application/` et `infrastructure/` restent à plat. Dans le domaine : `session`, `backup`, `stats`, `settings`, `search` → `card` → `reference`. Un groupe peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
-- `ts-fsrs` n'est importé que par `src/domain/card/card.ts` (D27, D48).
+- Le domaine peut utiliser une bibliothèque de calcul pur, encapsulée dans un seul module : `ts-fsrs` n'est importé que par `src/domain/card/card.ts` (D27, D48).
 - Pas de port par principe : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment (D25).
 - L'heure courante est un paramètre `now: Date` des fonctions du domaine, pour des tests de dates déterministes.
 - Un échec de chargement ou d'enregistrement affiche un message à la place de l'écran (D43).

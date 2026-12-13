@@ -26,7 +26,7 @@ Run `npm run lint -- --no-fix`, `npm run type-check` and `npm test`. Do not run 
 1. **Acceptance criteria**: each one met; nothing built beyond the issue (YAGNI).
 2. **Business rules**: behavior matches `docs/regles.md`; edge cases (empty lists, day boundaries, first use, limits) handled.
 3. **TDD in `src/domain/`**: every new or changed domain behavior has a test in `__tests__/<module>.spec.ts` next to the module; tests check behavior, not implementation; they would fail without the change.
-4. **Architecture**: domain imports neither Vue, Dexie nor browser APIs; dependency direction `session|backup|stats|settings` → `card` → `reference`, no cycles; `now: Date` passed in, never read in the domain; `readonly` types and pure functions, no classes; components call `application/` only, never Dexie.
+4. **Architecture**: domain imports neither Vue, Dexie nor browser APIs; dependency direction `session|backup|stats|settings|search` → `card` → `reference`, no cycles; `now: Date` passed in, never read in the domain; `readonly` types and pure functions, no classes; components call `application/` only, never Dexie.
 5. **Errors**: strict validation at trust boundaries (file import, reference data); no swallowed exceptions.
 6. **Naming and clarity**: names from `glossaire.md`; one job per function; comments only for the why; no dead or commented-out code; no unjustified dependency.
 7. **Vue and styles**: `<script setup>`; Tailwind utilities with `@theme` tokens only, no hard-coded colors, no `<style>` block; shared look uses existing components (`AppButton`, `AppTile`, `HeaderScreen`, `HeaderIconLink`); new colors have light and dark values; navigation history rules (D82, D98, D109); e2e hook classes kept.
