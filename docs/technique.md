@@ -114,7 +114,7 @@ src/
                       # HeaderScreen, ItemDetail, ItemRibbon, ItemSheet, ItemSheets, LastScoreTile,
                       # PersonalNoteTile, SheetStrip, TileChevron, ValuesTable,
                       # apply-theme.ts, status-labels.ts, tones.ts
-    home/             # HomeScreen, ReviewTile, CountsTile, KindLines, NewItemsScreen, StudyListScreen
+    home/             # HomeScreen, ReviewTile, CountsTile, BackupReminderTile, KindLines, NewItemsScreen, StudyListScreen
     session/          # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
     stats/            # StatsScreen, CompletionRings, JlptScreen, JlptKanjiScreen, FacetScreen,
                       # MostFailedScreen, DailyValuesScreen, ScoresScreen, AverageScreen
