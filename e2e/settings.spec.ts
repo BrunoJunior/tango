@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 
 // getByLabel matches part of the label, which ends with the bounds: « (10 à 200) ». The new
@@ -64,6 +65,13 @@ test('the next session and the home button follow the maximum session size', asy
   // 20 new kanji and 10 new words on offer, 12 questions (D87).
   await page.getByRole('button', { name: 'Réviser (12 / 30)', exact: true }).click()
   await expect(page.getByText('1 / 12', { exact: true })).toBeVisible()
+})
+
+test('Settings shows the short SHA of the built commit', async ({ page }) => {
+  // The build under test comes from the same checkout (D136).
+  const sha = execSync('git rev-parse --short HEAD').toString().trim()
+  await page.goto('/#/settings')
+  await expect(page.getByText(`Version ${sha}`, { exact: true })).toBeVisible()
 })
 
 test('each setting sits in its group', async ({ page }) => {

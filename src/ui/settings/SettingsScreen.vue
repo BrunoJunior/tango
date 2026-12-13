@@ -37,6 +37,8 @@ const GROUP_OF: Readonly<Record<NumberKey, (typeof GROUPS)[number]>> = {
 const keysOf = (title: (typeof GROUPS)[number]) =>
   (Object.keys(SETTING_BOUNDS) as NumberKey[]).filter((key) => GROUP_OF[key] === title)
 const ERROR_ID = 'settings-error'
+// Tells which build the phone runs: the service worker may keep an old one (D136).
+const BUILD_SHA = __BUILD_SHA__
 // Read when Settings shows: its own history entry, under the backup screen (D84, D98).
 const subScreen = subScreenState()
 
@@ -190,5 +192,6 @@ async function onSave(): Promise<void> {
         <TileChevron />
       </AppTile>
     </section>
+    <p class="text-center text-muted">Version {{ BUILD_SHA }}</p>
   </HeaderScreen>
 </template>

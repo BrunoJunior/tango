@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
@@ -5,8 +6,20 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+/** Short SHA of the built commit, shown in Settings (D136); « inconnu » outside a git checkout. */
+function buildSha(): string {
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+  } catch {
+    return 'inconnu'
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: { __BUILD_SHA__: JSON.stringify(buildSha()) },
   plugins: [
     vue(),
     tailwindcss(),
