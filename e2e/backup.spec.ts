@@ -143,6 +143,10 @@ test('a backup restores the answered card and its review, every date a Date', as
 })
 
 test('a backup restores the personal list (D131)', async ({ page, browser, baseURL }, testInfo) => {
+  // The session keeps its priority order, so the first question is a kanji (言), never a word.
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
