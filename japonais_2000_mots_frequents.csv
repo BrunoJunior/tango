@@ -15,15 +15,15 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 14,,か,particule,particule interrogative ; ou,どこへ行ったらよいのかわからない。,Je ne sais pas où aller.,,10762.1
 15,,ます,auxiliaire (poli),suffixe de politesse (forme polie du verbe),毎朝、七時に起きます。,Je me lève à sept heures tous les matins.,,9069.9
 16,,ず,auxiliaire,sans (faire) ; négation littéraire,彼は煙草も吸わず、酒も飲まない。,Il ne fume pas et ne boit pas non plus.,,9059.2
-17,居る,いる,verbe (ichidan),"être, se trouver (êtres animés) ; -te iru : être en train de",庭に犬がいる。,Il y a un chien dans le jardin.,Écrit surtout en kana,8614.3
+17,居る,いる,verbe (ichidan),"être, se trouver (êtres animés) ; (～ている) être en train de",庭に犬がいる。,Il y a un chien dans le jardin.,Écrit surtout en kana,8614.3
 18,,です,copule,copule polie : être,私は学生です。,Je suis étudiant.,,7600.4
-19,,れる,auxiliaire (passif),suffixe du passif / potentiel (verbes en -u),犬に噛まれた。,J’ai été mordu par un chien.,,7405.9
+19,,れる,auxiliaire (passif),suffixe du passif / potentiel (verbes godan),犬に噛まれた。,J’ai été mordu par un chien.,,7405.9
 20,有る,ある,verbe (godan),"il y a, exister, se trouver (choses) ; avoir",悪いけどほかに用事があるの。,"Désolé, mais j’ai autre chose à faire.",Écrit surtout en kana,7069.1
 21,,から,particule,"de, depuis (point de départ) ; parce que",学校は午前８時１０分から始まる。,L’école commence à 8 h 10 du matin.,,6660.3
 22,成る,なる,verbe (godan),devenir ; en venir à,あなたがいなくなるととても寂しくなります。,"Quand tu ne seras plus là, je me sentirai très seul.",Écrit surtout en kana,6546.6
 23,,よ,particule,particule finale d’affirmation (« tu sais »),１０００円かそこらで買えますよ。,On peut l’acheter pour 1 000 yens environ.,,5606.2
 24,事,こと,nom,"chose (abstraite), fait ; le fait de",「Ｕ．Ｆ．Ｏとは何を表しているの」「未確認飛行物体のことだと思う」,« Que signifie UFO ? » « Je crois que ça veut dire objet volant non identifié. »,Écrit surtout en kana,5480.6
-25,言う,いう,verbe (godan),dire ; s’appeler,この動物は日本語で何と言いますか。,Comment dit-on cet animal en japonais ?,,5225.9
+25,言う,いう,verbe (godan),dire ; s’appeler,この動物は日本語で何と言いますか。,Comment appelle-t-on cet animal en japonais ?,,5225.9
 26,,ね,particule,particule finale : n’est-ce pas ?,いいお天気ですね。,"Il fait beau, n’est-ce pas ?",,4713.4
 27,,てる,auxiliaire / suffixe verbal,être en train de (contraction),今、何してるの？,Qu’est-ce que tu fais en ce moment ?,,4278.5
 28,人,ひと,nom,"personne, être humain, gens",人は意識のある生き物だ。,L’homme est un être doué de conscience.,,3713.5
@@ -31,8 +31,8 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 30,御,お,préfixe,préfixe honorifique / poli,お茶を飲みますか。,Voulez-vous du thé ?,Écrit surtout en kana,3670.8
 31,見る,みる,verbe (ichidan),"voir, regarder",１０ページの５行目をみなさい。,Regardez la ligne 5 de la page 10.,,2870.2
 32,,や,particule,et (énumération non exhaustive) ; copule dialectale,机の上に本やペンがあります。,"Il y a des livres, des stylos, etc. sur le bureau.",,2864.4
-33,来る,くる,verbe irrégulier,"venir, arriver",１０時までに来ます。,Je viendrai avant 10 heures.,Écrit surtout en kana,2643.3
-34,,そう,interjection,"ainsi, comme ça ; avoir l’air de",もう私は大人だから、そうは考えない。,"Je suis adulte maintenant, donc je ne pense plus comme ça.",,2575.3
+33,来る,くる,verbe irrégulier,"venir, arriver",１０時までに来ます。,Je viendrai avant 10 heures.,,2643.3
+34,,そう,adverbe,"ainsi, comme ça ; avoir l’air de",もう私は大人だから、そうは考えない。,"Je suis adulte maintenant, donc je ne pense plus comme ça.",,2575.3
 35,日,ひ,nom,jour ; soleil,この服は寒い冬の日には向かない。,Ce vêtement ne convient pas aux froides journées d’hiver.,,2548.7
 36,何,なに,pronom,"quoi, que, quel",今のアナウンスは何だったのですか。,Qu’était cette annonce à l’instant ?,,2529.5
 37,思う,おもう,verbe (godan),"penser, croire",状況は深刻だと思いますか。,Pensez-vous que la situation soit grave ?,,2462.9
@@ -40,11 +40,11 @@ Rang,Mot (kanji),Lecture (kana),Catégorie,Traduction (FR),Exemple (JP),Traducti
 39,,これ,pronom,"ceci, ça (près de moi)",これは兄です。かっこいいですね。,"C’est mon grand frère. Il est classe, n’est-ce pas ?",,2359.2
 40,行く,いく,verbe (godan),aller,お母さん、泳ぎに行ってもいい？,"Maman, je peux aller nager ?",,2314.3
 41,,この,adjectif prénominal,"ce, cette (près de moi)",このコップをミルクで満たした。,J’ai rempli ce verre de lait.,,2263.7
-42,,たい,adjectif en -i,vouloir (faire),私は彼女を知らないしまた知りたいとも思わない。,Je ne la connais pas et je ne veux pas non plus la connaître.,,2235.0
+42,,たい,auxiliaire,vouloir (faire),私は彼女を知らないしまた知りたいとも思わない。,Je ne la connais pas et je ne veux pas non plus la connaître.,,2235.0
 43,,けれど,particule,"mais, cependant",高いけれど、買います。,"C’est cher, mais je l’achète.",,2217.3
-44,,その,interjection,"ce, cette (près de toi / dont on parle)",毎日、放課後に私はその本屋で彼女を待った。,"Chaque jour après les cours, je l’attendais dans cette librairie.",,2159.0
+44,,その,adjectif prénominal,"ce, cette (près de toi / dont on parle)",毎日、放課後に私はその本屋で彼女を待った。,"Chaque jour après les cours, je l’attendais dans cette librairie.",,2159.0
 45,,ば,particule,si (forme conditionnelle),急げば間に合う。,"Si on se dépêche, on sera à l’heure.",,2155.2
-46,様,よう,nom,"manière, façon ; (+ da) il semble que",ケンは人懐っこい人であるようだ。,Ken semble être quelqu’un de sociable.,Écrit surtout en kana,2044.1
+46,様,よう,nom,"manière, façon ; (+ だ) il semble que",ケンは人懐っこい人であるようだ。,Ken semble être quelqu’un de sociable.,Écrit surtout en kana,2044.1
 47,物,もの,nom,"chose, objet",遠まわしに物を言うな。,Ne parle pas par détours.,,1916.1
 48,,それ,pronom,cela (près de toi),万一それが起これば、君はどうしますか。,"Si cela arrivait, que ferais-tu ?",,1905.4
 49,年,ねん,nom,année,彼は四年刑期のところを二年で釈放された。,"Condamné à quatre ans, il a été libéré au bout de deux.",,1870.4
