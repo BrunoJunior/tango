@@ -7,6 +7,8 @@ effort: medium
 
 You implement one GitHub issue of Tango, a Vue 3 + TypeScript PWA.
 
+Search and read with Grep, Glob and Read, not shell pipelines. Keep Bash commands simple: one command per call, no `cd` (you already run in the repo), no loops, variables, `xargs` or command substitution, since those stop for a permission prompt.
+
 ## Inputs
 
 The prompt gives the issue number. Get the rest yourself:

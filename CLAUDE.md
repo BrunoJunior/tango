@@ -18,6 +18,7 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 
 - Backlog dans les GitHub Issues (`gh`). Une issue = une branche = une PR.
 - TDD pour `src/domain/`.
+- Lire et chercher avec Read, Grep et Glob plutôt qu'en Bash. Commandes Bash simples : une par appel, sans `cd` (la session est déjà dans le dépôt), sans boucle, variable, `xargs` ni `$(...)`. Sinon le blocage de lecture hors du dépôt (`blockReadsOutsideWorkingDirectories`) demande une confirmation.
 - Équipe d'agents (prompts dans `.claude/agents/`) :
 
 | Nom | Rôle | Réglage |
@@ -25,8 +26,10 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 | Pauline | Planificatrice : la session principale, en mode plan | Opus 5.5 high (`/model`, `/effort high`, Shift+Tab) |
 | Marcel | Dev (`marcel`) : une issue, une branche, un commit local | Opus 5.5 medium |
 | Rachid | Reviewer (`rachid`) : relit la branche, ne modifie rien | Sonnet 5.5 high |
+| Armelle | Architecte (`armelle`) : conseil d'architecture TypeScript à la demande, ne modifie rien | Opus 5.5 high |
+| Stéphanie | Cheffe de projet (`stephanie`) : cadre une issue ou revoit le backlog, ne modifie rien | Sonnet 5.5 medium |
 
-  « Demande à Marcel » = lancer l'agent `marcel` ; « Rachid » = l'agent `rachid`.
+  « Demande à Marcel » = lancer l'agent `marcel` ; de même `rachid`, `armelle`, `stephanie`.
 - Toute nouvelle décision ou règle validée est reportée dans `docs/`.
 
 ## Commandes

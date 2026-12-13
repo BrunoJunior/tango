@@ -1,0 +1,826 @@
+<title>Tango, bilan de santé</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link
+  rel="preconnect"
+  href="https://fonts.gstatic.com"
+  crossorigin
+/><link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@500;700&display=swap"
+/><link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E5%8D%98%E8%AA%9E&display=swap"
+/>
+<style>
+  :root {
+    /* Layout: one reading column of glass tiles on Tango's sky background (identity D105) */
+    --surface: #f2f6fc;
+    --glow-sky: #c9defa;
+    --glow-lav: #e2d6f8;
+    --glow-teal: #d3eef4;
+    --tile: rgb(255 255 255 / 0.62);
+    --tile-edge: rgb(255 255 255 / 0.85);
+    --field: #ffffff;
+    --ink: #172033;
+    --muted: #4b5770;
+    --accent: #1e3a5f;
+    --on-accent: #ffffff;
+    --border: #6b7a95;
+    --line: rgb(107 122 149 / 0.28);
+    --lane: rgb(30 58 95 / 0.045);
+    --ok: #1f8a4c;
+    --warn: #a87a00;
+    --bad: #c62828;
+    --plan: #2563c9;
+    --off: #6b7a95;
+    --ok-bg: rgb(31 138 76 / 0.13);
+    --warn-bg: rgb(168 122 0 / 0.15);
+    --bad-bg: rgb(198 40 40 / 0.12);
+    --plan-bg: rgb(37 99 201 / 0.12);
+    --off-bg: rgb(107 122 149 / 0.13);
+    --shadow: rgb(30 58 95 / 0.12);
+    --f-display: 'Space Grotesk', system-ui, sans-serif;
+    --f-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --f-jp: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --surface: #0f1420;
+      --glow-sky: #19294a;
+      --glow-lav: #251d44;
+      --glow-teal: #102e37;
+      --tile: rgb(150 180 255 / 0.11);
+      --tile-edge: rgb(255 255 255 / 0.12);
+      --field: #182031;
+      --ink: #e9eef7;
+      --muted: #b4bfd2;
+      --accent: #a9c8f0;
+      --on-accent: #0f2038;
+      --border: #8593ae;
+      --line: rgb(133 147 174 / 0.28);
+      --lane: rgb(169 200 240 / 0.05);
+      --ok: #4cc27a;
+      --warn: #f2c230;
+      --bad: #ff6b6b;
+      --plan: #6aa5ff;
+      --off: #8593ae;
+      --ok-bg: rgb(76 194 122 / 0.18);
+      --warn-bg: rgb(242 194 48 / 0.16);
+      --bad-bg: rgb(255 107 107 / 0.17);
+      --plan-bg: rgb(106 165 255 / 0.17);
+      --off-bg: rgb(133 147 174 / 0.17);
+      --shadow: rgb(0 0 0 / 0.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --surface: #0f1420;
+    --glow-sky: #19294a;
+    --glow-lav: #251d44;
+    --glow-teal: #102e37;
+    --tile: rgb(150 180 255 / 0.11);
+    --tile-edge: rgb(255 255 255 / 0.12);
+    --field: #182031;
+    --ink: #e9eef7;
+    --muted: #b4bfd2;
+    --accent: #a9c8f0;
+    --on-accent: #0f2038;
+    --border: #8593ae;
+    --line: rgb(133 147 174 / 0.28);
+    --lane: rgb(169 200 240 / 0.05);
+    --ok: #4cc27a;
+    --warn: #f2c230;
+    --bad: #ff6b6b;
+    --plan: #6aa5ff;
+    --off: #8593ae;
+    --ok-bg: rgb(76 194 122 / 0.18);
+    --warn-bg: rgb(242 194 48 / 0.16);
+    --bad-bg: rgb(255 107 107 / 0.17);
+    --plan-bg: rgb(106 165 255 / 0.17);
+    --off-bg: rgb(133 147 174 / 0.17);
+    --shadow: rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font: 15px/1.55 var(--f-body);
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 15% 62%, var(--glow-sky) 0, transparent 42%),
+      radial-gradient(circle at 90% 85%, var(--glow-lav) 0, transparent 48%),
+      radial-gradient(circle at 80% 15%, var(--glow-teal) 0, transparent 40%);
+  }
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    gap: 22px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 36px 56px;
+  }
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--tile-edge);
+    border-radius: 18px;
+    box-shadow: 0 6px 24px var(--shadow);
+    padding: 22px;
+    min-width: 0;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .tile {
+      background: var(--field);
+    }
+  }
+  header.hero {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .hero .txt {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .eyebrow {
+    font: 600 12px/1.2 var(--f-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font: 700 clamp(28px, 4.5vw, 40px)/1.1 var(--f-display);
+    margin: 0;
+    text-wrap: balance;
+    color: var(--accent);
+  }
+  .verdict {
+    font: 500 18px/1.45 var(--f-body);
+    margin: 0;
+    max-width: 62ch;
+  }
+  .verdict b {
+    color: var(--accent);
+  }
+  .seal {
+    font: 700 64px/1 var(--f-jp);
+    color: var(--accent);
+    opacity: 0.9;
+    writing-mode: vertical-rl;
+    letter-spacing: 0.08em;
+    padding: 10px 14px;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+  }
+  h2 {
+    font: 700 21px/1.2 var(--f-display);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .sub {
+    color: var(--muted);
+    margin: 0 0 16px;
+    font-size: 14px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font: 600 12px/1.6 var(--f-body);
+    white-space: nowrap;
+  }
+  .pill::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ok {
+    color: var(--ok);
+  }
+  .warn {
+    color: var(--warn);
+  }
+  .bad {
+    color: var(--bad);
+  }
+  .plan {
+    color: var(--plan);
+  }
+  .off {
+    color: var(--off);
+  }
+  .pill.ok {
+    background: var(--ok-bg);
+  }
+  .pill.warn {
+    background: var(--warn-bg);
+  }
+  .pill.bad {
+    background: var(--bad-bg);
+  }
+  .pill.plan {
+    background: var(--plan-bg);
+  }
+  .pill.off {
+    background: var(--off-bg);
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    text-align: left;
+    font: 600 11px/1.3 var(--f-body);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 10px;
+  }
+  td {
+    padding: 9px 10px;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+  }
+  td.num,
+  th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  code {
+    font: 13px/1.4 var(--f-mono);
+    background: var(--off-bg);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  pre {
+    margin: 0;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    overflow-x: auto;
+    font: 12.5px/1.55 var(--f-mono);
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font: inherit;
+  }
+  .ref {
+    font: 12px/1.4 var(--f-mono);
+    color: var(--muted);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 13px;
+    display: grid;
+    gap: 4px;
+  }
+  a {
+    color: var(--accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .health {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+  }
+  .hcell {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-top: 4px solid currentColor;
+  }
+  .hcell strong {
+    font: 700 26px/1.15 var(--f-display);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 6px;
+  }
+  .hcell .lbl {
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .hcell .det {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .hcell .pill {
+    justify-self: start;
+  }
+  .road {
+    display: flex;
+    gap: 4px;
+    min-width: 640px;
+    height: 64px;
+  }
+  .chev {
+    flex-basis: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 24px;
+    color: var(--ink);
+    clip-path: polygon(
+      0 0,
+      calc(100% - 16px) 0,
+      100% 50%,
+      calc(100% - 16px) 100%,
+      0 100%,
+      16px 50%
+    );
+  }
+  .chev:first-child {
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%);
+    padding-left: 14px;
+  }
+  .chev b {
+    font: 700 22px/1 var(--f-display);
+  }
+  .chev span {
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .chev.warn {
+    background: var(--warn-bg);
+  }
+  .chev.bad {
+    background: var(--bad-bg);
+  }
+  .chev.next {
+    background: var(--off-bg);
+    color: var(--muted);
+  }
+  .chev.next span {
+    font-weight: 500;
+  }
+  .ticks {
+    display: flex;
+    gap: 4px;
+    min-width: 640px;
+    margin: 6px 0 18px;
+  }
+  .ticks span {
+    flex-basis: 0;
+    text-align: right;
+    padding-right: 10px;
+    font: 11px/1 var(--f-mono);
+    color: var(--muted);
+  }
+  tr.total td {
+    font-weight: 700;
+    border-top: 2px solid var(--border);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .matrix {
+    display: grid;
+    grid-template-columns: 88px repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    min-width: 660px;
+  }
+  .corner,
+  .colh,
+  .rowh {
+    font: 600 11px/1.3 var(--f-body);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    align-self: center;
+  }
+  .colh {
+    text-align: center;
+    padding: 4px;
+  }
+  .cell {
+    min-height: 76px;
+    border-radius: 12px;
+    background: var(--lane);
+    border: 1px dashed var(--line);
+    padding: 10px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-content: flex-start;
+    position: relative;
+  }
+  .cell.hot {
+    border: 2px solid var(--accent);
+    background: var(--plan-bg);
+    padding-top: 26px;
+  }
+  .cell .tag {
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    font: 700 11px/1 var(--f-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  .chip {
+    font: 600 12px/1.3 var(--f-body);
+    padding: 4px 9px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+  }
+  .chip.in {
+    background: var(--ok-bg);
+    color: var(--ok);
+    border-color: currentColor;
+  }
+  .chip.sp {
+    background: var(--plan-bg);
+    color: var(--plan);
+  }
+  .chip.later {
+    background: var(--off-bg);
+    color: var(--muted);
+  }
+  .chip.pass {
+    color: var(--muted);
+    border: 1px dashed var(--border);
+  }
+  .chip.no {
+    background: var(--bad-bg);
+    color: var(--bad);
+    text-decoration: line-through;
+  }
+  .decisions {
+    list-style: none;
+    counter-reset: d;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .decisions li {
+    counter-increment: d;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+  }
+  .decisions li b::before {
+    content: counter(d) '. ';
+    color: var(--accent);
+  }
+  .decisions li > span {
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .decisions em {
+    font-style: normal;
+    font-weight: 700;
+  }
+  .opts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+  }
+  .opt {
+    font: 600 12.5px/1.3 var(--f-body);
+    padding: 5px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    color: var(--muted);
+  }
+  .opt.pick {
+    border: 2px solid var(--accent);
+    color: var(--accent);
+  }
+  .note ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+    display: grid;
+    gap: 6px;
+  }
+</style>
+<main class="page">
+  <header class="hero">
+    <div class="txt">
+      <span class="eyebrow">Compte rendu pilotage · pour Stéphanie · 11/12/2026</span>
+      <h1>Tango, bilan de santé</h1>
+      <p class="verdict">
+        Le code est sain et bien testé. Il reste <b>deux trous</b> : la sauvegarde des données de
+        Bruno et les garde-fous de livraison. On les bouche avec <b>un lot de 2 jours</b>.
+      </p>
+    </div>
+    <div class="seal" aria-hidden="true">単語</div>
+  </header>
+
+  <section class="tile" aria-labelledby="h-health">
+    <h2 id="h-health">État de santé</h2>
+    <p class="sub">Cinq indicateurs, du plus urgent au plus sain.</p>
+    <div class="health">
+      <div class="hcell bad">
+        <span class="pill bad">Rouge</span><strong>1 copie</strong
+        ><span class="lbl">Données de Bruno</span
+        ><span class="det">Seulement sur le téléphone. Export manuel, aucun rappel.</span>
+      </div>
+      <div class="hcell warn">
+        <span class="pill warn">Orange</span><strong>e2e seuls</strong
+        ><span class="lbl">Garde-fous de livraison</span
+        ><span class="det"
+          >Ni Vitest ni lint au déploiement. Couches non vérifiées. Version en production
+          inconnue.</span
+        >
+      </div>
+      <div class="hcell warn">
+        <span class="pill warn">Orange</span><strong>~110 k</strong
+        ><span class="lbl">Tokens par agent</span
+        ><span class="det">~425 Ko de docs lus à chaque lancement.</span>
+      </div>
+      <div class="hcell warn">
+        <span class="pill warn">Orange</span><strong>2 issues</strong
+        ><span class="lbl">Accessibilité</span
+        ><span class="det">#114 et #115 ouvertes (sprint 9).</span>
+      </div>
+      <div class="hcell ok">
+        <span class="pill ok">Vert</span><strong>739 tests</strong
+        ><span class="lbl">Qualité du code</span
+        ><span class="det">En 4 s, plus ~84 e2e. 0 violation de couches.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-road">
+    <h2 id="h-road">Le lot retenu</h2>
+    <p class="sub">4 issues, dans cet ordre. Largeur des flèches = jours.</p>
+    <div class="scroll">
+      <div
+        class="road"
+        role="img"
+        aria-label="Feuille de route : A 0,5 jour, B 0,75 jour, C 0,25 jour, D 0,5 jour, puis #114, #115 et le reste de #117"
+      >
+        <div class="chev warn" style="flex-grow: 0.5"><b>A</b><span>0,5 j</span></div>
+        <div class="chev warn" style="flex-grow: 0.75"><b>B</b><span>0,75 j</span></div>
+        <div class="chev warn" style="flex-grow: 0.25"><b>C</b><span>¼ j</span></div>
+        <div class="chev bad" style="flex-grow: 0.5"><b>D</b><span>0,5 j</span></div>
+        <div class="chev next" style="flex-grow: 0.7"><span>puis #114 → #115 → #117</span></div>
+      </div>
+      <div class="ticks">
+        <span style="flex-grow: 0.5">J+0,5</span><span style="flex-grow: 0.75">J+1,25</span
+        ><span style="flex-grow: 0.25">J+1,5</span><span style="flex-grow: 0.5">J+2</span
+        ><span style="flex-grow: 0.7"></span>
+      </div>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Étape</th>
+            <th>Quoi</th>
+            <th class="num">Jours</th>
+            <th class="num">Tokens</th>
+            <th>Ce que ça apporte</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>A</b></td>
+            <td>
+              Docs : <code>CLAUDE.md</code> fait chercher un <code>Dxx</code>,
+              <code>technique.md</code> devient une carte
+            </td>
+            <td class="num">0,5</td>
+            <td class="num">~200 k</td>
+            <td>Chaque issue suivante coûte moins cher</td>
+          </tr>
+          <tr>
+            <td><b>B</b></td>
+            <td>Garde-fous : tests et lint au déploiement, règles de couches, test de contrat</td>
+            <td class="num">0,75</td>
+            <td class="num">~300 k</td>
+            <td>Plus de livraison avec des tests rouges</td>
+          </tr>
+          <tr>
+            <td><b>C</b></td>
+            <td>SHA du build affiché dans Paramètres</td>
+            <td class="num">0,25</td>
+            <td class="num">~100 k</td>
+            <td>On sait quelle version tourne</td>
+          </tr>
+          <tr>
+            <td><b>D</b></td>
+            <td>Rappel de sauvegarde sur l'accueil (N jours, constante)</td>
+            <td class="num">0,5</td>
+            <td class="num">~250 k</td>
+            <td>La progression ne dépend plus d'un seul téléphone</td>
+          </tr>
+          <tr class="total">
+            <td colspan="2">Total, 4 issues · marge 0,5 j</td>
+            <td class="num">2</td>
+            <td class="num">~850 k</td>
+            <td>Marcel code, Armelle cadre B, Rachid relit tout</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-matrix">
+    <h2 id="h-matrix">Valeur × effort : les 19 propositions</h2>
+    <p class="sub">
+      Le cadran encadré, haute valeur pour un petit effort, contient l'essentiel du lot.
+    </p>
+    <div class="legend">
+      <span class="chip in">Retenu (lot)</span><span class="chip sp">Déjà au sprint 9</span
+      ><span class="chip later">Reporté</span><span class="chip pass">En passant</span
+      ><span class="chip no">Refusé</span>
+    </div>
+    <div class="scroll">
+      <div class="matrix">
+        <div class="corner">Valeur ↓ · Effort →</div>
+        <div class="colh">S · ≤ ½ j</div>
+        <div class="colh">M · 1-2 j</div>
+        <div class="colh">L · 3 j +</div>
+        <div class="rowh">Haute</div>
+        <div class="cell hot">
+          <span class="tag">le lot</span><span class="chip in">D · Rappel de sauvegarde</span
+          ><span class="chip in">B · Tests au déploiement</span
+          ><span class="chip in">B · Règles de couches</span
+          ><span class="chip in">A · Docs en carte</span>
+        </div>
+        <div class="cell"></div>
+        <div class="cell"></div>
+        <div class="rowh">Moyenne</div>
+        <div class="cell">
+          <span class="chip in">B · Test de contrat</span
+          ><span class="chip in">C · SHA du build</span
+          ><span class="chip later">Prononciation #61</span>
+        </div>
+        <div class="cell">
+          <span class="chip sp">Grand texte #114</span
+          ><span class="chip sp">Lecteur d'écran #115</span
+          ><span class="chip sp">Durcissement #117</span
+          ><span class="chip later">Format de sauvegarde</span
+          ><span class="chip later">Réécrire decisions.md</span>
+        </div>
+        <div class="cell"><span class="chip later">FSRS optimisé</span></div>
+        <div class="rowh">Faible</div>
+        <div class="cell">
+          <span class="chip later">Bandeau de mise à jour</span
+          ><span class="chip later">CI GitHub</span
+          ><span class="chip pass">Découper session.ts</span
+          ><span class="chip no">Découper le JS</span>
+        </div>
+        <div class="cell">
+          <span class="chip no">CardKey typé</span><span class="chip no">Prévision de charge</span>
+        </div>
+        <div class="cell"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-later">
+    <h2 id="h-later">Reporté ou refusé, et pourquoi</h2>
+    <div class="scroll">
+      <table>
+        <tbody>
+          <tr>
+            <td>Réécrire <code>decisions.md</code></td>
+            <td><span class="pill off">Reporté</span></td>
+            <td>Le grep sur <code>Dxx</code> (lot A) donne l'essentiel du gain</td>
+          </tr>
+          <tr>
+            <td>Format de sauvegarde</td>
+            <td><span class="pill off">Reporté</span></td>
+            <td>À faire avec le prochain réglage, pour presque rien</td>
+          </tr>
+          <tr>
+            <td>Bandeau de mise à jour</td>
+            <td><span class="pill off">Reporté</span></td>
+            <td>On mesure d'abord avec le SHA (C)</td>
+          </tr>
+          <tr>
+            <td>CI GitHub</td>
+            <td><span class="pill off">Reporté</span></td>
+            <td>Redondante avec la garde au déploiement, pour un seul développeur</td>
+          </tr>
+          <tr>
+            <td>Prononciation #61</td>
+            <td><span class="pill off">Plus tard</span></td>
+            <td>Confort, pas consolidation</td>
+          </tr>
+          <tr>
+            <td>FSRS optimisé</td>
+            <td><span class="pill off">Reporté</span></td>
+            <td>3 j et plus ; les réglages par défaut conviennent</td>
+          </tr>
+          <tr>
+            <td>Découper <code>session.ts</code></td>
+            <td><span class="pill off">En passant</span></td>
+            <td>Aucune gêne aujourd'hui</td>
+          </tr>
+          <tr>
+            <td>CardKey, prévision, découpage du JS</td>
+            <td><span class="pill bad">Refusé</span></td>
+            <td>Pas de bug ; charge déjà bornée (D127) ; gain marginal</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-dec">
+    <h2 id="h-dec">4 décisions de Bruno</h2>
+    <p class="sub">
+      Tranchées par Bruno le 13/12 : option encadrée. Issues #144 à #147, décision D134.
+    </p>
+    <ol class="decisions">
+      <li>
+        <b>Budget</b><span>Le lot avant #114 et #115 ?</span>
+        <div class="opts">
+          <span class="opt pick">Lot complet, 2 à 2,5 j</span
+          ><span class="opt">B + C seuls, 1 j</span>
+        </div>
+      </li>
+      <li>
+        <b>Rappel de sauvegarde</b><span>Après combien de jours sans export ?</span>
+        <div class="opts">
+          <span class="opt pick">7 j</span><span class="opt">14 j</span
+          ><span class="opt">30 j</span>
+        </div>
+      </li>
+      <li>
+        <b>Sauvegardes v1 à v3</b
+        ><span
+          >En gardes-tu ? Sans réponse, ce code est supprimé au prochain réglage.
+          <em class="bad">Irréversible.</em></span
+        >
+        <div class="opts">
+          <span class="opt pick">Non, on supprime</span><span class="opt">Oui, on garde</span>
+        </div>
+      </li>
+      <li>
+        <b>Réécriture de <code>decisions.md</code></b
+        ><span>Quand ?</span>
+        <div class="opts">
+          <span class="opt pick">Plus tard, sprint calme</span><span class="opt">Jamais</span>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="tile note" aria-labelledby="h-dis">
+    <h2 id="h-dis">Deux réserves d'Armelle sur le chiffrage</h2>
+    <ul>
+      <li>
+        <b>Tokens</b> : la somme du lot donne ~850 k, pas ~750 k. Les 750 k ne tiennent que si
+        regrouper B en une seule PR économise 100 k.
+      </li>
+      <li>
+        <b>Ordre</b> : si le temps manque, garder D avant #115. C'est la seule protection contre une
+        perte totale (<code>persist()</code> ne couvre pas un téléphone perdu).
+      </li>
+    </ul>
+  </section>
+
+  <footer>
+    <span
+      >Armelle (architecte), après une réunion avec Rachid (reviewer) et une avec Stéphanie (cheffe
+      de projet).</span
+    >
+    <span
+      >Comptes rendus : <code>docs/analyse-2026-12/</code>, fichiers 00 à 03. Efforts et tokens :
+      ordres de grandeur.</span
+    >
+  </footer>
+</main>

@@ -36,6 +36,8 @@ Ordre du sprint 9 : #116 référentiel chargé une fois, fiches voisines seuleme
 
 Ajoutés en cours de sprint 9, livrés le 2026-12-04 : #122 revue de #120 et #121 (plus ratés par taux d'oubli, nuances des anneaux JLPT) → #124 complétion par type → #126 tuiles sans flou → #130 limite de révisions par jour. Puis #132 nouvelles cartes du jour sur l'accueil, #140 « Ma liste » de cartes à revoir à la main. #123 (disque au centre des anneaux) abandonnée après maquette.
 
+Ajouté en cours de sprint 9 (D134, analyse d'architecture du 2026-12-11) : lot de consolidation, avant le reste du sprint. #144 docs allégées → #145 garde-fous de livraison (reprend le point « deploy » de #117) → #146 SHA du build dans Paramètres → #147 rappel de sauvegarde après 7 jours. Puis #114 → #115 → reste de #117.
+
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
 Pourquoi cet ordre :
