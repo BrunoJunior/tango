@@ -28,8 +28,9 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 | Rachid | Reviewer (`rachid`) : relit la branche, ne modifie rien | Sonnet 5.5 high |
 | Armelle | Architecte (`armelle`) : conseil d'architecture TypeScript à la demande, ne modifie rien | Opus 5.5 high |
 | Stéphanie | Cheffe de projet (`stephanie`) : cadre une issue ou revoit le backlog, ne modifie rien | Sonnet 5.5 medium |
+| Kimiko | Traductrice FR↔JP (`kimiko`) : vérifie et corrige les traductions des données de référence, par lot, une branche, un commit local | Opus 5.5 high |
 
-  « Demande à Marcel » = lancer l'agent `marcel` ; de même `rachid`, `armelle`, `stephanie`.
+  « Demande à Marcel » = lancer l'agent `marcel` ; de même `rachid`, `armelle`, `stephanie`, `kimiko`.
 - Toute nouvelle décision ou règle validée est reportée dans `docs/`.
 
 ## Commandes
