@@ -346,10 +346,11 @@ test('once the daily quotas are used up and nothing is due, no empty session sta
   // The Réviser tile says so and starts nothing: no button (D128).
   await expect(page.getByRole('status')).toHaveText('Rien à réviser aujourd’hui, reviens demain !')
   await expect(page.getByRole('button', { name: /^Réviser/ })).toHaveCount(0)
-  // No question left on screen: home's only headings are its tiles' (D109, D111, D128, D131).
+  // No question left on screen: home's only headings are its tiles' (D109, D111, D128, D131, D137).
   await expect(page.getByRole('heading', { level: 2 })).toHaveText([
     'Nouvelles cartes du jour',
     'Ma liste',
+    'Sauvegarde à faire',
     'Dernière note',
     'Moyenne',
   ])

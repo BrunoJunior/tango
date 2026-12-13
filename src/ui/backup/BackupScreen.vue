@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
-import { exportBackup, importBackup, type BackupFile } from '../../application/backup.ts'
+import {
+  exportBackup,
+  importBackup,
+  recordExport,
+  type BackupFile,
+} from '../../application/backup.ts'
 import { InvalidFileError } from '../../application/imported-file.ts'
 import AppButton from '../shared/AppButton.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
@@ -53,8 +58,11 @@ async function onBackupFile(event: Event): Promise<void> {
 
 function onExport(): Promise<void> {
   return runFileAction('Impossible d’exporter la sauvegarde.', async () => {
-    const file = await exportBackup(new Date())
+    const now = new Date()
+    const file = await exportBackup(now)
     download(file)
+    // Only an export resets the home reminder, never a restore (D137).
+    recordExport(now)
     fileStatus.value = `Sauvegarde exportée : ${file.name}.`
   })
 }
