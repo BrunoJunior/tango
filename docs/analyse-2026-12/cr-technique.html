@@ -1,0 +1,1151 @@
+<title>Tango, couches et garde-fous</title>
+<meta name="claude:viewport-fit-sides" content="cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" /><link
+  rel="preconnect"
+  href="https://fonts.gstatic.com"
+  crossorigin
+/><link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono&family=Space+Grotesk:wght@500;700&display=swap"
+/><link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E5%8D%98%E8%AA%9E&display=swap"
+/>
+<style>
+  :root {
+    /* Layout: one reading column of glass tiles on Tango's sky background (identity D105) */
+    --surface: #f2f6fc;
+    --glow-sky: #c9defa;
+    --glow-lav: #e2d6f8;
+    --glow-teal: #d3eef4;
+    --tile: rgb(255 255 255 / 0.62);
+    --tile-edge: rgb(255 255 255 / 0.85);
+    --field: #ffffff;
+    --ink: #172033;
+    --muted: #4b5770;
+    --accent: #1e3a5f;
+    --on-accent: #ffffff;
+    --border: #6b7a95;
+    --line: rgb(107 122 149 / 0.28);
+    --lane: rgb(30 58 95 / 0.045);
+    --ok: #1f8a4c;
+    --warn: #a87a00;
+    --bad: #c62828;
+    --plan: #2563c9;
+    --off: #6b7a95;
+    --ok-bg: rgb(31 138 76 / 0.13);
+    --warn-bg: rgb(168 122 0 / 0.15);
+    --bad-bg: rgb(198 40 40 / 0.12);
+    --plan-bg: rgb(37 99 201 / 0.12);
+    --off-bg: rgb(107 122 149 / 0.13);
+    --shadow: rgb(30 58 95 / 0.12);
+    --f-display: 'Space Grotesk', system-ui, sans-serif;
+    --f-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --f-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+    --f-jp: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --surface: #0f1420;
+      --glow-sky: #19294a;
+      --glow-lav: #251d44;
+      --glow-teal: #102e37;
+      --tile: rgb(150 180 255 / 0.11);
+      --tile-edge: rgb(255 255 255 / 0.12);
+      --field: #182031;
+      --ink: #e9eef7;
+      --muted: #b4bfd2;
+      --accent: #a9c8f0;
+      --on-accent: #0f2038;
+      --border: #8593ae;
+      --line: rgb(133 147 174 / 0.28);
+      --lane: rgb(169 200 240 / 0.05);
+      --ok: #4cc27a;
+      --warn: #f2c230;
+      --bad: #ff6b6b;
+      --plan: #6aa5ff;
+      --off: #8593ae;
+      --ok-bg: rgb(76 194 122 / 0.18);
+      --warn-bg: rgb(242 194 48 / 0.16);
+      --bad-bg: rgb(255 107 107 / 0.17);
+      --plan-bg: rgb(106 165 255 / 0.17);
+      --off-bg: rgb(133 147 174 / 0.17);
+      --shadow: rgb(0 0 0 / 0.5);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme='dark'] {
+    --surface: #0f1420;
+    --glow-sky: #19294a;
+    --glow-lav: #251d44;
+    --glow-teal: #102e37;
+    --tile: rgb(150 180 255 / 0.11);
+    --tile-edge: rgb(255 255 255 / 0.12);
+    --field: #182031;
+    --ink: #e9eef7;
+    --muted: #b4bfd2;
+    --accent: #a9c8f0;
+    --on-accent: #0f2038;
+    --border: #8593ae;
+    --line: rgb(133 147 174 / 0.28);
+    --lane: rgb(169 200 240 / 0.05);
+    --ok: #4cc27a;
+    --warn: #f2c230;
+    --bad: #ff6b6b;
+    --plan: #6aa5ff;
+    --off: #8593ae;
+    --ok-bg: rgb(76 194 122 / 0.18);
+    --warn-bg: rgb(242 194 48 / 0.16);
+    --bad-bg: rgb(255 107 107 / 0.17);
+    --plan-bg: rgb(106 165 255 / 0.17);
+    --off-bg: rgb(133 147 174 / 0.17);
+    --shadow: rgb(0 0 0 / 0.5);
+    color-scheme: dark;
+  }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font: 15px/1.55 var(--f-body);
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 15% 62%, var(--glow-sky) 0, transparent 42%),
+      radial-gradient(circle at 90% 85%, var(--glow-lav) 0, transparent 48%),
+      radial-gradient(circle at 80% 15%, var(--glow-teal) 0, transparent 40%);
+  }
+  .page {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: grid;
+    gap: 22px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 36px 56px;
+  }
+  .tile {
+    background: var(--tile);
+    border: 1px solid var(--tile-edge);
+    border-radius: 18px;
+    box-shadow: 0 6px 24px var(--shadow);
+    padding: 22px;
+    min-width: 0;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .tile {
+      background: var(--field);
+    }
+  }
+  header.hero {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+  .hero .txt {
+    flex: 1 1 420px;
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .eyebrow {
+    font: 600 12px/1.2 var(--f-body);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    font: 700 clamp(28px, 4.5vw, 40px)/1.1 var(--f-display);
+    margin: 0;
+    text-wrap: balance;
+    color: var(--accent);
+  }
+  .verdict {
+    font: 500 18px/1.45 var(--f-body);
+    margin: 0;
+    max-width: 62ch;
+  }
+  .verdict b {
+    color: var(--accent);
+  }
+  .seal {
+    font: 700 64px/1 var(--f-jp);
+    color: var(--accent);
+    opacity: 0.9;
+    writing-mode: vertical-rl;
+    letter-spacing: 0.08em;
+    padding: 10px 14px;
+    border: 2px solid var(--accent);
+    border-radius: 12px;
+  }
+  h2 {
+    font: 700 21px/1.2 var(--f-display);
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .sub {
+    color: var(--muted);
+    margin: 0 0 16px;
+    font-size: 14px;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font: 600 12px/1.6 var(--f-body);
+    white-space: nowrap;
+  }
+  .pill::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  .ok {
+    color: var(--ok);
+  }
+  .warn {
+    color: var(--warn);
+  }
+  .bad {
+    color: var(--bad);
+  }
+  .plan {
+    color: var(--plan);
+  }
+  .off {
+    color: var(--off);
+  }
+  .pill.ok {
+    background: var(--ok-bg);
+  }
+  .pill.warn {
+    background: var(--warn-bg);
+  }
+  .pill.bad {
+    background: var(--bad-bg);
+  }
+  .pill.plan {
+    background: var(--plan-bg);
+  }
+  .pill.off {
+    background: var(--off-bg);
+  }
+  .scroll {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  th {
+    text-align: left;
+    font: 600 11px/1.3 var(--f-body);
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 10px;
+  }
+  td {
+    padding: 9px 10px;
+    border-top: 1px solid var(--line);
+    vertical-align: top;
+  }
+  td.num,
+  th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  code {
+    font: 13px/1.4 var(--f-mono);
+    background: var(--off-bg);
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+  pre {
+    margin: 0;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    overflow-x: auto;
+    font: 12.5px/1.55 var(--f-mono);
+  }
+  pre code {
+    background: none;
+    padding: 0;
+    font: inherit;
+  }
+  .ref {
+    font: 12px/1.4 var(--f-mono);
+    color: var(--muted);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 13px;
+    display: grid;
+    gap: 4px;
+  }
+  a {
+    color: var(--accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .bars {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 8px 12px;
+    align-items: center;
+  }
+  .bl {
+    font: 13px/1.2 var(--f-mono);
+    color: var(--muted);
+    text-align: right;
+  }
+  .bt {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+    align-items: center;
+  }
+  .bt i {
+    display: block;
+    height: 9px;
+    border-radius: 0 4px 4px 0;
+    min-width: 0;
+  }
+  .bt em {
+    font: 600 12px/1 var(--f-body);
+    font-style: normal;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bt i.p,
+  .blegend i.p {
+    background: var(--accent);
+  }
+  .bt i.t,
+  .blegend i.t {
+    background: var(--ok);
+  }
+  .blegend {
+    display: flex;
+    gap: 16px;
+    margin: 12px 0 0 122px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .blegend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .blegend i {
+    width: 14px;
+    height: 9px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-top: 20px;
+  }
+  .stats div {
+    display: grid;
+    gap: 2px;
+    padding: 12px;
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+  .stats b {
+    font: 700 22px/1.1 var(--f-display);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats span {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .map {
+    display: block;
+    width: 100%;
+    min-width: 760px;
+    height: auto;
+    margin-bottom: 18px;
+  }
+  .map .lane {
+    fill: var(--lane);
+    stroke: var(--line);
+  }
+  .map .lanel {
+    font: 600 11px var(--f-body);
+    letter-spacing: 0.08em;
+    fill: var(--muted);
+  }
+  .map .box rect {
+    fill: var(--field);
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .map .box text {
+    font: 600 14px var(--f-display);
+    fill: var(--ink);
+    text-anchor: middle;
+  }
+  .map .box text.s {
+    font: 11px var(--f-mono);
+    fill: var(--muted);
+  }
+  .map .box.core rect {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+  .map .box.core text {
+    fill: var(--on-accent);
+  }
+  .map .ar {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    marker-end: url(#ah);
+  }
+  .map .ar.both {
+    marker-start: url(#ah);
+  }
+  .map .ahp {
+    fill: var(--muted);
+  }
+  .map .al {
+    font: italic 11px var(--f-body);
+    fill: var(--muted);
+  }
+  .map .k rect {
+    stroke: var(--field);
+    stroke-width: 2;
+  }
+  .map .k.ok rect {
+    fill: var(--ok);
+  }
+  .map .k.warn rect {
+    fill: var(--warn);
+  }
+  .map .k.bad rect {
+    fill: var(--bad);
+  }
+  .map .k text {
+    font: 700 12px var(--f-body);
+    text-anchor: middle;
+    paint-order: stroke;
+    stroke: var(--field);
+    stroke-width: 4px;
+  }
+  .map .k text.r {
+    text-anchor: start;
+  }
+  .map .k.ok text {
+    fill: var(--ok);
+  }
+  .map .k.warn text {
+    fill: var(--warn);
+  }
+  .map .k.bad text {
+    fill: var(--bad);
+  }
+  .pc td:nth-child(2) {
+    color: var(--ok);
+  }
+  .pc td:nth-child(3) {
+    color: var(--bad);
+  }
+  .fixes {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+  }
+  .fix {
+    background: var(--field);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    display: grid;
+    gap: 10px;
+    align-content: start;
+    min-width: 0;
+  }
+  .fix.wide {
+    grid-column: 1 / -1;
+  }
+  .fix header {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .fix h3 {
+    margin: 0;
+    font: 700 16px/1.2 var(--f-display);
+  }
+  .lot {
+    font: 700 13px/1 var(--f-display);
+    color: var(--on-accent);
+    background: var(--accent);
+    border-radius: 7px;
+    padding: 5px 8px;
+  }
+  .ba {
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .arrow {
+    color: var(--muted);
+  }
+  .hint {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .fix ul,
+  .unk {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 5px;
+    font-size: 14px;
+  }
+</style>
+<main class="page">
+  <header class="hero">
+    <div class="txt">
+      <span class="eyebrow">Compte rendu technique · pour Rachid · 11/12/2026</span>
+      <h1>Tango, couches et garde-fous</h1>
+      <p class="verdict">
+        Une architecture hexagonale légère, <b>bien tenue</b> : domaine pur, frontières strictes,
+        écritures en transaction. Les contrôles qui manquent sont
+        <b>aux livraisons et entre les couches</b>, pas dans le code métier.
+      </p>
+    </div>
+    <div class="seal" aria-hidden="true">単語</div>
+  </header>
+
+  <section class="tile" aria-labelledby="h-fig">
+    <h2 id="h-fig">En chiffres</h2>
+    <p class="sub">Lignes de production et de tests, par couche.</p>
+    <div
+      class="bars"
+      role="img"
+      aria-label="Lignes de production et de tests par couche : domain 2465 et 4758, application 549 et 617, infrastructure 525 et 1109, ui 3589 et 0, scripts 413 et 438, e2e 3549 lignes de tests"
+    >
+      <span class="bl">domain</span>
+      <div class="bt">
+        <i class="p" style="width: 51.8%"></i><em>2 465</em><i class="t" style="width: 100%"></i
+        ><em>4 758</em>
+      </div>
+      <span class="bl">application</span>
+      <div class="bt">
+        <i class="p" style="width: 11.5%"></i><em>549</em><i class="t" style="width: 13%"></i
+        ><em>617</em>
+      </div>
+      <span class="bl">infrastructure</span>
+      <div class="bt">
+        <i class="p" style="width: 11%"></i><em>525</em><i class="t" style="width: 23.3%"></i
+        ><em>1 109</em>
+      </div>
+      <span class="bl">ui</span>
+      <div class="bt">
+        <i class="p" style="width: 75.4%"></i><em>3 589</em><i class="t" style="width: 0"></i
+        ><em>0, couvert par les e2e</em>
+      </div>
+      <span class="bl">scripts</span>
+      <div class="bt">
+        <i class="p" style="width: 8.7%"></i><em>413</em><i class="t" style="width: 9.2%"></i
+        ><em>438</em>
+      </div>
+      <span class="bl">e2e</span>
+      <div class="bt">
+        <i class="p" style="width: 0"></i><em></em><i class="t" style="width: 74.6%"></i
+        ><em>3 549</em>
+      </div>
+    </div>
+    <div class="blegend">
+      <span><i class="p"></i>production</span><span><i class="t"></i>tests</span>
+    </div>
+    <div class="stats">
+      <div><b>739</b><span>tests unitaires en 4,1 s</span></div>
+      <div><b>~84</b><span>tests e2e sur le build</span></div>
+      <div><b>4</b><span>dépendances d'exécution</span></div>
+      <div><b>132</b><span>décisions (D1 à D133)</span></div>
+      <div><b>310 Ko</b><span>de JS, contre 1,6 Mo de JSON</span></div>
+      <div><b>v8 · v9</b><span>base Dexie · sauvegarde</span></div>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-map">
+    <h2 id="h-map">Couches, flux et points de contrôle</h2>
+    <p class="sub">
+      Chaque losange est un contrôle. La lettre ★ renvoie à l'issue du lot qui le corrige.
+    </p>
+    <div class="legend">
+      <span class="pill ok">Outillé</span><span class="pill warn">Partiel</span
+      ><span class="pill bad">Absent</span>
+    </div>
+    <div class="scroll">
+      <svg
+        class="map"
+        viewBox="0 0 960 610"
+        role="img"
+        aria-label="Schéma des couches de Tango : build, exécution sur le téléphone et livraison, avec dix points de contrôle K1 à K10"
+      >
+        <defs>
+          <marker
+            id="ah"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+          >
+            <path class="ahp" d="M0 0 L10 5 L0 10 z" />
+          </marker>
+        </defs>
+        <rect class="lane" x="4" y="4" width="952" height="100" rx="12" />
+        <text class="lanel" x="20" y="26">BUILD · npm run reference-data</text>
+        <rect class="lane" x="4" y="116" width="952" height="360" rx="12" />
+        <text class="lanel" x="20" y="138">EXÉCUTION · sur le téléphone, hors ligne</text>
+        <rect class="lane" x="4" y="488" width="952" height="116" rx="12" />
+        <text class="lanel" x="20" y="510">LIVRAISON</text>
+
+        <g class="box">
+          <rect x="20" y="42" width="170" height="48" rx="10" />
+          <text x="105" y="62">Sources</text>
+          <text class="s" x="105" y="79">CSV, JSONL, JSON</text>
+        </g>
+        <g class="box">
+          <rect x="250" y="42" width="170" height="48" rx="10" />
+          <text x="335" y="62">scripts/</text>
+          <text class="s" x="335" y="79">reference-sources.ts</text>
+        </g>
+        <g class="box">
+          <rect x="480" y="42" width="170" height="48" rx="10" />
+          <text x="565" y="62">generated/</text>
+          <text class="s" x="565" y="79">kanji.json, words.json</text>
+        </g>
+        <g class="box">
+          <rect x="740" y="42" width="200" height="48" rx="10" />
+          <text x="840" y="62">Service worker</text>
+          <text class="s" x="840" y="79">précache haché (D122)</text>
+        </g>
+        <path class="ar" d="M190 66 H248" />
+        <path class="ar" d="M420 66 H478" />
+        <path class="ar" d="M650 66 H738" />
+
+        <g class="box">
+          <rect x="40" y="160" width="240" height="50" rx="10" />
+          <text x="160" y="181">ui/</text>
+          <text class="s" x="160" y="198">Vue, routeur, useSession</text>
+        </g>
+        <g class="box">
+          <rect x="40" y="270" width="240" height="50" rx="10" />
+          <text x="160" y="291">application/</text>
+          <text class="s" x="160" y="308">cas d'usage + ré-exports</text>
+        </g>
+        <g class="box core">
+          <rect x="40" y="380" width="240" height="72" rx="12" />
+          <text x="160" y="404">domain/ · pur</text>
+          <text class="s" x="160" y="422">reference ← card ←</text>
+          <text class="s" x="160" y="438">session, backup, stats…</text>
+        </g>
+        <g class="box">
+          <rect x="420" y="160" width="240" height="50" rx="10" />
+          <text x="540" y="181">Fichier de sauvegarde</text>
+          <text class="s" x="540" y="198">JSON exporté ou importé</text>
+        </g>
+        <g class="box">
+          <rect x="420" y="270" width="240" height="50" rx="10" />
+          <text x="540" y="291">infrastructure/</text>
+          <text class="s" x="540" y="308">reference-data.ts, database.ts</text>
+        </g>
+        <g class="box">
+          <rect x="720" y="392" width="220" height="50" rx="10" />
+          <text x="830" y="413">IndexedDB</text>
+          <text class="s" x="830" y="430">base tango v8, 6 tables</text>
+        </g>
+
+        <path class="ar" d="M160 210 V268" />
+        <path class="ar" d="M120 320 V378" />
+        <path class="ar" d="M280 302 H418" />
+        <path class="ar both" d="M420 185 H340 V280 H282" />
+        <path class="ar" d="M480 320 V416 H282" />
+        <text class="al" x="296" y="434">transactions : reviewCard, sessionScore</text>
+        <path class="ar" d="M840 90 V295 H662" />
+        <path class="ar both" d="M600 320 V417 H718" />
+
+        <g class="box">
+          <rect x="20" y="526" width="230" height="50" rx="10" />
+          <text x="135" y="547">Commit</text>
+          <text class="s" x="135" y="564">pre-commit : lint, typage, Vitest</text>
+        </g>
+        <g class="box">
+          <rect x="320" y="526" width="200" height="50" rx="10" />
+          <text x="420" y="547">deploy.sh</text>
+          <text class="s" x="420" y="564">e2e sur le build</text>
+        </g>
+        <g class="box">
+          <rect x="590" y="526" width="160" height="50" rx="10" />
+          <text x="670" y="547">gh-pages</text>
+          <text class="s" x="670" y="564">tango.bdesprez.com</text>
+        </g>
+        <g class="box">
+          <rect x="810" y="526" width="130" height="50" rx="10" />
+          <text x="875" y="547">Téléphone</text>
+          <text class="s" x="875" y="564">quelle version ?</text>
+        </g>
+        <path class="ar" d="M250 551 H318" />
+        <path class="ar" d="M520 551 H588" />
+        <path class="ar" d="M750 551 H808" />
+
+        <g class="k ok" transform="translate(219 66)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K1</text>
+        </g>
+        <g class="k bad" transform="translate(694 66)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K2 ★B</text>
+        </g>
+        <g class="k ok" transform="translate(840 190)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text class="r" x="16" y="5">K3</text>
+        </g>
+        <g class="k ok" transform="translate(380 185)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K4</text>
+        </g>
+        <g class="k warn" transform="translate(160 240)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text class="r" x="16" y="5">K5 ★B</text>
+        </g>
+        <g class="k ok" transform="translate(600 368)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text class="r" x="16" y="5">K6</text>
+        </g>
+        <g class="k bad" transform="translate(830 368)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text class="r" x="16" y="5">K10 ★D</text>
+        </g>
+        <g class="k ok" transform="translate(284 551)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K7</text>
+        </g>
+        <g class="k warn" transform="translate(554 551)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K8 ★B</text>
+        </g>
+        <g class="k bad" transform="translate(779 551)">
+          <rect x="-8" y="-8" width="16" height="16" transform="rotate(45)" />
+          <text x="0" y="-16">K9 ★C</text>
+        </g>
+      </svg>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Contrôle</th>
+            <th>État</th>
+            <th>Preuve</th>
+            <th>Lot</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>K1</td>
+            <td>Sources validées au build</td>
+            <td><span class="pill ok">Outillé</span></td>
+            <td class="ref">D69, D72, D129 · reference-sources.spec.ts</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>K2</td>
+            <td>Contrat <code>generated/</code> ↔ parseurs d'exécution</td>
+            <td><span class="pill bad">Absent</span></td>
+            <td class="ref">parseurs testés sur exemples seulement · reference-data.spec.ts</td>
+            <td>★B</td>
+          </tr>
+          <tr>
+            <td>K3</td>
+            <td>Référentiel revalidé à l'exécution</td>
+            <td><span class="pill ok">Outillé</span></td>
+            <td class="ref">reference-data.ts:50-70 · D44, D122</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>K4</td>
+            <td>Frontière de la sauvegarde</td>
+            <td><span class="pill ok">Outillé</span></td>
+            <td class="ref">backup.ts:80-153, 275-281</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>K5</td>
+            <td>Sens des dépendances entre couches</td>
+            <td><span class="pill warn">Partiel</span></td>
+            <td class="ref">0 violation (grep), aucune règle dans eslint.config.ts</td>
+            <td>★B</td>
+          </tr>
+          <tr>
+            <td>K6</td>
+            <td>Atomicité des écritures</td>
+            <td><span class="pill ok">Outillé</span></td>
+            <td class="ref">database.ts:77-86, 291-315</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>K7</td>
+            <td>Pre-commit</td>
+            <td><span class="pill ok">Outillé</span></td>
+            <td class="ref">package.json:26 · contournable par --no-verify</td>
+            <td></td>
+          </tr>
+          <tr>
+            <td>K8</td>
+            <td>Contrôles de <code>deploy.sh</code></td>
+            <td><span class="pill warn">Partiel</span></td>
+            <td class="ref">e2e seulement · deploy.sh:22</td>
+            <td>★B</td>
+          </tr>
+          <tr>
+            <td>K9</td>
+            <td>Version qui tourne en production</td>
+            <td><span class="pill bad">Absent</span></td>
+            <td class="ref">aucun indicateur</td>
+            <td>★C</td>
+          </tr>
+          <tr>
+            <td>K10</td>
+            <td>Copie des données de l'utilisateur</td>
+            <td><span class="pill bad">Absent</span></td>
+            <td class="ref">export manuel, aucun rappel · main.ts:10</td>
+            <td>★D</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-pc">
+    <h2 id="h-pc">Notre approche : ce qu'elle apporte, ce qu'elle coûte</h2>
+    <div class="scroll">
+      <table class="pc">
+        <thead>
+          <tr>
+            <th>Choix</th>
+            <th>+ Apporte</th>
+            <th>− Coûte</th>
+            <th>Preuve</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Domaine pur, <code>now</code> et <code>random</code> injectés</td>
+            <td>Tests déterministes, 739 en 4 s</td>
+            <td>Libellés français dans le domaine</td>
+            <td class="ref">session.ts:483 · settings.ts:52-58</td>
+          </tr>
+          <tr>
+            <td>ts-fsrs dans un seul module</td>
+            <td>Bibliothèque facile à changer</td>
+            <td>Traduction aller-retour à maintenir</td>
+            <td class="ref">card.ts:1 · D47, D48</td>
+          </tr>
+          <tr>
+            <td>Unions discriminées, <code>Record</code> exhaustifs</td>
+            <td>Une nouvelle facette casse la compilation au bon endroit</td>
+            <td><code>cardKey</code> reste une simple <code>string</code> (accepté)</td>
+            <td class="ref">session.ts:31-60</td>
+          </tr>
+          <tr>
+            <td>UI → <code>application/</code> uniquement</td>
+            <td>UI découplée de Dexie ; a absorbé le regroupement #70</td>
+            <td>Façade de ré-exports : 2 éditions par nouveau type</td>
+            <td class="ref">application/session.ts:51-65</td>
+          </tr>
+          <tr>
+            <td>Toutes les cartes lues, filtre dans le domaine</td>
+            <td>Une lecture, toute la règle testée</td>
+            <td><code>onOffer</code> calculé 3 fois (négligeable)</td>
+            <td class="ref">D49 · application/session.ts:225-230</td>
+          </tr>
+          <tr>
+            <td>Référentiel généré puis revalidé</td>
+            <td>Build bloqué sur toute anomalie ; cache sûr</td>
+            <td>3 jeux de validateurs maison</td>
+            <td class="ref">D122 · reference-data.ts:156-198</td>
+          </tr>
+          <tr>
+            <td>Sauvegarde versionnée et stricte</td>
+            <td>Rien d'invalide n'entre en base</td>
+            <td>9 versions, dont 4 pour un seul réglage</td>
+            <td class="ref">backup.ts:37-153</td>
+          </tr>
+          <tr>
+            <td>Service worker sans interface</td>
+            <td>Jamais de rechargement en session</td>
+            <td>Péremption non bornée</td>
+            <td class="ref">D32 · vite.config.ts:13-15</td>
+          </tr>
+          <tr>
+            <td>Pas de CI, déploiement par script</td>
+            <td>Aucune infrastructure à gérer</td>
+            <td>Ni Vitest ni lint au déploiement</td>
+            <td class="ref">D35 · deploy.sh:22</td>
+          </tr>
+          <tr>
+            <td>Docs exhaustives, <code>Dxx</code> partout</td>
+            <td>Traçabilité totale</td>
+            <td>~110 k tokens par agent ; <code>technique.md</code> dérive</td>
+            <td class="ref">technique.md:183-209</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-fix">
+    <h2 id="h-fix">Ce qu'on améliore, et comment</h2>
+    <p class="sub">Issues B, C et D du lot. A (docs) ne touche pas le code.</p>
+    <div class="fixes">
+      <article class="fix wide">
+        <header>
+          <span class="lot">B1</span>
+          <h3>Règles de couches dans ESLint</h3>
+        </header>
+        <p class="ba">
+          <span class="pill warn">Avant</span> tenue par la revue <span class="arrow">→</span>
+          <span class="pill ok">Après</span> erreur au commit et au déploiement
+        </p>
+        <p class="hint">
+          En configuration plate, un bloc plus précis <b>remplace</b> les options de la même règle :
+          d'où la constante partagée. Pas d'exception <code>import type</code>.
+        </p>
+        <pre><code>const PURE_DOMAIN = [
+  { regex: '(^|/)(application|infrastructure|ui)/', message: 'Domain depends on nothing outside it.' },
+]
+const PURE_DOMAIN_PATHS = ['vue', 'vue-router', 'dexie']
+
+{ name: 'app/layers-domain', files: ['src/domain/**/*.ts'],
+  rules: { 'no-restricted-imports': ['error', { paths: PURE_DOMAIN_PATHS, patterns: PURE_DOMAIN }] } },
+{ name: 'app/layers-domain-core', // card and reference never import a feature group
+  files: ['src/domain/{card,reference}/**/*.ts'],
+  rules: { 'no-restricted-imports': ['error', { paths: PURE_DOMAIN_PATHS, patterns: [
+    ...PURE_DOMAIN,
+    { regex: '^\\.\\./(session|backup|stats|settings|search)/', message: 'card/reference stay below feature groups.' },
+  ] }] } },
+{ name: 'app/layers-ui', files: ['src/ui/**/*.{ts,vue}'],
+  rules: { 'no-restricted-imports': ['error', { paths: ['dexie'], patterns: [
+    { regex: '(^|/)(domain|infrastructure)/', message: 'UI calls application/ only.' },
+  ] }] } },</code></pre>
+      </article>
+      <article class="fix">
+        <header>
+          <span class="lot">B2</span>
+          <h3>Garde au déploiement</h3>
+        </header>
+        <p class="ba">
+          <span class="pill warn">Avant</span> e2e seuls <span class="arrow">→</span>
+          <span class="pill ok">Après</span> à jour, lint, Vitest, e2e
+        </p>
+        <pre><code># scripts/deploy.sh, before line 22
+git fetch --quiet origin main
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] \
+  || { echo "main differs from origin/main" &gt;&amp;2; exit 1; }
+npx eslint .  # not npm run lint: --fix would dirty the tree
+npm test</code></pre>
+      </article>
+      <article class="fix">
+        <header>
+          <span class="lot">B3</span>
+          <h3>Test de contrat</h3>
+        </header>
+        <p class="ba">
+          <span class="pill bad">Avant</span> parseurs testés sur exemples
+          <span class="arrow">→</span> <span class="pill ok">Après</span> sortie réelle du build
+          parsée
+        </p>
+        <ul>
+          <li>
+            Dans <code>reference-sources.spec.ts</code>, qui construit déjà les données depuis les
+            vraies sources.
+          </li>
+          <li>
+            Passer <code>JSON.parse(JSON.stringify(kanji | words))</code> dans
+            <code>parseKanjiList</code> et <code>parseWords</code>.
+          </li>
+          <li>Ne dépend pas d'un <code>generated/</code> à jour.</li>
+        </ul>
+      </article>
+      <article class="fix">
+        <header>
+          <span class="lot">C</span>
+          <h3>SHA du build</h3>
+        </header>
+        <p class="ba">
+          <span class="pill bad">Avant</span> version inconnue <span class="arrow">→</span>
+          <span class="pill ok">Après</span> SHA dans Paramètres
+        </p>
+        <ul>
+          <li>
+            <code>vite.config.ts</code> : <code>define: { __BUILD_SHA__ }</code> depuis
+            <code>git rev-parse --short HEAD</code>.
+          </li>
+          <li>
+            Déclaré dans <code>env.d.ts</code>, affiché en bas de <code>SettingsScreen.vue</code>.
+          </li>
+          <li>Exact : <code>deploy.sh</code> refuse une copie modifiée.</li>
+        </ul>
+      </article>
+      <article class="fix">
+        <header>
+          <span class="lot">D</span>
+          <h3>Rappel de sauvegarde</h3>
+        </header>
+        <p class="ba">
+          <span class="pill bad">Avant</span> aucun rappel <span class="arrow">→</span>
+          <span class="pill ok">Après</span> tuile sur l'accueil après N jours
+        </p>
+        <ul>
+          <li>domain : <code>isBackupDue(lastExport, now)</code> en TDD, N constant.</li>
+          <li>
+            infrastructure : date en <code>localStorage</code>, hors format de sauvegarde, donc pas
+            de nouvelle version.
+          </li>
+          <li>application : un cas d'usage ; ui : une tuile.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-dis">
+    <h2 id="h-dis">Désaccords Armelle × Rachid, et ce qu'on a tranché</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Sujet</th>
+            <th>Armelle</th>
+            <th>Rachid</th>
+            <th>Tranché</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Versions de sauvegarde</td>
+            <td>Chaîne de migrations</td>
+            <td>
+              Réglages tolérants aux clés absentes ; version seulement pour une table ; abandon
+              v1-v3
+            </td>
+            <td><b>Rachid</b>, au prochain réglage ; v1-v3 selon Bruno</td>
+          </tr>
+          <tr>
+            <td><code>decisions.md</code></td>
+            <td>Index + archive</td>
+            <td>Réécriture à l'état courant</td>
+            <td>Reporté ; grep sur <code>Dxx</code> d'abord (A)</td>
+          </tr>
+          <tr>
+            <td>CI ou garde au déploiement</td>
+            <td>CI</td>
+            <td><code>npm test</code> dans <code>deploy.sh</code></td>
+            <td><b>Rachid</b> : garde (B2), CI reportée</td>
+          </tr>
+          <tr>
+            <td>Bandeau de mise à jour</td>
+            <td>P2</td>
+            <td>Mesurer d'abord</td>
+            <td><b>Rachid</b> : après le SHA (C)</td>
+          </tr>
+          <tr>
+            <td><code>import type</code> UI → domain</td>
+            <td>Statu quo</td>
+            <td>Possible avec le lint</td>
+            <td>Statu quo dans B</td>
+          </tr>
+          <tr>
+            <td>Découper <code>session.ts</code></td>
+            <td>P3</td>
+            <td>Réserve</td>
+            <td>En passant</td>
+          </tr>
+          <tr>
+            <td><code>CardKey</code> typé</td>
+            <td>Optionnel</td>
+            <td>Contre</td>
+            <td>Refusé</td>
+          </tr>
+          <tr>
+            <td>Prévision de charge</td>
+            <td>Pour</td>
+            <td>Contre (D127)</td>
+            <td>Refusé</td>
+          </tr>
+          <tr>
+            <td><code>frequencyRank</code></td>
+            <td>Inutile à l'exécution</td>
+            <td>Sert à l'ordre d'introduction</td>
+            <td>Les deux : build seulement (<span class="ref">kanji.ts:41</span>). Refusé</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="tile" aria-labelledby="h-unk">
+    <h2 id="h-unk">Non vérifié</h2>
+    <ul class="unk">
+      <li>e2e non lancés pendant l'analyse (mémoire, D108).</li>
+      <li>
+        Syntaxe <code>regex</code> de <code>no-restricted-imports</code> sous ESLint 10 : à
+        confirmer par <code>npx eslint .</code> dans B.
+      </li>
+      <li>Import <code>?url</code> de <code>reference-data.ts</code> sous Vitest, pour B3.</li>
+      <li>
+        Durée réelle de péremption du SW sur Android ; réouverture de Dexie avec un ancien schéma.
+      </li>
+      <li>Effet d'une CSP sur le SW et Dexie (#117).</li>
+    </ul>
+  </section>
+
+  <footer>
+    <span
+      >Armelle (architecte), après une réunion avec Rachid (reviewer) et une avec Stéphanie (cheffe
+      de projet).</span
+    >
+    <span>Comptes rendus : <code>docs/analyse-2026-12/</code>, fichiers 00 à 03.</span>
+  </footer>
+</main>
