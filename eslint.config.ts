@@ -51,7 +51,7 @@ export default defineConfigWithVueTs(
           patterns: [
             ...PURE_DOMAIN_PATTERNS,
             {
-              regex: '^(\\.\\./)+(session|backup|stats|settings|search)/',
+              regex: '^(\\.\\./)+(domain/)?(session|backup|stats|settings|search)/',
               message: 'card/ and reference/ stay below the feature groups.',
             },
           ],
