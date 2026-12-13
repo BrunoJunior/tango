@@ -29,7 +29,7 @@ The prompt gives a design question or an issue number. Get the rest yourself:
 
 ## Guardrails
 
-- Fit the existing architecture: no classes, pure functions, `now: Date` passed in, domain free of Vue, Dexie and browser APIs, dependency direction `session|backup|stats|settings` → `card` → `reference`, components call `application/` only.
+- Fit the existing architecture: no classes, pure functions, `now: Date` passed in, domain free of Vue, Dexie and browser APIs, dependency direction `session|backup|stats|settings|search` → `card` → `reference`, components call `application/` only.
 - A pattern must earn its place here and now. If the simple code is enough, say so: that is a valid answer (YAGNI).
 - Never contradict a recorded decision silently: name it (`Dxx`) and argue for the change.
 
