@@ -17,8 +17,10 @@ import {
   type AverageScore,
   type FinishedSession,
 } from '../../application/stats.ts'
+import { loadBackupReminder, type BackupReminder } from '../../application/backup.ts'
 import AppButton from '../shared/AppButton.vue'
 import AverageScoreTile from '../shared/AverageScoreTile.vue'
+import BackupReminderTile from './BackupReminderTile.vue'
 import CountsTile from './CountsTile.vue'
 import LastScoreTile from '../shared/LastScoreTile.vue'
 import ReviewTile from './ReviewTile.vue'
@@ -37,6 +39,9 @@ const resumable = ref<ResumableSession | null | undefined>(undefined)
  * the personal list, counted when home shows; null until counted, or on failure (D87, D128, D131).
  */
 const size = ref<HomeCounts | null>(null)
+
+/** The reminder to export a backup; null when not due, unread, or on failure (D137). */
+const reminder = ref<BackupReminder | null>(null)
 
 /** The last finished sessions, oldest first; null until read, or when the read fails (D109). */
 const scores = ref<readonly FinishedSession[] | null>(null)
@@ -60,9 +65,14 @@ async function refreshHome(): Promise<void> {
   const latest = await logged(settleLatestSession(now))
   // Once settled, which may have scored the latest session; beside the count, never delaying it.
   void refreshScores()
-  const counted = await logged(loadHomeCounts(now))
+  const [counted, backupDue] = await Promise.all([
+    logged(loadHomeCounts(now)),
+    // Unreadable (blocked storage): no reminder, which could never be cleared (D137).
+    logged(loadBackupReminder(now)),
+  ])
   if (refresh !== refreshes) return
   resumable.value = latest
+  reminder.value = backupDue
   // A failed refresh keeps the last count: the tile stays and the button does not jump.
   size.value = counted ?? size.value
 }
@@ -162,6 +172,8 @@ function openSession(shown: Session, position: number): void {
     empty-text="Aucun élément dans ta liste"
     :counts="size.studyList"
   />
+  <!-- After Ma liste: Réviser stays in place; set with the counts, it pushes nothing (D137). -->
+  <BackupReminderTile v-if="reminder && resumable !== undefined" :reminder="reminder" />
   <!-- Below Réviser: read apart, shown first, they would push it down (D109, D128). -->
   <LastScoreTile v-if="scores && resumable !== undefined" :scores="scores" />
   <AverageScoreTile v-if="average && resumable !== undefined" :average="average" />

@@ -238,6 +238,54 @@ test('an invalid backup is rejected with its reason, before any question, and wr
   expect(await storedCardKeys(page)).toEqual([answered])
 })
 
+function reminderTile(page: Page) {
+  return page.getByRole('region', { name: 'Sauvegarde à faire' })
+}
+
+test('home reminds to export until an export, only with data (D137)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('region', { name: 'Ma liste', exact: true })).toBeVisible()
+  // A fresh install has nothing to lose.
+  await expect(reminderTile(page)).toBeHidden()
+
+  await answerOneQuestion(page)
+  await expect(reminderTile(page)).toContainText('Jamais sauvegardé')
+  await reminderTile(page).getByRole('link').click()
+  await expect(page.getByRole('heading', { name: 'Sauvegarde', level: 2 })).toBeVisible()
+  await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
+  ])
+  await page.goBack()
+  await expect(page.getByRole('region', { name: 'Ma liste', exact: true })).toBeVisible()
+  await expect(reminderTile(page)).toBeHidden()
+})
+
+test('the reminder comes back 7 study days after the export, a restore never clears it (D137)', async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date(2026, 11, 13, 10, 0) })
+  await page.goto('/')
+  await openBackupScreen(page)
+  await backupFileInput(page).setInputFiles(FIXTURE)
+  await expect(page.getByRole('status')).toHaveText(RESTORED)
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(reminderTile(page)).toContainText('Jamais sauvegardé')
+
+  await page.evaluate(() =>
+    localStorage.setItem('tango.lastExport', new Date(2026, 11, 7, 10).toISOString()),
+  )
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Ma liste', exact: true })).toBeVisible()
+  await expect(reminderTile(page)).toBeHidden()
+
+  await page.evaluate(() =>
+    localStorage.setItem('tango.lastExport', new Date(2026, 11, 6, 10).toISOString()),
+  )
+  await page.reload()
+  await expect(reminderTile(page)).toContainText('Dernière sauvegarde le dim. 6 déc. 2026')
+})
+
 test('the commands sit at the top, right under the title (D93)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
