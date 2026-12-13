@@ -7,8 +7,8 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 
 - `docs/besoin.md` : contexte, objectif, contraintes
 - `docs/regles.md` : règles métier
-- `docs/decisions.md` : décisions et leur pourquoi
-- `docs/technique.md` : pile, modèle de données, architecture
+- `docs/decisions.md` : décisions et leur pourquoi ; ne pas le lire en entier, chercher le `Dxx` cité par le code ou une doc (`grep -n "| Dxx " docs/decisions.md`)
+- `docs/technique.md` : carte du code (pile, modèle de données, sauvegarde, couches, écrans)
 - `docs/regles-codage.md` : règles de codage (obligatoires)
 - `docs/glossaire.md` : termes FR et noms dans le code
 - `docs/identite-visuelle.md` : couleurs, formes, effets, icônes (D105)

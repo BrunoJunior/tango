@@ -16,7 +16,7 @@ The prompt gives the issue number and branch. Get the rest yourself:
 
 - `gh issue view <n>` for the acceptance criteria.
 - `git diff main...HEAD` and `git log main..HEAD` for the change.
-- Read `docs/regles-codage.md` in full. Read other `docs/` files only when the diff touches them: `regles.md` (business rules), `glossaire.md` (names), `identite-visuelle.md` (colors, UI), `decisions.md` (prior decisions).
+- Read `docs/regles-codage.md` in full. Read other `docs/` files only when the diff touches them: `regles.md` (business rules), `glossaire.md` (names), `identite-visuelle.md` (colors, UI), `decisions.md` (prior decisions: grep the cited `Dxx`, never read it in full).
 - Read the code around the diff when a finding depends on it (callers, types, tests).
 
 Run `npm run lint -- --no-fix`, `npm run type-check` and `npm test`. Do not run `npm run test:e2e` (machine load, D108).

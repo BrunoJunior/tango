@@ -1,8 +1,8 @@
 # Choix techniques
 
-> Statuts : **Validé**, **Proposé**.
+Carte du code : pile, modèle de données, sauvegarde, couches et écrans, tests et déploiement. Le détail des fonctions est dans le code et ses commentaires ; le pourquoi d'un choix est dans `decisions.md`, cherché par son `Dxx` (grep).
 
-## 1. Pile technique (validé)
+## 1. Pile technique
 
 | Élément | Choix |
 | --- | --- |
@@ -10,254 +10,154 @@
 | Interface | Vue 3 |
 | Build | Vite |
 | Styles | Tailwind CSS 4 (`@tailwindcss/vite`), jetons dans `@theme` de `src/ui/style.css` (D94) |
-| PWA (service worker, manifeste) | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
+| PWA | `vite-plugin-pwa` : service worker généré, mise à jour au lancement suivant (D32) |
 | Navigation | `vue-router` 4, mode hash (D81) |
 | Base locale | IndexedDB via Dexie |
-| Répétition espacée | `ts-fsrs` 5 (modèle FSRS-6, D47) |
-| Hébergement | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS automatique |
+| Répétition espacée | `ts-fsrs` 5 (FSRS-6, D47), encapsulé dans `src/domain/card/card.ts` (D48) : pas de pas courts (D27), rétention cible des réglages (D89), pas de fuzz |
+| Hébergement | GitHub Pages, domaine `tango.bdesprez.com`, HTTPS |
 | Langue du code et de sa documentation | Anglais |
 
-## 2. Données de référence (validé)
+## 2. Données de référence
 
-Fichiers JSON statiques, générés à partir des fichiers sources par un script de build, livrés avec l'appli, en lecture seule.
+JSON statiques en lecture seule, générés au build et livrés avec l'appli (D20).
 
-- **Kanji** (`Kanji`, depuis `joyo-kanji.jsonl`) : caractère (`character`), sens FR (`meanings`, D69), on-yomi (`onReadings`), kun-yomi (`kunReadings`), nombre de traits (`strokeCount`), JLPT (`jlpt` : `N5` à `N1`, ou `null`), rang de fréquence (`frequencyRank`, ou `null`), composants (`parts` : `{ glyph, meaning }`, D129), rang d'introduction calculé (`introductionRank`, de 1 à 2136).
-- **Mots** (`Word`, depuis le CSV) : rang (`rank`, identifiant figé, D30), forme kanji (`kanjiForm`, ou `null`), lecture (`reading`), catégorie (`category`), traduction (`translation`), exemple JP + FR (`example`, `exampleTranslation`), remarque (`remark`, ou `null`), indicateur « écrit en kana » (`kanaUsual`), indicateur homographe (`homograph`), kanji prérequis (`prerequisiteKanji`), furigana (`furigana` : segments `{ text, reading }`, `reading` absent sur les kana ; `null` sans forme kanji), indicateur « mot hors jōyō » (`nonJoyo`), note de particule (`particleNote` : `rank`, `particle`, `role`, `examples` de 2 ou 3 phrases `{ japanese, french }` ; `null` hors particule, D71, D72).
-- Génération : `npm run reference-data` (lancé avant `build` et `dev`) écrit `generated/kanji.json` (trié par rang d'introduction) et `generated/words.json` (trié par rang), hors du dépôt (`.gitignore`) ; l'appli les importe comme URL (`?url`), Vite les livre sous un nom haché (`assets/kanji-<hash>.json`) et le service worker les précache sans second téléchargement (D122). Les sources sont validées strictement : la moindre anomalie arrête le build. Les sens français des 149 kanji que KANJIDIC2 ne donne qu'en anglais viennent de nos traductions, `kanji-meanings-fr.json` (`{ "<kanji>": ["<sens>", ...] }`), fusionnées par `addFrenchMeanings` ; les sens anglais de la source ne sont pas lus ; un kanji sans sens français arrête le build (D69). Les composants des kanji reçoivent leur forme réelle et leur sens français de `radicals-fr.json` (`{ "<composant>": { "meaning": "<sens>", "glyph": "<forme réelle>" } }`, `glyph` facultatif), lu strictement par `parseRadicals` et fusionné par `addPartMeanings` : un composant sans entrée, une entrée qu'aucun kanji n'utilise ou un champ inconnu arrêtent le build (D129). Les notes des particules viennent de `particle-notes.json` (tableau `[{ "rank", "particle", "role", "examples": [{ "japanese", "french" }] }]`), lu strictement par `parseParticleNotes` (champ inconnu, texte vide ou entouré d'espaces, moins de 2 ou plus de 3 exemples = erreur) et rattaché aux mots par `buildWords` : une particule sans note, une note sur un rang inconnu ou un mot qui n'est pas une particule, deux notes pour un rang, ou une particule qui n'est pas la lecture du mot arrêtent le build (D72). Les règles (ordre d'introduction, kanji prérequis, `kanaUsual`, `homograph`, furigana avec `splitFurigana()`, `nonJoyo`) sont dans `src/domain/reference/` (D36 à D38, D60, D61). Un mot impossible à découper en furigana, ou mêlant kanji jōyō et hors jōyō, arrête le build ; un test construit les mots depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`) et vérifie que chaque kanji et chaque mot obtient 4 choix de QCM distincts (D66) et que les 40 particules ont leur note (D71).
-- Affichage des furigana : composant `src/ui/shared/FuriganaText.vue` (prop `segments`), en `<ruby>` / `<rt>` (D60).
-- Chargement dans l'appli (`src/infrastructure/reference-data.ts`) : `loadKanji()` lit `kanji.json` par `fetch` (servi hors ligne par le service worker) et valide strictement les champs utilisés par le quiz (D44), dont `jlpt` et `parts` pour les mauvaises réponses du QCM (D66). `loadWords()` lit et valide de même tous les champs de `words.json` (quiz des mots, recherche). Chaque fichier est lu et validé une fois par lancement de l'appli : la promesse de chargement est gardée au niveau du module, oubliée si le chargement échoue, pour que l'appel suivant réessaie (D122).
-- L'attribution CC-BY-SA (KANJIDIC2 / EDRDG) est affichée dans l'appli, avec la mention de nos traductions françaises (D70).
+- **Kanji** (`Kanji`, `src/domain/reference/kanji.ts`), depuis `joyo-kanji.jsonl` (KANJIDIC2), sens français de `kanji-meanings-fr.json` (D69), composants de `radicals-fr.json` (D129).
+- **Mots** (`Word`, `src/domain/reference/word.ts`), depuis le CSV ; le rang est l'identifiant figé (D30) ; notes des particules de `particle-notes.json` (D71, D72).
+- `npm run reference-data` (avant `dev` et `build`, `scripts/generate-reference-data.ts`, `scripts/reference-sources.ts`) écrit `generated/kanji.json` et `generated/words.json`, hors du dépôt. Sources validées strictement : la moindre anomalie arrête le build. Règles d'ordre, de prérequis et de furigana dans `src/domain/reference/` (D36 à D38, D60, D61). Un test construit les données depuis les vraies sources (`scripts/__tests__/reference-sources.spec.ts`, D66, D71).
+- Livraison : importés comme URL (`?url`), nom haché, précachés par le service worker (D122).
+- Chargement : `src/infrastructure/reference-data.ts` (`loadKanji`, `loadWords`) valide strictement (D44), une fois par lancement, réessaie après un échec (D122).
+- Attribution CC-BY-SA (KANJIDIC2 / EDRDG) affichée dans l'appli (D70).
 
-## 3. Données utilisateur (validé)
+## 3. Données utilisateur
 
-Base IndexedDB (Dexie). Tables :
+Base IndexedDB `tango` (`src/infrastructure/database.ts`), version 8.
 
-| Table | Contenu |
+| Table | Clé et index | Contenu |
+| --- | --- | --- |
+| `cards` | `cardKey` ; index `due` (pas lu, D49) | Une carte FSRS par élément et par facette (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp`, `word:25:reading`, D30) |
+| `reviews` | `++id` ; index `studyDay` (D39, D99), `sessionId` | Chaque réponse |
+| `notes` | `++id` ; index `cardKey` | Notes d'une carte : personnelle ou historique, reconnue au préfixe « Historique : » (D115) |
+| `sessions` | `id` (`crypto.randomUUID()`) ; index `startedAt` (D79) | Une session, ses questions tant qu'elle n'est pas terminée (D78) |
+| `settings` | clé hors ligne `'settings'`, un seul enregistrement | Réglages (D88) ; absent : `DEFAULT_SETTINGS` (D90) |
+| `studyList` | `cardKey` | « Ma liste » (D131), sans effet sur FSRS |
+
+Champs :
+
+- `cards` (forme propre, traduite vers `ts-fsrs`, D48) : `cardKey`, `state` (`new`, `learning`, `review`, `relearning`), `due`, `stability`, `difficulty`, `scheduledDays`, `learningSteps` (toujours 0, D27), `reps`, `lapses`, `lastReview`, `lastRating` (D58). `due` = date de la réponse plus `scheduledDays` jours calendaires à la même heure locale, pour ne pas décaler d'une heure au changement d'heure.
+- `reviews` : `id`, `cardKey`, `sessionId`, `answeredAt`, `studyDay` (`YYYY-MM-DD`), `path` (`L+`, `L-`, `Q+`, `Q-`, `?`), `rating` (`Again`, `Hard`, `Good`, `regles.md` §4), `typedAnswer` facultatif.
+- `sessions` : `id`, `type` (`normal` ou `mostFailed`, D97), `startedAt`, `questions` (`{ cardKey, multipleChoice }`, D78), `endedAt` et `score` (sur 20, D76) ensemble ou absents (session interrompue).
+- `notes` : `id` (ordre d'affichage), `cardKey`, `text`.
+- `settings` (`Settings`, `src/domain/settings/settings.ts`) : `dailyNewKanji`, `dailyNewWords`, `dailyNewFrJp`, `dailyNewReading`, `maxSessionQuestions`, `dailyMaxReviews` (D127), `targetRetention`, `theme` (D107). Un réglage absent de l'enregistrement prend sa valeur par défaut à la lecture, sans réécriture (`withDefaults`, D104), sauf `dailyNewReading`, qui prend `dailyNewWords` (D117).
+- `studyList` : `cardKey`, `addedAt`.
+
+Versions de la base :
+
+| Version | Changement |
 | --- | --- |
-| `cards` | Une carte FSRS par élément et par facette, clé `cardKey` (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp`, `word:25:reading` ; 25 = rang figé du mot dans le CSV, D30) : état FSRS, date de prochaine révision, nombre d'oublis |
-| `reviews` | Chaque réponse : `cardKey`, `sessionId`, date, chemin (`L+`, `L-`, `Q+`, `Q-`, `?`), note FSRS, réponse saisie |
-| `sessions` | Date de début et de fin, type (normale ou plus ratés, D97), note sur 20 ; questions tant qu'elle n'est pas terminée (reprise) |
-| `notes` | Notes d'erreurs par carte (importées de l'existant) |
-| `settings` | Un seul enregistrement : quotas du jour, taille maximale de session, rétention cible (D88) |
-| `studyList` | « Ma liste » (D131) : une entrée `{ cardKey, addedAt }` par carte mise de côté, clé `cardKey` ; sans effet sur FSRS |
+| 1 | `reviews` |
+| 2 | `cards` ; vide `reviews`, sans état FSRS (D29) |
+| 3 | `notes` |
+| 4 | Même schéma ; `lastRating` ajouté aux cartes (`restoreLastRating`, D52, D58) |
+| 5 | `sessions`, index `sessionId` sur `reviews` ; sessions passées non reconstruites (D75) |
+| 6 | Index `startedAt` sur `sessions` (D80) |
+| 7 | `settings` (D90) |
+| 8 | `studyList` (D131) |
 
-Export / import : un fichier JSON contenant les tables utilisateur (`cards`, `reviews`, `notes`, `sessions`, `studyList`, `settings`), voir « Sauvegarde » plus bas.
+Écritures :
 
-Les tables sont créées au fil des sprints, quand un besoin les utilise (YAGNI) : `cards` au sprint 2 (#13), `notes` avec l'import (#15), `sessions` au sprint 3 (note sur 20), `settings` avec l'écran de paramètres (sprint 4, #44).
+- Une réponse (`saveReview`) écrit la carte et la révision dans une seule transaction : l'une n'est jamais enregistrée sans l'autre. Une réponse datée avant `lastReview` est programmée depuis `lastReview` (D57). Chaque réponse est enregistrée dès que son chemin est connu (D42).
+- Fin de session (`finishSession`) : `get` puis `put`, pas `update` (D75).
+- Stockage persistant demandé au démarrage (D40).
 
-Base actuelle (`src/infrastructure/database.ts`) : base `tango`, version 8, tables `cards`, `reviews`, `notes`, `sessions`, `settings` et `studyList`. La montée de la version 1 à la version 2 vide `reviews` : les révisions du sprint 1 n'ont pas d'état FSRS, elles sont jetées, pas migrées (D29). La version 3 ajoute `notes` sans toucher aux autres tables. La version 4 ne change pas le schéma : elle ajoute `lastRating` à chaque carte existante (`restoreLastRating(cards, reviews)`, D58) : note de la dernière révision de la carte dans `reviews` (ordre des `id`), sinon déduite de l'intervalle (`scheduledDays` = 1 donne `Again`, sinon `Good`), cas des cartes importées de l'existant, qui n'ont pas de révision (D52). La version 5 ajoute `sessions` et un index `sessionId` sur `reviews`, sans toucher aux données ; les sessions passées ne sont pas reconstruites depuis `reviews` (D75). La version 6 ajoute un index `startedAt` sur `sessions` (dernière session, pour la reprise), sans toucher aux données ; les sessions enregistrées avant elle n'ont pas de questions et ne sont jamais reprises (D80). La version 7 ajoute `settings`, sans toucher aux données ; tant que rien n'y est enregistré, les réglages valent `DEFAULT_SETTINGS` (D90). La version 8 ajoute `studyList`, sans toucher aux données (D131).
+### Sauvegarde
 
-`cards` : clé `cardKey`, index sur `due`. Champs dans notre propre forme, traduits depuis et vers `ts-fsrs` par `src/domain/card/card.ts` (D48).
+Code : `src/domain/backup/` (`serializeBackup`, `parseBackup`, `validation.ts`), `src/application/backup.ts` (`exportBackup`, `importBackup`), `src/infrastructure/database.ts` (`loadUserData`, `replaceUserData`). Règles : `regles.md` §15, D56.
 
-| Champ | Contenu |
-| --- | --- |
-| `cardKey` | Clé de la carte |
-| `state` | État FSRS (`CardState`) : `new`, `learning`, `review` ou `relearning` |
-| `due` | Date et heure de la prochaine révision, indexée : date de la réponse plus `scheduledDays` jours calendaires, à la même heure locale (pas de décalage d'une heure au changement d'heure) |
-| `stability` | Stabilité FSRS (en jours) |
-| `difficulty` | Difficulté FSRS |
-| `scheduledDays` | Intervalle programmé à la dernière révision (en jours) |
-| `learningSteps` | Pas d'apprentissage courant (toujours 0 : pas de pas courts, D27) |
-| `reps` | Nombre de révisions |
-| `lapses` | Nombre d'oublis |
-| `lastReview` | Date et heure de la dernière révision |
-| `lastRating` | Note FSRS de la dernière révision (`Again`, `Hard` ou `Good`), posée par `reviewCard` ; donne le statut `seen` (D58) |
+- Fichier `tango-backup-<jour d'étude>.json`, jamais les données de référence (D20).
+- Format, version 9 (D131) : `{ "version": 9, "exportedAt", "cards", "reviews", "notes", "sessions", "studyList", "settings" }`. Champs des tables ci-dessus, sans `id` ni `studyDay` pour les révisions et les notes (régénérés à l'import) ; sessions sans `questions` (D80). Dates au format ISO de `JSON.stringify`.
+- Versions 1 à 8 encore restaurables : chaque version précédente n'a pas le champ ou la table ajoutée par la suivante (`lastRating` en 2, `sessions` en 3, `settings` en 4, `dailyNewFrJp` en 5, `theme` en 6, `dailyNewReading` en 7, `dailyMaxReviews` en 8, `studyList` en 9) ; un réglage absent garde la valeur enregistrée, une liste absente est vidée (D91, D104, D107, D117, D127, D131).
+- Import : tout le fichier est validé avant toute question ou écriture, aucune clé inconnue. Une date doit être exactement au format ISO de l'export et redevient un `Date` avant l'écriture : une chaîne fausserait le tri par `due` sans erreur. Puis confirmation (D45), et une seule transaction ; toute erreur n'écrit rien.
 
-`reviews` :
+## 4. Tests
 
-| Champ | Contenu |
-| --- | --- |
-| `id` | Clé auto-incrémentée |
-| `cardKey` | Clé de la carte |
-| `sessionId` | Identifiant de la session |
-| `answeredAt` | Date et heure de la réponse |
-| `studyDay` | Jour d'étude de la réponse (`YYYY-MM-DD`), calculé à l'enregistrement, indexé (D39) ; lu par intervalle pour les graphiques par jour (D99) |
-| `path` | Chemin de réponse : `L+`, `L-`, `Q+`, `Q-` ou `?` |
-| `rating` | Note FSRS déduite du chemin (`regles.md` §4) : `Again`, `Hard` ou `Good` |
-| `typedAnswer` | Réponse saisie, absente si rien n'a été tapé |
+- Vitest, sur la logique uniquement : domaine, application, stockage Dexie (avec `fake-indexeddb`), scripts. Pas de tests unitaires de composants Vue. Fichiers `__tests__/<module>.spec.ts` (D31).
+- Playwright (`e2e/`), parcours de bout en bout sur le build de production, avec le Chrome du système (`channel: 'chrome'`, aucun navigateur téléchargé). Hors du hook de pre-commit, lancés avant chaque déploiement (D34) ; deux workers au plus (D108).
 
-`sessions` (version 5, index `startedAt` en version 6, D75, D80) :
+## 5. Dépôt et déploiement
 
-| Champ | Contenu |
-| --- | --- |
-| `id` | Identifiant de la session (`crypto.randomUUID()`), clé ; le `sessionId` de ses révisions |
-| `type` | `normal`, ou `mostFailed` pour une session plus ratés (D97) |
-| `startedAt` | Date et heure du lancement, indexée (dernière session, D79) |
-| `questions` | Questions dans l'ordre posé, chacune `{ cardKey, multipleChoice: { choices, answer } }` (D78) ; retirées quand la session se termine, absentes des sessions d'avant la version 6 et des sessions restaurées |
-| `endedAt` | Date et heure de la dernière réponse ; absent pour une session interrompue |
-| `score` | Note sur 20 exacte (`sessionScore`, D76) ; absente pour une session interrompue |
+- Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0, nos traductions (`kanji-meanings-fr.json`, `radicals-fr.json`) comprises (D70).
+- `npm run deploy` (`scripts/deploy.sh`) depuis `main` propre : tests e2e (qui buildent `dist/`), puis `dist/` en un seul commit forcé sur `gh-pages` (D35). Pas de CI.
+- Domaine : CNAME chez Ionos vers `brunojunior.github.io` et `public/CNAME` ; `public/.nojekyll` désactive le traitement Jekyll de Pages.
+- Mode hash : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue (D81).
 
-`settings` (version 7, D88, D90) : un seul enregistrement, clé hors ligne `settings` (`db.settings.put(settings, 'settings')`), de type `Settings` (`src/domain/settings/settings.ts`). Absent : `loadSettings()` rend `DEFAULT_SETTINGS`. Un réglage ajouté depuis le dernier enregistrement (`dailyNewFrJp`, #57 ; `theme`, #67) prend sa valeur par défaut : `loadSettings()` rend `withDefaults(enregistré)` (`src/domain/settings/settings.ts`), soit `{ ...DEFAULT_SETTINGS, ...enregistré }`, rien n'est réécrit (D104) ; sauf `dailyNewReading` (#92), qui prend le `dailyNewWords` enregistré (D117). `dailyMaxReviews` (#130) prend son défaut (D127).
+## 6. Architecture
 
-| Champ | Contenu |
-| --- | --- |
-| `dailyNewKanji` | Nouveaux kanji par jour d'étude, entier de 0 à 100 (20 par défaut) |
-| `dailyNewWords` | Nouveaux mots par jour d'étude, entier de 0 à 100 (10 par défaut) |
-| `dailyNewFrJp` | Nouveaux mots français → japonais par jour d'étude, entier de 0 à 100 (10 par défaut) |
-| `dailyNewReading` | Nouvelles lectures par jour d'étude, entier de 0 à 100 (10 par défaut, D117) |
-| `maxSessionQuestions` | Taille maximale de session, entier de 10 à 200 (50 par défaut) |
-| `dailyMaxReviews` | Réponses par jour d'étude dans les sessions normales, entier de 100 à 500 (150 par défaut, D127) |
-| `targetRetention` | Rétention cible FSRS en pour cent, entier de 70 à 97 (90 par défaut) |
-
-`notes` (version 3) :
-
-| Champ | Contenu |
-| --- | --- |
-| `id` | Clé auto-incrémentée (ordre d'affichage) |
-| `cardKey` | Clé de la carte, indexée (lecture des notes d'une session) |
-| `text` | Texte de la note : note personnelle (saisie sur la correction ou note du fichier) ou historique (« Historique : … », `regles.md` §8), reconnu à ce préfixe (D115) |
-
-Écriture : `saveReview(review)` lit la carte et les réglages, la crée à la première réponse ou la reprogramme (`reviewCard(card, review, targetRetention)`), puis enregistre la révision, dans une seule transaction Dexie en lecture-écriture sur `cards` et `reviews` (lecture de `settings`) : l'une n'est jamais enregistrée sans l'autre. Configuration FSRS : `enable_short_term: false`, rétention cible des réglages (`request_retention` = `targetRetention` / 100, 90 % par défaut, D89), pas de fuzz. Changer la rétention ne reprogramme aucune carte : elle vaut pour les réponses suivantes. Une réponse datée avant la dernière révision de la carte (horloge reculée, sauvegarde venue d'un appareil en avance) est programmée à partir de `lastReview` ; la révision enregistrée garde sa vraie date (D57).
-
-Lecture : toutes les cartes (`loadCards()`), filtrées par la composition de session dans le domaine (D49). Une carte est due si `due` est antérieure à la fin du jour d'étude (`isDue(card, now)` : `due < studyDayEnd(now)`, prochaine bascule de 4 h, heure locale). L'index sur `cards.due` n'est pas lu pour l'instant (D49) ; celui sur `reviews.studyDay` l'est par les graphiques par jour (`loadReviewsOn(days)`, D99). Stockage persistant demandé au démarrage (D40).
-
-Composition d'une session (#14, #23, `regles.md` §9) : `composeSession(kanji, words, cards, settings, answeredToday, now)` (`src/domain/session/session.ts`) ne retient que les cartes `kanji:<caractère>:meaning`, `word:<rang>:jp_fr`, `word:<rang>:fr_jp` et `word:<rang>:reading` d'éléments du référentiel (la dernière seulement pour un mot qui a la facette, `hasReadingFacet`, D117), et rend des éléments de session (`SessionItem` : `kind` `kanji` ou `word`, `cardKey`, le kanji ou le mot ; pour un mot, sa facette `facet`, `jp_fr`, `fr_jp` ou `reading`, type `WordFacet`) :
-
-1. les révisions dues (`isDue`) de kanji et de mots ensemble, `fr_jp` et `reading` comprises, les plus en retard d'abord (tri par `due` croissant ; à égalité, les kanji dans l'ordre d'introduction puis les mots `jp_fr`, puis `fr_jp`, puis `reading`, dans l'ordre du CSV, D62), au plus `settings.maxSessionQuestions` (50 par défaut, D88). Jamais deux facettes d'un mot : si plusieurs de ses cartes sont dues, seule celle dont `lastReview` est le plus ancien est offerte, à égalité la `fr_jp`, puis la `reading`, puis la `jp_fr` (`TIE_ORDER`, D117) ; une facette nouvelle n'est pas offerte pendant qu'une autre est due (`oneFacetPerWord`, appliqué avant le tri et la coupe, D103) ; aucune facette n'est offerte, due ou nouvelle, le jour d'étude où une autre facette du mot a été révisée (`lastReview` sur le jour courant, `reviewedToday`, D116) ;
-2. les nouveaux kanji : sans carte, dans l'ordre d'introduction, dans la limite du reste du quota du jour (`settings.dailyNewKanji`, 20 par défaut, moins les kanji répondus pour la première fois le jour d'étude courant : carte avec `reps = 1` et `lastReview` ce jour-là, D49) ;
-3. les nouveaux mots : sans carte, disponibles (`isWordAvailable` sur les cartes reçues, donc les statuts au lancement de la session, D63), dans l'ordre du CSV, dans la limite du reste de `settings.dailyNewWords` (10 par défaut), compté de la même façon (D64) ; un reste n'est jamais négatif, même si le quota a été abaissé dans la journée (D90) ;
-4. les nouveaux `fr_jp` : mots sans carte `fr_jp` dont la carte `jp_fr` est `connu` ou mieux (`isFrJpUnlocked`), ni due ni révisée le jour d'étude courant (`oneFacetPerWord`, D116), dans l'ordre du CSV, dans la limite du reste de `settings.dailyNewFrJp` (10 par défaut), compté de la même façon sur les cartes `fr_jp` (D102) ;
-5. les nouvelles lectures : mots qui ont la facette (`hasReadingFacet`), une carte `jp_fr` et pas de carte `reading`, ni une autre facette due ou révisée le jour d'étude courant (`oneFacetPerWord`), ni un nouveau `fr_jp` retenu à l'étape 4, dans l'ordre du CSV, dans la limite du reste de `settings.dailyNewReading` (10 par défaut), compté de la même façon sur les cartes `reading` (D117) ;
-6. place = min(place du jour, taille maximale) : la place du jour est `settings.dailyMaxReviews` moins `answeredToday` (réponses du jour d'étude courant en sessions normales, `countNormalAnswersOn`), jamais négative (`dailyRoom`, D127) ; les révisions dues les plus en retard la remplissent d'abord, et la place qu'elles laissent est partagée une seule fois entre nouveaux kanji, nouveaux mots, nouveaux `fr_jp` et nouvelles lectures au prorata de leur nombre : chaque sorte prend sa part arrondie à l'inférieur, les places restantes vont aux plus forts restes, à égalité dans cet ordre (`shareRoom`, D62, D127).
-
-`startSession` lit le référentiel (`loadKanji()`, `loadWords()`), les cartes, les réglages (`loadSettings()`) et les réponses du jour en sessions normales (`countNormalAnswersOn`, D127) en une fois, compose et mélange la session, puis lit les notes des cartes retenues (`loadNotes(cardKeys)`, index `cardKey`) : la session est une liste de `QuizItem` (élément de session et ses notes : `notes`, les historiques, et `personalNote`, la note personnelle ou une chaîne vide, D115). Pour un kanji, `QuizItem` porte aussi ses mots vus (`seenWords`, vide pour un mot), choisis au lancement par `seenWordsWithKanji` (`src/domain/session/seen-words.ts`) sur les cartes lues pour la session (D73) ; la correction les affiche avec leurs furigana et met en forme les lectures du kanji avec `formatReading` (`src/domain/reference/reading.ts`, D74). Chaque `QuizItem` porte aussi son QCM (`multipleChoice` : 4 `choices` et la bonne réponse `answer`), tiré au lancement par `kanjiChoices`, `wordChoices`, pour un mot `fr_jp`, `japaneseChoices` (`src/domain/session/multiple-choice.ts`, choix écrits par `writtenForm`, D101), ou, pour une lecture, `readingChoices` (D117) avec `Math.random`, sur tout le référentiel (D66, D67, D68). `answerQuestion` enregistre la réponse sur la `cardKey` de l'élément ; l'auto-évaluation `{ claim: 'unsure', wasRight }` donne `Q+` ou `Q-`. Écrans : `QuestionScreen.vue` et `CorrectionScreen.vue` affichent un kanji ou un mot selon `kind` (règles d'affichage d'un mot : D65). Après « Pas sûr », `QuestionScreen.vue` remplace la saisie et les boutons par les 4 choix (écran `choices` de `SessionScreen.vue`) ; la correction affiche le verdict et « Ton choix » (D68). Avec « Je sais », `useSession().onClaim` appelle `typedAnswerMatches(item, typed)` (`application/session.ts`), qui compare la saisie aux sens du kanji ou à la traduction du mot par `matchesMeanings` (`src/domain/session/typed-answer.ts`, découpe `splitMeanings` partagée avec le QCM), ou, pour un mot `fr_jp`, à sa forme kanji et à sa lecture par `matchesJapanese` (D101), ou, pour une lecture, à la lecture seule (D117) : reconnue, la réponse est enregistrée en `L+` avant la correction, qui affiche « Bonne réponse ! » et « Suivant » (`matched`) ; sinon, « J'avais juste » ou « J'avais faux ». Entrée dans le champ de `QuestionScreen.vue` émet « Je sais », sauf champ vide, `busy`, conversion d'un clavier japonais ou garde `settling` (D100). Question `fr_jp` (#56, D101) : `detailedItems` ajoute à chaque élément `frenchQuestion` (`null` sauf pour un mot `fr_jp`), rendu par `frenchQuestion(word, words)` (`src/domain/reference/question-form.ts`) : la traduction sans ses précisions en japonais, la catégorie et les autres mots de même traduction et de même catégorie (`otherWords`, écrits par `writtenForm`) ; `QuestionScreen.vue` l'affiche sous « Français → japonais », et la saisie et les choix portent `lang="ja"`. `ItemDetail.vue` ajoute la ligne « Question : Français → japonais » à un mot `fr_jp`, sur la correction comme sur la fiche des plus ratés. Question de lecture (#92, D117) : `QuestionScreen.vue` appelle `readingQuestion(word)` (`question-form.ts`) : « Lecture », la forme kanji sans furigana, la traduction d'un homographe, la catégorie ; saisie « Lecture (facultatif) » et choix en `lang="ja"` ; `ItemDetail.vue` ajoute la ligne « Question : Lecture ». `FuriganaText.vue` reçoit le type `FuriganaSegment` réexporté par `application/session.ts`, comme les autres écrans.
-
-Note personnelle (#60, `regles.md` §13, D115) : `CorrectionScreen.vue` montre sous la tuile de l'élément `PersonalNoteTile.vue` (`src/ui/shared/`, aussi sur les fiches de la recherche, D120), une tuile `details` (`AppTile as="details"`, ouverte au montage si `item.personalNote` n'est pas vide ; résumé « Ajouter une note » ou « Modifier la note ») qui contient le formulaire « Ta note (500 caractères au plus) » (`textarea`, `maxlength` = `NOTE_MAX_LENGTH`, `field-sizing: content`), pré-rempli de `item.personalNote` ; `ItemDetail.vue` reçoit `hidePersonalNote` pour ne pas la répéter (ailleurs, elle ouvre la liste « Notes », avant les historiques). « Enregistrer la note » : `personalNoteText(texte)` (`src/domain/card/card-note.ts`) valide et retire les espaces de bord, puis `savePersonalNote(cardKey, texte)` (`infrastructure/database.ts`) supprime dans une transaction les notes de la carte qui ne sont pas des historiques (`isHistoryNote`) et ajoute la nouvelle si elle n'est pas vide. L'état du champ (saisi, enregistré, écriture en cours, message) est local à l'écran : il n'entre ni dans `useSession()` ni dans la session en mémoire, relue de la base à la reprise (D78). Refus de `personalNoteText` : `aria-invalid` et focus sur le champ (identifiant `useId()`, unique d'une fiche à l'autre), effacés à la saisie (D92). « Suivant », « J'avais juste » et « J'avais faux » passent par `leave()`, qui appelle d'abord `saveUnsaved()` de la tuile (exposé avec `saving`) : une note modifiée (comparée sans espaces de bord des deux côtés) est enregistrée avant de quitter. Aucune montée de version de la base ni de la sauvegarde : une note reste `{ cardKey, text }`.
-
-Ma liste (#140, `regles.md` §18, D131, D132) : `addToStudyList(cardKey, addedAt)`, `removeFromStudyList`, `loadStudyListEntries` et `loadStudyListKeys` (`infrastructure/database.ts`) ; `studyListItems` et `itemsByCardKey` (`domain/session/session.ts`) ; `loadStudyList()` et `loadHomeCounts().studyList` (`application/session.ts`) ; `ItemDetails.inStudyList`, lu par `detailedItems` en un seul `bulkGet`. Aucune de ces lectures n'entre dans `composeSession`. Côté interface : `CorrectionScreen.vue` (bouton et message), `CountsTile.vue` (tuile de l'accueil, partagée avec les nouvelles cartes), `StudyListScreen.vue` (route `/study-list`), `ItemSheets.vue` (slot `actions` et `focusStrip()`), `SheetStrip.vue` (recalage de la position quand `items` rétrécit, `focus()`).
-
-Import de l'existant (#15, `regles.md` §8) : retiré (#110, D121), son code et ses tests sont supprimés. Restent, pour les données déjà importées : `restoreLastRating` (cartes sans révision, D52, D58), `isHistoryNote` et `HISTORY_NOTE_PREFIX` (D54, D115). `InvalidFileError` (`src/application/imported-file.ts`) et `validation.ts` ne servent plus qu'à la sauvegarde.
-
-Sauvegarde (#16, `regles.md` §15, D56) :
-
-- Export : `exportBackup(now)` (`src/application/backup.ts`) lit toutes les tables utilisateur dans une transaction en lecture (`loadUserData()`, révisions et notes dans l'ordre d'insertion, sans `id` ni `studyDay`, réglages enregistrés ou par défaut), puis `serializeBackup(userData, now)` (`src/domain/backup/backup.ts`) écrit le JSON. L'écran Sauvegarde le télécharge (`Blob` et lien `<a download>`) sous le nom `tango-backup-<jour d'étude>.json`. Les données de référence n'y sont jamais (D20).
-- Format (version 9, D131) : `{ "version": 9, "exportedAt", "cards": [...], "reviews": [...], "notes": [...], "sessions": [...], "studyList": [{ "cardKey", "addedAt" }], "settings": {...} }`. La version 8 (D127, avant #140) est la même sans `studyList` : elle se restaure et **vide** la liste (`RestoredData.studyList` vaut `[]`) ; les versions 1 à 7 aussi. `settings` : les huit champs de la table `settings`. La version 7 (D117, avant #130) est la même sans `dailyMaxReviews` dans `settings` : elle restaure ses sept réglages et garde la limite enregistrée ; les versions 4 à 6 aussi. La version 6 (D107, avant #92) est la même sans `dailyNewReading` dans `settings` : elle restaure ses six réglages et garde le quota de lectures enregistré, ou, sans quota de lectures enregistré, prend le quota de mots (de la sauvegarde) ; les versions 4 et 5 aussi. `replaceUserData` fusionne l'enregistrement tel qu'il est stocké avec les réglages du fichier, puis applique `withDefaults` : `{ ...enregistré, ...fichier }`, pas `loadSettings()`, qui aurait déjà rempli le quota de lectures avec le quota de mots enregistré (D117). La version 5 (D104, avant #67) est la même sans `theme` dans `settings` : elle restaure ses cinq réglages et garde le thème enregistré. La version 4 (D91, avant #57) est la version 5 sans `dailyNewFrJp` dans `settings` : elle restaure ses quatre réglages et garde le quota `fr_jp` et le thème enregistrés (`RestoredData.settings` est un `Partial<Settings>`, `replaceUserData` le fusionne avec les réglages enregistrés). La version 3 (avant D91) est la même sans `settings` ; comme les versions 1 et 2, elle se restaure sans toucher aux réglages enregistrés (`parseBackup` rend alors des données sans `settings`, type `RestoredData`). Champs d'une carte, d'une révision, d'une note et d'une session : ceux des tables ci-dessus, sans `id` ni `studyDay` pour les révisions et les notes (régénérés à l'import) ; les sessions gardent leur `id`, triées par début. Dates au format ISO de `JSON.stringify` (UTC, à la milliseconde). Les `questions` d'une session ne sont pas exportées (D80). La version 2 (avant D77) est la même sans `sessions` ; la version 1 (avant D58) est la version 2 sans `lastRating` dans les cartes. Les deux restent restaurables, sans session ; pour la version 1, `lastRating` est restauré comme à la montée en version 4 de la base, depuis les révisions du fichier (dans l'ordre du fichier, celui d'insertion).
-- Import : `importBackup(contenu, confirmOverwrite)` ; `parseBackup(data)` valide tout le fichier avant toute question : version 1 à 9, aucune clé inconnue (racine, entrées et réglages ; `lastRating` exigé à partir de la version 2, refusé en version 1 ; `sessions` exigé à partir de la version 3, refusé avant ; `settings` exigé à partir de la version 4, refusé avant, chaque réglage dans ses bornes par `checkSettings`, D88 ; `dailyNewFrJp` exigé à partir de la version 5, refusé en version 4, D104 ; `theme` exigé à partir de la version 6, refusé avant, D107 ; `dailyNewReading` exigé à partir de la version 7, refusé avant, D117 ; `dailyMaxReviews` exigé à partir de la version 8, refusé avant, D127 ; `studyList` exigé en version 9, refusé avant, D131 ; une carte de la liste en double refusée), session complète ou interrompue (`endedAt` et `score` ensemble ou absents, `score` de 0 à 20, `type` `normal` ou `mostFailed`, D97 ; un fichier en version 4 peut donc contenir les deux, le format ne change pas), session en double refusée, clé de carte bien formée (`isCardKey`), `state`, `path`, `rating` et `lastRating` parmi leurs valeurs, nombres positifs ou nuls (entiers pour `scheduledDays`, `learningSteps`, `reps`, `lapses`), textes non vides, `typedAnswer` facultatif, carte en double refusée. Une date doit être exactement au format ISO écrit par l'export ; elle redevient un `Date` avant toute écriture (une chaîne fausserait le tri par `due` et rendrait `isDue` faux sans erreur). Puis D45, et `replaceUserData` écrit les tables dans une seule transaction (les réglages seulement en version 4 à 9), `studyDay` recalculé par `studyDay(answeredAt)` comme à l'enregistrement (D39). Toute erreur n'écrit rien.
-
-Statuts et déblocage (#21, `regles.md` §5 et §11) :
-
-- `cardStatus(card)` (`src/domain/card/status.ts`) : `new` sans carte, `seen` si `lastRating` vaut `Again`, puis selon `stability` : `inProgress` sous 7 jours, `known` de 7 inclus à 21 exclu, `mastered` à partir de 21. `isKnownOrBetter(status)` : `known` ou `mastered`.
-- `isWordAvailable(word, cardsByKey)` (`src/domain/session/unlock.ts`) : vrai si le mot a déjà une carte `word:<rang>:jp_fr` (il reste actif), sinon si chacun de ses `prerequisiteKanji` est `known` ou mieux d'après sa carte `kanji:<caractère>:meaning`. Un mot en kana n'a aucun kanji prérequis : il est toujours disponible (D59). Utilisé par la composition de session (#23).
-
-Complétion JLPT (#53, `regles.md` §11, D95) : `jlptCompletion(kanji, cards)` (`src/domain/stats/completion.ts`) rend une `LevelCompletion` (`{ level, inProgress, known, mastered, total }`, D124) par niveau, N5 à N1 puis `null` (« Extra », `jlptLevelName(level)`), même vide : `total` = kanji du référentiel à ce niveau, `inProgress`, `known` et `mastered` = ceux dont la carte `kanji:<caractère>:meaning` a exactement ce statut (`cardStatus`) ; les kanji complétés sont `known + mastered`. Les cartes de mots et les cartes de kanji absents du référentiel ne comptent pas. `completionPercent(completed, total)` donne le pour cent arrondi à l'entier inférieur, 0 si `total` vaut 0. `ringBounds(level)` donne les bornes cumulées des trois teintes de l'anneau, en pour cent depuis midi : `mastered`, `known` (= `completionPercent(known + mastered, total)`, le pourcentage du tableau) et `inProgress` (D119, D124) ; `CompletionRings` (ex-`JlptRings`, D125) trace une teinte par `circle` de `pathLength="100"`, `stroke-dasharray="<fin − début> 100"` et `stroke-dashoffset="−<début>"`, tourné de −90°. `completionText(level)` donne la cellule du tableau du sous-écran : « 62 / 79 (78 %), dont 45 assimilés ; 10 en cours », une partie à 0 omise, « 1 assimilé » au singulier (D124). `completionPercentText(completed, total)` donne le pourcentage à afficher, arrondi à l'entier inférieur, « < 1 % » si au moins un kanji est complété mais moins de 1 %, « 0 % » sans kanji complété ou si `total` vaut 0. `loadCompletions()` (`src/application/stats.ts`, D125) lit une fois kanji, mots et cartes, sans rien écrire, et rend les deux complétions, `{ levels, facets }` : Statistiques en tire ses deux tuiles, chaque sous-écran sa part (sobriété, D122).
-
-Complétion par type (#124, `regles.md` §11, D125) : `facetCompletion(kanji, words, cards)` (`src/domain/stats/completion.ts`) rend une `FacetCompletion` (`{ facet, inProgress, known, mastered, total }`) par facette, dans l'ordre des anneaux : `meaning` (tous les kanji du référentiel, carte `kanji:<caractère>:meaning`), `fr_jp` (tous les mots), `reading` (les mots pour lesquels `hasReadingFacet` est vrai), `jp_fr` (tous les mots), chaque élément compté d'après le statut de sa carte de cette facette, carte ou non ; les cartes d'éléments absents ne comptent pas. Le comptage est commun avec `jlptCompletion` (`groupCompletion(items, cardKey, cardsByKey)`, privé) ; `LevelCompletion` et `FacetCompletion` étendent `GroupCompletion` (`{ inProgress, known, mastered, total }`), que prennent `ringBounds` et `completionText`. `completionFacetName(facet)` donne « Kanji », « FR → JP », « Lecture » ou « JP → FR » (espaces insécables autour de la flèche). `CompletionFacet` = `meaning` ou une `WordFacet` (`src/domain/card/card-key.ts`, réexportée par `session`). `loadCompletions()` la rend avec la complétion JLPT. Dessin : `CompletionRings` (`src/ui/stats/`), nourri de groupes `{ name, tone, completion }` (`StatsScreen` les construit avec `jlptLevelName` et `JLPT_TONES`, ou `completionFacetName` et `FACET_TONES`, `src/ui/shared/tones.ts`), `viewBox` de 280, trou de rayon 24, 3 d'écart, l'anneau extérieur finissant au rayon 135 : épaisseur `(135 − 24 − 3 × (n − 1)) / n`, 16 pour les six niveaux JLPT, 25,5 pour les quatre facettes. Le bandeau `ItemRibbon` prend l'élément (`kind`, et `facet` pour un mot) et sa couleur dans `FACET_TONES`.
-
-Graphiques par jour (#64, `regles.md` §11, D99) : `chartDays(now)` (`src/domain/stats/daily-activity.ts`) donne les `CHART_DAYS` (30) derniers jours d'étude, du plus ancien au jour en cours ; `dailyActivity(reviews, now)` rend une `DailyActivity` (`{ day, answers, errors, errorRate }`) par jour, `errors` = réponses notées Again d'après leur chemin (`rating(path)`), `errorRate` = `errors / answers`, `null` sans réponse ; une réponse compte pour `studyDay(answeredAt)`, hors fenêtre elle est ignorée. `loadDailyActivity(now)` (`src/application/stats.ts`) lit les révisions de ces jours par `loadReviewsOn(days)` (index `studyDay`, un seul intervalle `between`), sans rien écrire. `BarChart.vue` (`src/ui/shared/`, partagé avec la tuile « Dernière note », D109) dessine une barre par jour en SVG (une valeur 0 : un trait ; `null` : rien), masqué aux lecteurs d'écran, avec des lignes de repère à chaque quart de la hauteur (D112 : `referenceLines(max, unit)`, `src/domain/stats/chart-scale.ts`, valeurs en HTML à gauche du SVG, lignes en `vector-effect: non-scaling-stroke`), et le premier et le dernier jour quand `days` est donné (la tuile « Dernière note » n'en donne pas) ; l'échelle des réponses est `countChartMax` du plus grand nombre de réponses (multiple de 4 supérieur, au moins 4), celle du taux de 0 à 1 (prop `percent`). Chaque graphique est une tuile, `RouterLink` vers son sous-écran (`dailyAnswers`, `dailyErrors`, état `subScreenState()`) ; `DailyValuesScreen.vue` (`src/ui/stats/`, prop `chart` : `answers` ou `errors`, donnée par la route) relit `loadDailyActivity(now)` et en affiche le tableau par `ValuesTable.vue` (`src/ui/shared/`, D110), comme `ScoresScreen.vue`.
-
-Tuile « Nouvelles cartes du jour » (#132, `regles.md` §9, D128) : `newItemsToday(kanji, words, cards, settings, answeredToday, now)` (`src/domain/session/session.ts`) rend les nouveautés offertes sur la journée : `onOffer`, puis `capped` sans les révisions dues, dans la place du jour moins ces révisions, sans la taille maximale de session. `loadHomeCounts(now)` en ajoute le compte par type (`newToday` : `kanji`, `jp_fr`, `fr_jp`, `reading`, type `KindCounts`), et celui des questions de la session à démarrer (`session`, de `composeSession`) ; type `HomeCounts`, des mêmes lectures ; `loadNewItemsToday(now)` les rend avec leurs détails (`detailedItems`) et le statut `new`. `NewItemsTile.vue` (`src/ui/home/`) dessine la tuile, un `RouterLink` vers `newItems` (état `subScreenState()`) seulement s'il y en a ; `NewItemsScreen.vue` les lit au montage et les montre en fiches comme `SearchResultsScreen.vue`.
-
-Tuile « Dernière note » (#55, `regles.md` §11, D109) : `isFinished(session)` (`src/domain/session/session-record.ts`) dit si une session est terminée (elle a une note) et en fait une `FinishedSession` ; `scoreText(score)` donne « 16,7 / 20 » (tuile, sous-écran et écran de fin). `loadFinishedSessions(count)` (`infrastructure/database.ts`) parcourt l'index `startedAt` à rebours, saute les sessions interrompues et s'arrête aux `count` premières terminées ; `loadLatestScores()` (`src/application/stats.ts`) en lit `SCORE_CHART_SESSIONS` (7) et les rend de la plus ancienne à la plus récente, sans rien écrire. `LastScoreTile.vue` (`src/ui/shared/`) reçoit ces sessions et dessine la tuile : dernière note, date, `BarChart` (sept valeurs, des `null` en tête quand il y a moins de sept sessions, échelle de 0 à 20, sans jours ni tableau), `TileChevron`, le tout dans un `RouterLink` vers `scores` (état `subScreenState()`). `HomeScreen.vue` lance `loadLatestScores()` à chaque relecture, juste après `settleLatestSession` et en parallèle de `loadHomeCounts`, avec son propre compteur, et affiche la tuile (`h2`) une fois le bouton affiché ; `StatsScreen.vue` la lit avec ses autres statistiques et l'affiche (`h3`) après « Les plus ratés » ; `ScoresScreen.vue` la relit et affiche le tableau. Aucune session terminée : aucune tuile.
-
-Tuile « Moyenne » (#86, `regles.md` §11, D111) : `loadWeightedScores()` (`infrastructure/database.ts`) lit les sessions, garde les terminées et compte les révisions de chacune par l'index `sessionId`, sans lire les révisions (une `WeightedScore` : `{ endedAt, score, answers }`). `averageScore(sessions, now)` (`src/domain/stats/average-score.ts`) en fait une `AverageScore` : `overall`, Σ(note × réponses) / Σ réponses, et `months`, une `MonthlyAverage` (`{ month, score, sessions }`) par mois de `averageMonths(now)` (les `AVERAGE_MONTHS`, 12, du plus ancien au mois du jour d'étude courant), une session comptant pour le mois de `studyDay(endedAt)` ; une session sans réponse ne pèse rien ; `null` sans réponse du tout. `loadAverageScore(now)` (`src/application/stats.ts`) enchaîne les deux, sans rien écrire. `AverageScoreTile.vue` (`src/ui/shared/`) dessine la tuile (moyenne, `BarChart` de 12 valeurs, `null` un mois sans session, échelle de 0 à 20, `TileChevron`) dans un `RouterLink` vers `average` (état `subScreenState()`) ; `HomeScreen.vue` la lit avec `loadLatestScores()`, sous le même compteur, et l'affiche (`h2`) après « Dernière note » une fois le bouton affiché ; `StatsScreen.vue` la lit avec ses autres statistiques et l'affiche (`h3`) après « Dernière note » ; `AverageScreen.vue` la relit et affiche le tableau des mois par `ValuesTable.vue`. Aucune session terminée : aucune tuile.
-
-Plus ratés (#54, `regles.md` §11, D96 à D98) : `mostFailedItems(kanji, words, cards, max, now)` (`src/domain/session/session.ts`) rend les éléments de session (`FailedItem` : `SessionItem` plus `lapses`, `reviews` = `max(reps, lapses)`, `lapseRate` = `lapses` × 100 / `reviews` arrondi à l'entier inférieur, et `status`, par `cardStatus`) dont la carte `meaning`, `jp_fr`, `fr_jp` ou `reading` a au moins un oubli et n'a pas été réussie le jour d'étude de `now` (`lastReview` ce jour-là et `lastRating` autre que `Again`, D123), triés par `lapseRate` décroissant, puis `lapses` décroissant, puis `due` croissant, puis kanji (ordre d'introduction) avant mots (ordre du CSV, `jp_fr`, `fr_jp` puis `reading`), une seule facette par mot : celle au plus fort `lapseRate`, puis au plus de `lapses`, puis celle dont `lastReview` est le plus ancien, puis la `fr_jp`, la `reading` et la `jp_fr` (`oneFacetPerWord`, avant le tri, D103, D117, D123), et aucune dont une autre facette du mot a été révisée le jour d'étude de `now` (D116), au plus `max`. `loadMostFailed(now)` (`application/session.ts`) l'appelle avec `settings.maxSessionQuestions` et ajoute à chaque élément ses notes et ses mots vus (`MostFailedItem`, même calcul que pour une question : `detailedItems`), sans rien écrire. `StatsScreen.vue` n'en affiche que le nombre, sur une tuile (`RouterLink` vers `mostFailed`, un simple bloc quand il n'y en a aucun) ; `MostFailedScreen.vue` affiche une fiche par élément et « Réviser les plus ratés (N) ». `startMostFailedSession(now)` (`application/session.ts`) compose la même suite, sans mélange, et la donne à `beginSession(type, items, …)`, partagé avec `startSession`, qui lève `SessionInProgressError` si une session peut être reprise (`settleLatestSession`, D79, D97) ; sinon : QCM tirés, notes et mots vus lus, session enregistrée avec son type et ses questions. La note, la fin, la reprise et l'abandon ne dépendent pas du type. Le compte de l'accueil (`loadHomeCounts`) n'en tient pas compte.
-
-Recherche (#105, `regles.md` §17, D120) : `search(query, kanji, words)` (`src/domain/search/search.ts`) rend `{ items, total }` : au plus `SEARCH_RESULT_CAP` (50) éléments de session (`SessionItem` : un kanji sur sa carte `meaning`, un mot sur sa carte `jp_fr`) et le nombre de toutes les correspondances. Saisie normalisée en NFKC ; japonaise si elle contient un kana ou un kanji (comparée par `japaneseKey`, `typed-answer.ts`, après retrait de `.`, `-` et 〜), sinon française (`meaningKey` de la saisie contre `meaningKeys` des sens et traductions ; à défaut, `meaningKey` du texte entier, précisions comprises, au seul rang « contient »). Niveau de chaque élément : kanji tapé seul, exact, début, contenu ; tri par niveau, mots avant kanji, puis rang du CSV ou ordre d'introduction. `searchItems(query)` (`src/application/search.ts`) lit le référentiel et les cartes, appelle `search`, puis `detailedItems` (exporté par `application/session.ts`) et les notes des cartes `fr_jp` et `reading` des mots trouvés, ajoutées aux `notes` sous « Français → japonais : » et « Lecture : » ; chaque élément trouvé porte son `status`, comme tout `DetailedItem` (`cardStatus` de sa carte, `new` sans carte, D130). Lecture seule ; la note s'enregistre par `savePersonalNote`, carte existante ou non.
-
-Une carte répondue aujourd'hui est due un jour d'étude suivant (D27) : elle ne revient pas dans la session suivante du même jour, ni les autres facettes du mot (D116). `startSession` mélange ensuite révisions et nouveautés (`shuffle(items, Math.random)`, D50). Session vide (rien de dû, quota atteint) : l'accueil l'indique au lieu de démarrer une session (D51). Taille de session (#43, D87) : `sessionSize(kanji, words, cards, settings, now)` (`src/domain/session/session.ts`) rend `{ questions, available }` : `questions` est la longueur de ce que `composeSession` composerait, `available` le nombre de révisions dues (sans limite) plus les nouveaux kanji, mots, `fr_jp` et lectures dans le reste de leur quota. Les deux fonctions partagent `onOffer` (ce qui est offert, avant la limite) et `capped` (la taille maximale, D62). `loadHomeCounts(now)` (`application/session.ts`) lit le référentiel, les cartes et les réglages, comme `startSession`, sans rien écrire. `HomeScreen.vue` l'appelle à chaque affichage et à chaque retour au premier plan (`visibilitychange`, écouteur posé au montage, retiré au démontage), après `settleLatestSession`, même avec une session à reprendre (D128) ; les deux résultats s'affichent ensemble, une relecture dépassée par une plus récente est ignorée. La tuile « Réviser » (`ReviewTile.vue`, `src/ui/home/`, D128) est un `button` nommé « Réviser (N) », ou « Réviser (N / total) » si N < total (`aria-label`), « Réviser » sans nombre si le compte échoue ; ses lignes par type (`KindLines.vue`, partagé avec la tuile « Nouvelles cartes du jour ») la décrivent (`aria-describedby`). Si N = 0, ce n'est plus un bouton mais une tuile en verre « Rien à réviser aujourd’hui, reviens demain ! » (`role="status"`, D51). Identifiant de session : `crypto.randomUUID()`. Chaque réponse est enregistrée dès que son chemin est connu (D42).
-
-Sessions et note sur 20 (#27, D75, D76) : `startSession` enregistre la session composée, si elle a au moins une question (`addSession({ id, type: 'normal', startedAt })` ; `type: 'mostFailed'` pour une session plus ratés, D97). Quand la réponse enregistrée est celle de la dernière question, `useSession()` (`src/ui/session/use-session.ts`) appelle `finishSession(id, now)` (`src/infrastructure/database.ts`, réexporté par `application/session.ts`) : une transaction lit les révisions de la session (index `sessionId`), calcule `sessionScore(paths)` (`src/domain/session/session-record.ts`) et réécrit la session avec `endedAt` et `score` (`get` puis `put`, pas `update`, D75). L'écran de fin affiche la note rendue, arrondie à une décimale. `hasUserData()` compte aussi les sessions.
-
-Reprise d'une session interrompue (#45, D78 à D80) : `startSession` enregistre aussi les questions de la session (`questions` : clé de carte et QCM tiré, dans l'ordre posé). À chaque affichage de l'accueil, `HomeScreen.vue` appelle `settleLatestSession(now)` (`application/session.ts`) : `loadLatestSession()` (index `startedAt`) puis `loadSessionReviews(id)` (index `sessionId`), et `interruptedSession(session, answers, now)` (`src/domain/session/session-record.ts`) rend `resumable` (`{ id, questions, position }`, première question sans réponse), `answered` (date de la dernière réponse : `settleLatestSession` appelle `finishSession` à cette date) ou `null` (terminée, sans questions, jour d'étude précédent). Tant que la lecture n'est pas finie, l'accueil n'affiche aucun des deux boutons ; un échec est journalisé et affiche « Réviser ». « Reprendre la session (position + 1 / total) » relit la dernière session (`settleLatestSession`, l'accueil a pu rester ouvert après 4 h) puis appelle `resumeSession(resumable)` : référentiel et cartes relus, `resumedItems(questions, kanji, words)` (`src/domain/session/session.ts`) rend les éléments avec leurs choix stockés, notes et mots vus relus (même calcul que `startSession`) ; l'accueil ouvre la session à `position`. Une clé de carte absente du référentiel : `resumeSession` journalise l'erreur, appelle `abandonSession(id)` (la ligne perd `questions`) et rend `null`, l'accueil affiche alors « Réviser (N) ». `finishSession` note toutes les révisions de la session et réécrit la ligne sans `questions`.
-
-## 4. Tests (validé)
-
-Vitest, sur la logique uniquement : composition de session, règles de déblocage, sauvegarde, note sur 20, script des données de référence. Le stockage Dexie est testé directement avec `fake-indexeddb`. Pas de tests unitaires de composants Vue.
-
-Playwright, pour quelques tests de bout en bout (fumée) sur le build de production : PWA hors ligne, parcours nominal du quiz, retour arrière (`page.goBack()`, D82). Chrome du système (`channel: 'chrome'`), aucun navigateur téléchargé. Hors du hook de pre-commit ; lancés avant chaque déploiement (D34).
-
-## 5. Dépôt et déploiement (validé)
-
-- Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0 (attribution KANJIDIC2 / EDRDG), nos traductions des sens (`kanji-meanings-fr.json`) et des composants (`radicals-fr.json`) comprises : œuvre dérivée, même licence (D70).
-- Hébergement : GitHub Pages, servi depuis la branche `gh-pages`.
-- Domaine : `tango.bdesprez.com`, via un enregistrement CNAME chez Ionos vers `brunojunior.github.io`, plus un fichier `CNAME` dans le build. HTTPS forcé dans les réglages Pages.
-- Déploiement manuel, sans CI, depuis `main` à jour : `npm run deploy` (`scripts/deploy.sh`) refuse une copie de travail modifiée ou une autre branche que `main`, lance les tests e2e (qui buildent `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` (D35).
-- `public/CNAME` et `public/.nojekyll` sont copiés dans le build ; `.nojekyll` désactive le traitement Jekyll de Pages.
-- Routeur en mode hash : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue, une URL `/#/…` n'en a pas besoin (D81).
-
-## 6. Architecture (validé)
-
-Architecture hexagonale **légère**, avec le langage commun (« ubiquitous language ») du DDD. Pas de DDD tactique complet (pas d'événements de domaine, pas de CQRS).
+Hexagonale **légère** avec le langage commun du DDD (`glossaire.md`), sans DDD tactique complet (D25).
 
 ```
 src/
-  domain/           # TypeScript pur, testé en TDD : aucune dépendance à Vue, Dexie ou au navigateur
-    reference/      # Kanji, Word : référentiel en lecture seule
-    card/           # Card, CardKey, CardNote, Review, statuts, jour d'étude
-    session/        # composition de session, plus ratés, QCM, vérification de la saisie, mots vus, déblocage, SessionRecord et note sur 20
-    backup/         # sauvegarde, validation du fichier
-    settings/       # Settings
-    stats/          # complétion JLPT et par type, activité par jour, moyenne
-    search/         # recherche dans le référentiel (D120)
-  application/      # Cas d'usage, sous forme de fonctions : startSession, answerQuestion,
-                    # exportBackup, importBackup, loadCompletions,
-                    # loadDailyActivity, loadLatestScores, loadAverageScore, searchItems
-  infrastructure/   # Dexie (stockage), chargement des JSON de référence
-  ui/               # Vue 3 : appelle uniquement les cas d'usage. App.vue, router.ts, style.css
-    shared/         # composants partagés : AppButton, AppTile, AverageScoreTile, BarChart, HeaderIconLink, HeaderScreen, FuriganaText, ItemDetail, LastScoreTile,
-                    # PersonalNoteTile, SheetStrip, TileChevron, ValuesTable, status-labels.ts, tones.ts (couleurs des anneaux et du bandeau)
-    home/           # HomeScreen, CountsTile, KindLines, NewItemsScreen, StudyListScreen
-    session/        # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
-    stats/          # StatsScreen, MostFailedScreen (parcours des plus ratés), ScoresScreen (dernières notes),
-                    # DailyValuesScreen (valeurs d'un graphique par jour), AverageScreen (moyenne par mois),
-                    # CompletionRings (anneaux des complétions JLPT et par type), JlptScreen (tableau de la complétion JLPT),
-                    # FacetScreen (tableau de la complétion par type)
-    search/         # SearchScreen (champ), SearchResultsScreen (fiches), use-search.ts
-    backup/         # BackupScreen
-    settings/       # SettingsScreen
+  main.ts             # monte App.vue et le routeur
+  domain/             # TypeScript pur, testé en TDD : ni Vue, ni Dexie, ni navigateur
+    reference/        # kanji, word, furigana, reading, question-form
+    card/             # card (FSRS), card-key, card-note, review, status, study-day
+    session/          # session (composition, plus ratés, ma liste), session-record, multiple-choice,
+                      # typed-answer, seen-words, unlock
+    backup/           # backup, validation
+    settings/         # settings
+    stats/            # completion, daily-activity, average-score, chart-scale
+    search/           # search (D120)
+  application/        # cas d'usage, fonctions : session, backup, imported-file, settings, stats, search
+  infrastructure/     # database (Dexie), reference-data
+  ui/                 # Vue 3, n'appelle que application/ : App.vue, router.ts, style.css
+    shared/           # AppButton, AppTile, AverageScoreTile, BarChart, FuriganaText, HeaderIconLink,
+                      # HeaderScreen, ItemDetail, ItemRibbon, ItemSheet, ItemSheets, LastScoreTile,
+                      # PersonalNoteTile, SheetStrip, TileChevron, ValuesTable,
+                      # apply-theme.ts, status-labels.ts, tones.ts
+    home/             # HomeScreen, ReviewTile, CountsTile, KindLines, NewItemsScreen, StudyListScreen
+    session/          # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
+    stats/            # StatsScreen, CompletionRings, JlptScreen, JlptKanjiScreen, FacetScreen,
+                      # MostFailedScreen, DailyValuesScreen, ScoresScreen, AverageScreen
+    search/           # SearchScreen, SearchResultsScreen, use-search.ts
+    backup/           # BackupScreen
+    settings/         # SettingsScreen
+scripts/              # génération des données de référence, deploy.sh
+e2e/                  # tests Playwright
 ```
 
 Règles :
 
-- Le domaine ne dépend ni de Vue, ni de Dexie, ni du navigateur. Il peut utiliser une bibliothèque de calcul pur : `ts-fsrs` est encapsulé dans un seul module du domaine (`src/domain/card/card.ts`), qui traduit nos notes (Good, Hard, Again) et nos cartes, et applique la configuration (D27, D48).
-- Les dépendances pointent vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
-- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `src/application/` et `src/infrastructure/` restent à plat. Dans le domaine, les dépendances vont dans un seul sens : `session`, `backup`, `stats`, `settings` → `card` → `reference`. Un groupe de fonctionnalité peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
-- **Pas de port par principe** : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment.
-- L'heure courante est un simple paramètre `now: Date` des fonctions du domaine, ce qui rend les tests de dates déterministes.
-- Interface : voir « Écrans et navigation » ; un échec de chargement ou d'enregistrement affiche un message (D43).
+- Dépendances vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`.
+- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `application/` et `infrastructure/` restent à plat. Dans le domaine : `session`, `backup`, `stats`, `settings`, `search` → `card` → `reference`. Un groupe peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
+- `ts-fsrs` n'est importé que par `src/domain/card/card.ts` (D27, D48).
+- Pas de port par principe : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment (D25).
+- L'heure courante est un paramètre `now: Date` des fonctions du domaine, pour des tests de dates déterministes.
+- Un échec de chargement ou d'enregistrement affiche un message à la place de l'écran (D43).
 
-### Écrans et navigation (validé, D81 à D84)
+### Écrans et navigation (D81 à D84)
 
-`vue-router` en mode hash (`src/ui/router.ts`), monté par `src/main.ts`. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur à la place de l'écran (effacé quand la route change) et pause de 350 ms à chaque changement d'écran (D43). Styles en utilitaires Tailwind dans les gabarits, jetons et styles de base dans `src/ui/style.css` (D94). Composants partagés, dans `src/ui/shared/` : `AppButton.vue` (boutons), `ItemDetail.vue` (tout ce que montre la correction d'un kanji ou d'un mot, avec son bandeau « Kanji » ou « Vocabulaire » de la couleur de sa facette, `ItemRibbon.vue`, D98, D125 : correction, fiches des plus ratés et de la recherche), `PersonalNoteTile.vue` (tuile repliable de la note personnelle, D115 : correction et fiches de la recherche), `SheetStrip.vue` (fiches parcourues une à une, D98 : plus ratés et recherche), `HeaderIconLink.vue` (icônes de l'en-tête), `HeaderScreen.vue` (écrans de l'en-tête, Statistiques, Sauvegarde et Paramètres : titre puis contenu en haut, D93).
+`src/ui/router.ts`, mode hash. `App.vue` est la coquille : en-tête, `RouterView`, pied de page (attribution), message d'erreur (effacé au changement de route), pause de 350 ms à chaque changement d'écran (D43).
 
-| Route | Nom | Composant (`src/ui/<fonctionnalité>/`) | Contenu |
+| Route | Nom | Composant | Ouvert depuis |
 | --- | --- | --- | --- |
-| `/` | `home` | `HomeScreen.vue` | La tuile « Nouvelles cartes du jour » (`CountsTile.vue`), qui ouvre `/new-items` (D128) ; « Reprendre la session (n / total) » ou la tuile « Réviser » : « 30 » ou « 50 / 112 » et les questions par type (D87, D128), ou « Rien à réviser aujourd’hui, reviens demain ! » ; dessous, la tuile « Ma liste » (`CountsTile.vue`), qui ouvre `/study-list` (D131) ; puis la tuile « Dernière note », qui ouvre `/scores` (D109), puis la tuile « Moyenne », qui ouvre `/average` (D111) |
-| `/session` | `session` | `SessionScreen.vue` | Question, QCM, correction (`QuestionScreen.vue`, `CorrectionScreen.vue`), fin et note ; aucune entrée d'historique par question |
-| `/search` | `search` | `SearchScreen.vue` | « Recherche » (D120) : vidé à l'entrée (garde `beforeEnter`, `clearSearch()`) sauf au retour depuis les fiches ; champ « Kanji, mot, lecture ou sens en français » et bouton loupe « Rechercher » ; « Aucun résultat pour « … » » sous le champ |
-| `/search/results` | `searchResults` | `SearchResultsScreen.vue` | Sous-écran de Recherche (D120) : « Résultats pour « … » », « 50 premiers résultats sur N » au-delà de 50, puis `SheetStrip` : une fiche `ItemDetail` par élément avec « Statut », suivie de `PersonalNoteTile` ; sans résultat en mémoire (rechargement), la garde `beforeEnter` mène à `/search` ; « Précédent » et « Suivant » enregistrent d'abord la note modifiée (`beforeLeave` de `SheetStrip`, `saveUnsaved()`) ; `SheetStrip` ne dessine que la fiche affichée et ses deux voisines, seule la fiche affichée est atteignable (`inert`), une note tapée survit au glissement (`KeepAlive`) (D122) |
-| `/stats` | `stats` | `StatsScreen.vue` | Une `section` par statistique sous son `h3` (D95) : « Complétion JLPT », une tuile de six anneaux concentriques (`CompletionRings`, N5 au centre, « Extra » à l'extérieur) et leur légende, masqués, qui ouvre `/stats/jlpt` (D119) ; juste après, « Complétion par type », quatre anneaux (« Kanji » au centre, « FR → JP », « Lecture », « JP → FR ») qui ouvrent `/stats/facets`, toujours sous la première (D125) ; « Les plus ratés », une tuile avec leur nombre qui ouvre `/stats/most-failed`, ou « Aucun élément à revoir pour l'instant. » (D96) ; « Réponses par jour » et « Taux d'erreur par jour », deux graphiques en barres sur 30 jours d'étude, chacun une tuile qui ouvre le tableau de ses valeurs, `/stats/answers` ou `/stats/error-rate` (D99, D110) ; entre « Les plus ratés » et ces graphiques, la tuile « Dernière note », qui ouvre `/scores` (D109), puis la tuile « Moyenne », qui ouvre `/average` (D111) |
-| `/stats/most-failed` | `mostFailed` | `MostFailedScreen.vue` | Sous-écran de Statistiques (D98) : « Réviser les plus ratés (N) », « Précédent », position, « Suivant », puis une bande à défilement horizontal (`scroll-snap`), une fiche `ItemDetail` par élément avec « Taux d'oubli » (« 50 % (2 / 4) », D123) et « Statut » ; `SheetStrip` ne dessine que la fiche affichée et ses deux voisines, les autres restent des emplacements vides de même largeur, et seule la fiche affichée est atteignable (`inert`) (D122) |
-| `/stats/jlpt` | `jlpt` | `JlptScreen.vue` | Sous-écran de Statistiques, ouvert par la tuile « Complétion JLPT » (D119) : « Complétion JLPT », la définition du kanji complété, la phrase sur les teintes des anneaux (D124), puis un bloc par niveau dans l'ordre des anneaux : son nom, sa cellule (« 62 / 79 (78 %), dont 45 assimilés ; 10 en cours », `completionText`, D124) et un carré par kanji qui ouvre `/stats/jlpt/:character` (D133) |
-| `/stats/jlpt/:character` | `jlptKanji` | `JlptKanjiScreen.vue` | Sous-écran de « Complétion JLPT » : la fiche du kanji seule (`ItemSheet`) ; le retour arrière ramène à la grille, le focus sur son carré (D133) |
-| `/stats/facets` | `facets` | `FacetScreen.vue` | Sous-écran de Statistiques, ouvert par la tuile « Complétion par type » (D125) : « Complétion par type », la définition (le sens de chaque kanji, chaque mot dans les deux sens, la lecture de chaque mot écrit en kanji jōyō), la phrase sur les teintes, puis un tableau des facettes dans l'ordre des anneaux (« Type », « Complétés » : `completionText`) |
-| `/stats/answers`, `/stats/error-rate` | `dailyAnswers`, `dailyErrors` | `DailyValuesScreen.vue` | Sous-écrans de Statistiques, ouverts par la tuile de chaque graphique par jour (D110) : « Réponses par jour » ou « Taux d'erreur par jour », tableau des 30 jours d'étude (« Jour », « Réponses » ou « Taux d'erreur »), le plus récent en bas |
-| `/study-list` | `studyList` | `StudyListScreen.vue` | Sous-écran de l'accueil, ouvert par la tuile « Ma liste » (D131, D132) : les cartes de la liste, la plus récemment ajoutée d'abord, en fiches comme les nouvelles cartes (`ItemSheets`), avec « Retirer de ma liste » sous la note (slot `actions`) ; `SheetStrip` recale sa position quand la liste rétrécit ; la dernière carte retirée mène à l'accueil par `goHome()` ; « Aucun élément dans ta liste » ouvert directement sans carte |
-| `/new-items` | `newItems` | `NewItemsScreen.vue` | Sous-écran de l'accueil, ouvert par la tuile « Nouvelles cartes du jour » (D128) : les nouveautés que les sessions du jour proposeront, en fiches comme les résultats de recherche, ou « Pas de nouveauté aujourd’hui, reviens demain ! » |
-| `/scores` | `scores` | `ScoresScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Dernière note » (D109) : « Dernières notes », tableau des 7 dernières sessions terminées au plus (« Session », « Note »), la plus récente en bas, ou « Aucune session terminée pour l'instant. » |
-| `/average` | `average` | `AverageScreen.vue` | Sous-écran de l'accueil ou de Statistiques, ouvert par la tuile « Moyenne » (D111) : « Moyenne par mois », tableau des 12 derniers mois (« Mois », « Moyenne » avec le nombre de sessions), le plus récent en bas, ou « Aucune session terminée pour l'instant. » |
-| `/backup` | `backup` | `BackupScreen.vue` | Sous-écran de Paramètres, ouvert par sa tuile « Sauvegarde » (D84 amendée) : export et restauration, avec leur message de résultat ; on ne le quitte pas pendant l'une de ces opérations (garde `onBeforeRouteLeave`, D86) |
-| `/settings` | `settings` | `SettingsScreen.vue` | Formulaire des six réglages numériques et du thème (radios, D107), en trois tuiles `fieldset` titrées (« Nouveautés par jour (0 à 100) », dont les champs n'ont pas de bornes, D118 ; « Révisions » ; « Thème », D113), « Enregistrer » et son message, effacé à la saisie ; champ refusé marqué (`aria-invalid`, `aria-describedby`), focalisé, son message dessous (D92) ; pas de garde de sortie ; en bas, la tuile « Sauvegarde », qui ouvre `/backup` (D84 amendée) |
+| `/` | `home` | `home/HomeScreen.vue` | Racine |
+| `/session` | `session` | `session/SessionScreen.vue` | Accueil, plus ratés |
+| `/search` | `search` | `search/SearchScreen.vue` | En-tête (D120) |
+| `/search/results` | `searchResults` | `search/SearchResultsScreen.vue` | Recherche (D120) |
+| `/stats` | `stats` | `stats/StatsScreen.vue` | En-tête (D95) |
+| `/stats/most-failed` | `mostFailed` | `stats/MostFailedScreen.vue` | Statistiques (D98) |
+| `/stats/jlpt` | `jlpt` | `stats/JlptScreen.vue` | Statistiques (D119, D124) |
+| `/stats/jlpt/:character` | `jlptKanji` | `stats/JlptKanjiScreen.vue` | Grille JLPT (D133) |
+| `/stats/facets` | `facets` | `stats/FacetScreen.vue` | Statistiques (D125) |
+| `/stats/answers`, `/stats/error-rate` | `dailyAnswers`, `dailyErrors` | `stats/DailyValuesScreen.vue` | Statistiques (D110) |
+| `/scores` | `scores` | `stats/ScoresScreen.vue` | Accueil, Statistiques (D109) |
+| `/average` | `average` | `stats/AverageScreen.vue` | Accueil, Statistiques (D111) |
+| `/new-items` | `newItems` | `home/NewItemsScreen.vue` | Accueil (D128) |
+| `/study-list` | `studyList` | `home/StudyListScreen.vue` | Accueil (D131, D132) |
+| `/settings` | `settings` | `settings/SettingsScreen.vue` | En-tête |
+| `/backup` | `backup` | `backup/BackupScreen.vue` | Paramètres (D84 amendée, D86) |
 
-Une route inconnue mène à l'accueil. `/session` sans session en mémoire (rechargement) mène à l'accueil (garde `beforeEnter`), qui propose la reprise ; `/search/results` sans fiches en mémoire mène au champ.
+Une route inconnue mène à l'accueil. `/session` et `/search/results` sans état en mémoire (rechargement) mènent à l'accueil et à la recherche (gardes `beforeEnter`).
 
-En-tête : « Tango », puis, hors session, trois liens-icônes en SVG, dans cet ordre (loupe « Recherche », D120, trois barres « Statistiques », roue dentée « Paramètres », `aria-label`, D84 amendée), de taille fixe en px (cible de 48 px, dessin de 28 px) ; l'écran ouvert porte `aria-current="page"`. Hors session, « Tango » est un lien vers l'accueil (maison en SVG, nom accessible « Tango, accueil ») : `goHome()` fait `router.back()` si l'accueil est juste derrière, sinon `replace` (ouverture directe), sans jamais ajouter d'entrée (D84).
+Retour arrière (D82) : un sous-écran est ouvert par `push` et y revient (D98) ; l'accueil quitte l'appli ; une session revient à l'accueil, qui propose la reprise (D42, D78) ; l'historique ne garde jamais une session derrière l'accueil (`goHome()`, `openAboveHome()`, `subScreenState()`, D84, D97, D98).
 
-Retour arrière (Android ou navigateur, D82) :
-
-| Écran | Retour |
-| --- | --- |
-| Accueil | Quitte l'appli |
-| Recherche, Statistiques, Paramètres | Accueil : depuis un autre écran que l'accueil, les icônes de l'en-tête remplacent l'entrée courante (D82) ; depuis un sous-écran, l'icône de l'écran juste derrière revient en arrière (D98), celle d'un autre écran revient à l'accueil puis y ouvre son écran (`openAboveHome()`, D82 amendée) |
-| Parcours des plus ratés, complétion JLPT et par type, valeurs d'un graphique par jour | Statistiques (sous-écran, ouvert par `push`, D98, D110, D119, D125) |
-| Sauvegarde | Paramètres (sous-écran, ouvert par `push`, D84 amendée) |
-| Fiches de la recherche | Recherche, la saisie gardée (sous-écran, ouvert par `push`, D120) |
-| Session : question, QCM, correction | Accueil ; les réponses déjà enregistrées le restent (D42), « Reprendre la session (n / total) ». Une session plus ratés s'ouvre aussi juste au-dessus de l'accueil (`openAboveHome('session')`, D97) ; si l'accueil n'est pas derrière (ouverture directe, rechargement), elle remplace le parcours et le retour mène à l'écran d'avant, ou quitte l'appli |
-| Session : fin | Accueil (session terminée : « Réviser (N) », relu) |
-| Erreur | Accueil |
-
-« Retour à l'accueil » (fin, erreur pendant la session) fait `goHome()` une seule fois : une entrée en arrière si l'accueil est juste derrière, deux depuis un sous-écran marqué `twoAboveHome` (`subScreenState()`, D98), sinon `replace` ; l'historique ne garde jamais une session derrière l'accueil. Une session lancée depuis l'accueil ou le parcours des plus ratés ne s'ouvre que si cet écran est encore affiché à la fin du chargement (#42, D97).
-
-État partagé (D83) : `useSession()` (`src/ui/session/use-session.ts`), composable à état de module, porte la session en cours (session, position, premier choix, choix du QCM, saisie, note, `busy`, erreur) et les actions de réponse. Quitter `/session` vide la session en mémoire. L'état propre à l'accueil reste dans `HomeScreen.vue` ; celui de l'écran Sauvegarde (occupé, message de résultat) dans `BackupScreen.vue` (D85) ; celui de l'écran Paramètres (valeurs saisies, message) dans `SettingsScreen.vue`, qui passe par `src/application/settings.ts` (`loadSettings`, `checkSettings`, `saveSettings`) ; celui de l'écran Statistiques (complétions JLPT et par type et nombre de plus ratés lus, erreur) dans `StatsScreen.vue`, qui passe par `src/application/stats.ts` et `loadMostFailed` ; celui du parcours (éléments) dans `MostFailedScreen.vue`, qui lance la session plus ratés par `startMostFailedSession` et `useSession()`, la position dans `SheetStrip.vue` ; celui de la recherche (saisie, dernière saisie cherchée, fiches trouvées) dans `useSearch()` (`src/ui/search/use-search.ts`, état de module) : le retour depuis les fiches retrouve la saisie, et la garde de `/search/results` y lit les fiches (D120).
-- Termes du domaine : voir `glossaire.md`.
+État partagé (D83) : `useSession()` (`ui/session/use-session.ts`) et `useSearch()` (`ui/search/use-search.ts`), à état de module ; tout autre état reste local à son écran (D85).

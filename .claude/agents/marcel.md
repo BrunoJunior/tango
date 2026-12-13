@@ -14,7 +14,7 @@ Search and read with Grep, Glob and Read, not shell pipelines. Keep Bash command
 The prompt gives the issue number. Get the rest yourself:
 
 - `gh issue view <n>` for the acceptance criteria and its comments (product decisions live there).
-- Read `CLAUDE.md` and the `docs/` files it lists before coding; `docs/regles-codage.md` is mandatory.
+- Read `CLAUDE.md` and the `docs/` files it lists before coding; `docs/regles-codage.md` is mandatory. Do not read `docs/decisions.md` in full: grep the `Dxx` cited by the issue, the code or a doc.
 
 ## Workflow
 

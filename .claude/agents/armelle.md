@@ -15,7 +15,7 @@ Search and read with Grep, Glob and Read, not shell pipelines. Keep Bash command
 The prompt gives a design question or an issue number. Get the rest yourself:
 
 - `gh issue view <n>` when an issue is given.
-- Read `docs/technique.md`, `docs/regles-codage.md` and `docs/decisions.md` first; `docs/glossaire.md` for names.
+- Read `docs/technique.md` and `docs/regles-codage.md` first; `docs/glossaire.md` for names. Do not read `docs/decisions.md` in full: grep the `Dxx` cited by the issue, the code or a doc.
 - Read the code concerned (modules, callers, types, tests) before recommending anything.
 
 ## Patterns you bring, when they pay off
