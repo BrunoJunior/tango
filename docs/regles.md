@@ -107,7 +107,7 @@ Configuration FSRS (validé) :
 
 - Un mot écrit habituellement en kanji n'est proposé que lorsque tous ses kanji ont le statut `connu` ou mieux.
 - Un mot déjà introduit reste actif, même si l'un de ses kanji redescend sous `connu`.
-- Un mot écrit habituellement en kana peut être proposé sans prérequis. Détection : la colonne Remarque vaut exactement « Écrit surtout en kana » (129 mots).
+- Un mot écrit habituellement en kana peut être proposé sans prérequis. Détection : la colonne Remarque vaut exactement « Écrit surtout en kana » (128 mots).
 - Le caractère 々 (répétition) et les kanji hors jōyō ne sont jamais des prérequis.
 - Affichage d'un mot écrit en kana : la question montre les kana, la correction montre aussi la forme kanji.
 - Validé : les **mots hors jōyō** sont les mots écrits en kanji dont tous les kanji sont hors jōyō (々 ignoré). Il y en a 8 : 嬉しい (446), 嘘 (499), 噂 (1655), 喧嘩 (1836), 叩く (1951), 噛む (1957), 揃う (1960), 舐める (1985). Ils gardent leur place dans l'ordre du CSV et leur forme kanji : ce ne sont pas des mots en kana. Sans kanji prérequis, ils sont disponibles dès le début. Leur question montre les furigana (section 10).
