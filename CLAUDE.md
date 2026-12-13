@@ -54,6 +54,6 @@ Pre-commit : `lint-staged`, puis typage et tests sur tout le projet.
 
 ## Déploiement
 
-Depuis `main` à jour et propre (`git switch main && git pull`) : `npm run deploy`. Le script refuse une copie de travail modifiée, lance `npm run test:e2e` (qui builde `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` d'`origin` (D35). L'appli est servie sur https://tango.bdesprez.com/.
+Depuis `main` à jour et propre (`git switch main && git pull`) : `npm run deploy`. Le script refuse une copie de travail modifiée ou un `main` différent d'`origin/main`, lance `eslint`, `npm test` puis `npm run test:e2e` (qui builde `dist/`), puis pousse `dist/` en un seul commit forcé sur la branche `gh-pages` d'`origin` (D35). L'appli est servie sur https://tango.bdesprez.com/.
 
 Réglages GitHub Pages, une seule fois (Settings > Pages) : source « Deploy from a branch », branche `gh-pages`, dossier `/ (root)` ; domaine personnalisé `tango.bdesprez.com` ; cocher « Enforce HTTPS » une fois le certificat émis.
