@@ -119,7 +119,7 @@ test('a due card never shows the "Nouveau" ribbon', async ({ page }) => {
 test('a typed answer found right is saved as L+ without self-assessment, else assessed', async ({
   page,
 }) => {
-  // Each draw keeps its position: the session is in priority order (言, 人, 良, 見, 日, 一).
+  // Each draw keeps its position: the session is in priority order (言, 人, 良, 見, 来, …).
   await page.addInitScript(() => {
     Math.random = () => 0.999
   })
@@ -175,7 +175,7 @@ test('a typed answer found right is saved as L+ without self-assessment, else as
       { cardKey: 'kanji:人:meaning', path: 'L+', typedAnswer: 'etre Humain' },
       { cardKey: 'kanji:良:meaning', path: 'L+', typedAnswer: 'gentil' },
       { cardKey: 'kanji:見:meaning', path: 'L+', typedAnswer: 'voir, regarder' },
-      { cardKey: 'kanji:日:meaning', path: 'L-', typedAnswer: 'lune' },
+      { cardKey: 'kanji:来:meaning', path: 'L-', typedAnswer: 'lune' },
       { cardKey: expect.stringMatching(CARD_KEY), path: 'L+', typedAnswer: undefined },
     ],
   )
