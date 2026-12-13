@@ -86,7 +86,7 @@ Code : `src/domain/backup/` (`serializeBackup`, `parseBackup`, `validation.ts`),
 ## 5. Dépôt et déploiement
 
 - Dépôt GitHub public. Code sous MIT. Données kanji sous CC-BY-SA 4.0, nos traductions (`kanji-meanings-fr.json`, `radicals-fr.json`) comprises (D70).
-- `npm run deploy` (`scripts/deploy.sh`) depuis `main` propre : tests e2e (qui buildent `dist/`), puis `dist/` en un seul commit forcé sur `gh-pages` (D35). Pas de CI.
+- `npm run deploy` (`scripts/deploy.sh`) depuis `main` propre et identique à `origin/main` : `eslint` sans correction, Vitest, tests e2e (qui buildent `dist/`), puis `dist/` en un seul commit forcé sur `gh-pages` (D35). Pas de CI.
 - Domaine : CNAME chez Ionos vers `brunojunior.github.io` et `public/CNAME` ; `public/.nojekyll` désactive le traitement Jekyll de Pages.
 - Mode hash : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue (D81).
 
@@ -128,6 +128,7 @@ Règles :
 
 - Dépendances vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`. `ui` n'importe jamais `domain/` directement : `application/` réexporte les types et fonctions utiles à l'interface.
 - `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `application/` et `infrastructure/` restent à plat. Dans le domaine : `session`, `backup`, `stats`, `settings`, `search` → `card` → `reference`. Un groupe peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
+- Ces règles de couches (domaine pur, `card`/`reference` sous les groupes, `ui` sans `domain/`, `infrastructure/` ni `dexie`) sont vérifiées par ESLint (`no-restricted-imports`, D135).
 - Le domaine peut utiliser une bibliothèque de calcul pur, encapsulée dans un seul module : `ts-fsrs` n'est importé que par `src/domain/card/card.ts` (D27, D48).
 - Pas de port par principe : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment (D25).
 - L'heure courante est un paramètre `now: Date` des fonctions du domaine, pour des tests de dates déterministes.

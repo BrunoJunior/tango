@@ -15,8 +15,18 @@ if [ "$(git branch --show-current)" != "main" ]; then
   exit 1
 fi
 
+git fetch --quiet origin main
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
+  echo "main differs from origin/main: pull or push first, so the published code is the shared one." >&2
+  exit 1
+fi
+
 remote="${DEPLOY_REMOTE:-$(git remote get-url origin)}"
 source_commit="$(git rev-parse --short HEAD)"
+
+# Not `npm run lint`: its --fix would change the tree about to be published.
+npx eslint .
+npm test
 
 # The e2e web server runs `npm run build`, so dist/ is the build that was just tested.
 npm run test:e2e
