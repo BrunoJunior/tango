@@ -28,8 +28,15 @@ function addButton(page: Page) {
   return page.getByRole('button', { name: 'Ajouter à ma liste' })
 }
 
-/** Restores a backup holding only the given list, then leads home. */
-async function restoreList(page: Page, studyList: readonly object[]): Promise<void> {
+/** No new word, which would come before the new kanji (D138): the session holds the kanji only. */
+const NO_NEW_WORD = { ...SETTINGS, dailyNewWords: 0 }
+
+/** Restores a backup holding only the given list and settings, then leads home. */
+async function restoreList(
+  page: Page,
+  studyList: readonly object[],
+  settings: object = SETTINGS,
+): Promise<void> {
   await page.goto('/')
   await page.getByRole('link', { name: 'Paramètres' }).click()
   await page.getByRole('link', { name: 'Sauvegarde' }).click()
@@ -45,7 +52,7 @@ async function restoreList(page: Page, studyList: readonly object[]): Promise<vo
         notes: [],
         sessions: [],
         studyList,
-        settings: SETTINGS,
+        settings,
       }),
     ),
   })
@@ -62,7 +69,7 @@ async function keepPriorityOrder(page: Page): Promise<void> {
 
 test('the correction offers the list on a wrong answer only, once', async ({ page }) => {
   await keepPriorityOrder(page)
-  await page.goto('/')
+  await restoreList(page, [], NO_NEW_WORD)
   await page.getByRole('button', { name: 'Réviser' }).click()
   const choices = page.locator('.choices').getByRole('button')
 
@@ -101,7 +108,7 @@ test('a card already in the list has no button, and its answer changes nothing i
   page,
 }) => {
   await keepPriorityOrder(page)
-  await restoreList(page, [LISTED[0] ?? {}])
+  await restoreList(page, [LISTED[0] ?? {}], NO_NEW_WORD)
   await page.getByRole('button', { name: 'Réviser' }).click()
 
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()

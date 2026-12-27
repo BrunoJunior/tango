@@ -45,6 +45,21 @@ async function expectQuestion(page: Page, position: number, total = 30): Promise
   await expect(page.getByText(`${position} / ${total}`)).toBeVisible()
 }
 
+/**
+ * Each draw keeps its position, and no new word comes before the new kanji (D138): the session is
+ * the 20 new kanji in introduction order (言, 人, 良, 見, 来, …), the right choice first.
+ */
+async function onlyNewKanjiInOrder(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    Math.random = () => 0.999
+  })
+  await page.goto('/#/settings')
+  await page.getByLabel('Vocabulaire Jp - Fr', { exact: true }).fill('0')
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect(page.getByRole('status')).toHaveText('Paramètres enregistrés.')
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+}
+
 test('each answer is saved with its path, rating and typed answer', async ({ page }) => {
   await page.goto('/')
   // Nothing answered yet: the size of the session is 20 new kanji and 10 new words (D87).
@@ -119,17 +134,13 @@ test('a due card never shows the "Nouveau" ribbon', async ({ page }) => {
 test('a typed answer found right is saved as L+ without self-assessment, else assessed', async ({
   page,
 }) => {
-  // Each draw keeps its position: the session is in priority order (言, 人, 良, 見, 来, …).
-  await page.addInitScript(() => {
-    Math.random = () => 0.999
-  })
-  await page.goto('/')
+  await onlyNewKanjiInOrder(page)
   await page.getByRole('button', { name: 'Réviser' }).click()
   const answer = page.getByRole('textbox', { name: /\(facultatif\)$/u })
   const verdict = page.getByText('Bonne réponse !')
   const right = page.getByRole('button', { name: "J'avais juste" })
 
-  await expectQuestion(page, 1)
+  await expectQuestion(page, 1, 20)
   await answer.fill('  DIRE ')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(verdict).toBeVisible()
@@ -137,36 +148,36 @@ test('a typed answer found right is saved as L+ without self-assessment, else as
   await expect(right).toBeHidden()
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  await expectQuestion(page, 2)
+  await expectQuestion(page, 2, 20)
   await answer.fill('etre Humain')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(verdict).toBeVisible()
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  await expectQuestion(page, 3)
+  await expectQuestion(page, 3, 20)
   await answer.fill('gentil')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(page.getByText('gentil', { exact: true })).toBeVisible()
   await expect(verdict).toBeHidden()
   await right.click()
 
-  await expectQuestion(page, 4)
+  await expectQuestion(page, 4, 20)
   await answer.fill('voir, regarder')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(verdict).toBeVisible()
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  await expectQuestion(page, 5)
+  await expectQuestion(page, 5, 20)
   await answer.fill('lune')
   await page.getByRole('button', { name: 'Je sais' }).click()
   await page.getByRole('button', { name: "J'avais faux" }).click()
 
   // Nothing typed: the learner assesses, as before.
-  await expectQuestion(page, 6)
+  await expectQuestion(page, 6, 20)
   await page.getByRole('button', { name: 'Je sais' }).click()
   await expect(verdict).toBeHidden()
   await right.click()
-  await expectQuestion(page, 7)
+  await expectQuestion(page, 7, 20)
 
   const reviews = await storedRecords<StoredReview>(page, 'reviews')
   expect(reviews.map(({ cardKey, path, typedAnswer }) => ({ cardKey, path, typedAnswer }))).toEqual(
@@ -184,13 +195,10 @@ test('a typed answer found right is saved as L+ without self-assessment, else as
 test('Enter validates a typed answer, never a blank one nor an input method conversion', async ({
   page,
 }) => {
-  await page.addInitScript(() => {
-    Math.random = () => 0.999
-  })
-  await page.goto('/')
+  await onlyNewKanjiInOrder(page)
   await page.getByRole('button', { name: 'Réviser' }).click()
   const answer = page.getByRole('textbox', { name: /\(facultatif\)$/u })
-  await expectQuestion(page, 1)
+  await expectQuestion(page, 1, 20)
   await expect(answer).toHaveAttribute('enterkeyhint', 'done')
   // Past the tap guard (D43), which also holds Enter back.
   await expect(page.getByRole('main')).not.toContainClass('settling')
@@ -212,16 +220,11 @@ test('Enter validates a typed answer, never a blank one nor an input method conv
 test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ or Q-', async ({
   page,
 }) => {
-  // Each draw keeps its position: the session is in priority order (言 then 人) and the right
-  // choice comes first.
-  await page.addInitScript(() => {
-    Math.random = () => 0.999
-  })
-  await page.goto('/')
+  await onlyNewKanjiInOrder(page)
   await page.getByRole('button', { name: 'Réviser' }).click()
   const choices = page.locator('.choices').getByRole('button')
 
-  await expectQuestion(page, 1)
+  await expectQuestion(page, 1, 20)
   await page.getByRole('textbox', { name: /\(facultatif\)$/u }).fill('parler')
   await page.getByRole('button', { name: 'Pas sûr' }).click()
   await expect(choices).toHaveCount(4)
@@ -234,7 +237,7 @@ test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ 
   await expect(page.getByText('Traits')).toBeVisible()
   await page.getByRole('button', { name: 'Suivant' }).click()
 
-  await expectQuestion(page, 2)
+  await expectQuestion(page, 2, 20)
   await page.getByRole('button', { name: 'Pas sûr' }).click()
   await choices.nth(1).click()
   await expect(page.getByText('Mauvaise réponse.')).toBeVisible()

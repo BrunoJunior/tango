@@ -180,12 +180,12 @@ describe('loadHomeCounts and loadNewItemsToday', () => {
     expect(counts.newToday).toEqual({ kanji: 3, jp_fr: 1, fr_jp: 1, reading: 1 })
     expect(counts.session).toEqual(counts.newToday)
     expect((await loadNewItemsToday(NOW)).map((item) => item.cardKey)).toEqual([
-      'kanji:三:meaning',
-      'kanji:四:meaning',
-      'kanji:五:meaning',
       'word:3:jp_fr',
       'word:1:fr_jp',
       'word:2:reading',
+      'kanji:三:meaning',
+      'kanji:四:meaning',
+      'kanji:五:meaning',
     ])
   })
 
