@@ -59,8 +59,10 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   await expect(page.getByRole('heading', { name: 'Complétion JLPT', level: 3 })).toBeVisible()
   // The whole tile is a link named by its title; the rings and the legend are hidden (D119).
   const tile = page.getByRole('link', { name: 'Complétion JLPT', exact: true })
-  // The one-line legend, no number.
-  await expect(tile).toHaveText(/^Complétion JLPT\s*N5\s*N4\s*N3\s*N2\s*N1\s*Extra$/)
+  // The total percent in the hole, then the one-line legend, no number: 3 kanji completed of all,
+  // Extra included, is under 1 % (D141).
+  await expect(tile).toHaveText(/^Complétion JLPT\s*0\s*N5\s*N4\s*N3\s*N2\s*N1\s*Extra$/)
+  await expect(tile.locator('svg text')).toHaveText(String(Math.floor((3 * 100) / kanji.length)))
   // Six pale rings; only N5 filled: one kanji without a level is under 1 %, nothing to fill.
   await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(6)
   // N5: one shade per status, mastered (見), known (人) then in progress (日), each from where the
@@ -222,7 +224,15 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
   // title (D125).
   await expect(page.getByRole('heading', { level: 3 }).nth(1)).toHaveText('Complétion par type')
   const tile = page.getByRole('link', { name: 'Complétion par type', exact: true })
-  await expect(tile).toHaveText(/^Complétion par type\s*Kanji\s*JP\s→\sFR\s*FR\s→\sJP\s*Lecture$/)
+  await expect(tile).toHaveText(
+    /^Complétion par type\s*\d+\s*Kanji\s*JP\s→\sFR\s*FR\s→\sJP\s*Lecture$/,
+  )
+  // The total percent from the summed counts of the table below, not an average of the rings
+  // (D141): 3 kanji, 60 JP → FR, 0 FR → JP and 2 readings completed.
+  const readings = words.filter(({ prerequisiteKanji }) => prerequisiteKanji.length > 0).length
+  await expect(tile.locator('svg text')).toHaveText(
+    String(Math.floor(((3 + 60 + 0 + 2) * 100) / (kanji.length + 2 * words.length + readings))),
+  )
   await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(4)
   // Under 1 %, the kanji, FR → JP and reading rings draw nothing; JP → FR draws its three shades,
   // in the colour of its facet (D124).
@@ -244,7 +254,6 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
 
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Complétion par type', level: 2 })).toBeVisible()
-  const readings = words.filter(({ prerequisiteKanji }) => prerequisiteKanji.length > 0).length
   await expect(page.getByRole('row')).toHaveText([
     /^Type\s*Complétés$/,
     new RegExp(

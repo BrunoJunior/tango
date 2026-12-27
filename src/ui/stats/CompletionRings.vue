@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ringBounds, type GroupCompletion, type RingBounds } from '../../application/stats.ts'
+import {
+  completionPercent,
+  ringBounds,
+  type GroupCompletion,
+  type RingBounds,
+} from '../../application/stats.ts'
 import type { Tone } from '../shared/tones.ts'
 
 const props = defineProps<{
@@ -69,6 +74,17 @@ const rings = computed(() =>
     segments: segments(ringBounds(completion)),
   })),
 )
+
+/** Completion of all the groups' items together, from their summed counts, not their percents (D141). */
+const totalPercent = computed(() => {
+  const completions = props.groups.map(({ completion }) => completion)
+  const sum = (count: (completion: GroupCompletion) => number) =>
+    completions.reduce((total, completion) => total + count(completion), 0)
+  return completionPercent(
+    sum(({ known, mastered }) => known + mastered),
+    sum(({ total }) => total),
+  )
+})
 </script>
 
 <template>
@@ -94,6 +110,17 @@ const rings = computed(() =>
           :stroke-opacity="segment.opacity"
         />
       </g>
+      <!-- In user units, so that it scales with the drawing and "100" always fits the hole of 48. -->
+      <text
+        :x="SIZE / 2"
+        :y="SIZE / 2"
+        text-anchor="middle"
+        dominant-baseline="central"
+        font-size="20"
+        class="fill-ink font-bold"
+      >
+        {{ totalPercent }}
+      </text>
     </svg>
     <!-- One line at 320 px, the facet legend with 5 px to spare at this gap; a larger system text
          size wraps it between groups, never inside one. -->
