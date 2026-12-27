@@ -9,10 +9,9 @@ const router = useRouter()
 
 /**
  * Back when the screen is the one just behind (Search, Stats or Settings under one of its
- * sub-screens): it
- * would otherwise be in the history twice (D98). From any other sub-screen two or three above home
- * (the sheet of a kanji of the JLPT grid, D133), back to home then open the screen, so that back
- * from it leads home (D82).
+ * sub-screens): it would otherwise be in the history twice (D98). From any other sub-screen two to
+ * four above home (the sheet of a kanji of the JLPT grid, D133; a facet grid and its sheet, D142),
+ * back to home then open the screen, so that back from it leads home (D82).
  */
 function open(event: MouseEvent, navigate: (event: MouseEvent) => unknown): void {
   const state: unknown = history.state

@@ -76,7 +76,8 @@ export const router = createRouter({
       component: ItemSheetScreen,
       props: ({ params }) => ({
         cardKey: String(params.cardKey),
-        title: params.facet === 'meaning' ? 'Fiche du kanji' : 'Fiche du mot',
+        // From the key actually loaded: an address typed by hand may pair any facet with any key.
+        title: String(params.cardKey).startsWith('kanji:') ? 'Fiche du kanji' : 'Fiche du mot',
       }),
     },
     {
