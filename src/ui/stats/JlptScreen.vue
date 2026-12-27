@@ -11,7 +11,7 @@ import AppTile from '../shared/AppTile.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { STATUS_LABELS } from '../shared/status-labels.ts'
 import { JLPT_SQUARE_TONES } from '../shared/tones.ts'
-import { subScreenState } from '../router.ts'
+import { returnedFrom, subScreenState } from '../router.ts'
 
 /** The values of the JLPT rings of Stats, their text alternative (D119), and every kanji (D133). */
 const grid = ref<readonly LevelGrid[] | null>(null)
@@ -22,19 +22,11 @@ const sheetState = subScreenState()
  * The kanji whose sheet back just left, from the entry ahead in the history: its square gets the
  * focus, so that the page scrolls back to it (D133).
  */
-const returnedFrom = returnedFromCharacter()
+const returnedCharacter = returnedFrom('/stats/jlpt/')
 let returnedSquare: HTMLElement | null = null
 
-function returnedFromCharacter(): string | null {
-  const state: unknown = history.state
-  if (typeof state !== 'object' || state === null || !('forward' in state)) return null
-  const forward = state.forward
-  if (typeof forward !== 'string' || !forward.startsWith('/stats/jlpt/')) return null
-  return decodeURIComponent(forward.slice('/stats/jlpt/'.length))
-}
-
 function keepReturnedSquare(character: string, square: unknown): void {
-  if (character !== returnedFrom) return
+  if (character !== returnedCharacter) return
   returnedSquare = (square as { $el?: HTMLElement } | null)?.$el ?? null
 }
 

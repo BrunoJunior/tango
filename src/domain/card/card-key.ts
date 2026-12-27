@@ -24,6 +24,13 @@ export function wordReadingCardKey(rank: number): string {
   return `word:${rank}:reading`
 }
 
+/** Key of the card of each facet of a word. */
+export const WORD_CARD_KEY: Readonly<Record<WordFacet, (rank: number) => string>> = {
+  jp_fr: wordJpFrCardKey,
+  fr_jp: wordFrJpCardKey,
+  reading: wordReadingCardKey,
+}
+
 const CARD_KEY = /^(?:kanji:\p{Script=Han}:meaning|word:[1-9]\d*:(?:jp_fr|fr_jp|reading))$/u
 
 /** Whether the key has the shape of a kanji meaning card or of a word card. */

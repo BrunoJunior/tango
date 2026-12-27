@@ -1,15 +1,18 @@
 import { averageScore, type AverageScore } from '../domain/stats/average-score.ts'
 import {
   facetCompletion,
+  facetGrid,
   jlptCompletion,
   jlptKanjiGrid,
+  type CompletionFacet,
   type FacetCompletion,
+  type FacetGrid,
   type LevelCompletion,
   type LevelGrid,
 } from '../domain/stats/completion.ts'
 import { chartDays, dailyActivity, type DailyActivity } from '../domain/stats/daily-activity.ts'
 import type { FinishedSession } from '../domain/session/session-record.ts'
-import { kanjiItem } from '../domain/session/session.ts'
+import { itemsByCardKey } from '../domain/session/session.ts'
 import { detailedItems, type DetailedItem } from './session.ts'
 import {
   loadCards,
@@ -34,6 +37,8 @@ export {
   ringBounds,
   type CompletionFacet,
   type FacetCompletion,
+  type FacetGrid,
+  type GridItem,
   type GridKanji,
   type GroupCompletion,
   type LevelCompletion,
@@ -41,6 +46,7 @@ export {
   type RingBounds,
 } from '../domain/stats/completion.ts'
 export { CHART_DAYS, type DailyActivity } from '../domain/stats/daily-activity.ts'
+export { kanjiMeaningCardKey } from '../domain/card/card-key.ts'
 export type { FinishedSession } from '../domain/session/session-record.ts'
 
 /** Finished sessions in the score chart of the « Dernière note » tile and its sub-screen (D109). */
@@ -64,13 +70,22 @@ export async function loadJlptGrid(): Promise<readonly LevelGrid[]> {
   return jlptKanjiGrid(kanji, cards)
 }
 
-/** The sheet of a kanji opened from the JLPT grid (D133); null for a character not in the data. */
-export async function loadKanjiSheet(character: string): Promise<DetailedItem | null> {
+/** A facet with its items in grid order, from one read of kanji, words and cards (#167, D122). */
+export async function loadFacetGrid(facet: CompletionFacet): Promise<FacetGrid> {
   const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
-  const entry = kanji.find((candidate) => candidate.character === character)
-  if (!entry) return null
-  const [item] = await detailedItems([kanjiItem(entry)], words, cards)
-  return item ?? null
+  return facetGrid(facet, kanji, words, cards)
+}
+
+/**
+ * The sheet of an item opened from the JLPT grid (D133) or a facet grid (#167); null for a card key
+ * matching no item of the data.
+ */
+export async function loadItemSheet(cardKey: string): Promise<DetailedItem | null> {
+  const [kanji, words, cards] = await Promise.all([loadKanji(), loadWords(), loadCards()])
+  const item = itemsByCardKey(kanji, words).get(cardKey)
+  if (!item) return null
+  const [detailed] = await detailedItems([item], words, cards)
+  return detailed ?? null
 }
 
 /** Answers and error rate of each of the last study days; reads only the reviews of those days. */

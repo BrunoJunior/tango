@@ -12,6 +12,7 @@ import {
   completionPercentText,
   completionText,
   facetCompletion,
+  facetGrid,
   jlptCompletion,
   jlptKanjiGrid,
   jlptLevelName,
@@ -223,6 +224,81 @@ describe('facetCompletion', () => {
         ({ inProgress, known, mastered }) => inProgress + known + mastered === 0,
       ),
     ).toBe(true)
+  })
+})
+
+describe('facetGrid', () => {
+  // Introduction ranks and CSV ranks out of the list order, so that the sort is by rank.
+  const GRID_KANJI = [
+    { character: '人', introductionRank: 2 },
+    { character: '見', introductionRank: 1 },
+  ]
+  const word = (
+    rank: number,
+    kanjiForm: string | null,
+    reading: string,
+    translation: string,
+    flags: { kanaUsual?: boolean; homograph?: boolean; nonJoyo?: boolean } = {},
+  ) => ({
+    rank,
+    kanjiForm,
+    reading,
+    translation,
+    kanaUsual: flags.kanaUsual ?? false,
+    homograph: flags.homograph ?? false,
+    nonJoyo: flags.nonJoyo ?? false,
+    prerequisiteKanji: kanjiForm === null || flags.nonJoyo ? [] : [kanjiForm.charAt(0)],
+  })
+  const GRID_WORDS = [
+    word(3, '見る', 'みる', 'voir (regarder) ; regarder'),
+    word(1, '人', 'ひと', 'personne, gens', { homograph: true }),
+    word(2, null, 'これ', 'ceci : ce'),
+  ]
+
+  it('gives the kanji meaning grid: every kanji by introduction rank, with its completion', () => {
+    expect(facetGrid('meaning', GRID_KANJI, GRID_WORDS, [kanjiCard('人', 10)])).toEqual({
+      facet: 'meaning',
+      inProgress: 0,
+      known: 1,
+      mastered: 0,
+      total: 2,
+      items: [
+        { cardKey: kanjiMeaningCardKey('人'), text: '人', status: 'known' },
+        { cardKey: kanjiMeaningCardKey('見'), text: '見', status: 'new' },
+      ],
+    })
+  })
+
+  it('shows a JP → FR word as its written form, by status group then CSV rank', () => {
+    const grid = facetGrid('jp_fr', GRID_KANJI, GRID_WORDS, [
+      card(wordJpFrCardKey(3), 30),
+      card(wordJpFrCardKey(2), 1, 'Again'),
+    ])
+    expect(grid).toMatchObject({ facet: 'jp_fr', mastered: 1, total: 3 })
+    expect(grid.items).toEqual([
+      { cardKey: wordJpFrCardKey(3), text: '見る', status: 'mastered' },
+      { cardKey: wordJpFrCardKey(1), text: '人（ひと）', status: 'new' },
+      { cardKey: wordJpFrCardKey(2), text: 'これ', status: 'seen' },
+    ])
+  })
+
+  it('shows a FR → JP word as the first meaning of its translation', () => {
+    const grid = facetGrid('fr_jp', GRID_KANJI, GRID_WORDS, [card(wordFrJpCardKey(1), 3)])
+    expect(grid.items.map(({ text, status }) => [text, status])).toEqual([
+      ['personne', 'inProgress'],
+      ['ceci', 'new'],
+      ['voir', 'new'],
+    ])
+  })
+
+  it('gives the reading grid over the words with a reading to ask only', () => {
+    const grid = facetGrid('reading', GRID_KANJI, GRID_WORDS, [card(wordReadingCardKey(2), 30)])
+    // The reading card of a kana word is ignored.
+    expect(grid).toMatchObject({ total: 2, mastered: 0 })
+    expect(grid.items).toEqual([
+      { cardKey: wordReadingCardKey(1), text: '人（ひと）', status: 'new' },
+      { cardKey: wordReadingCardKey(3), text: '見る', status: 'new' },
+    ])
   })
 })
 

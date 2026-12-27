@@ -1,34 +1,34 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import type { DetailedItem } from '../../application/session.ts'
-import { loadKanjiSheet } from '../../application/stats.ts'
+import { loadItemSheet } from '../../application/stats.ts'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import ItemSheet from '../shared/ItemSheet.vue'
 
-/** The sheet of a kanji of the JLPT grid, alone (D133). */
-const props = defineProps<{ character: string }>()
+/** The sheet of an item of the JLPT grid (D133) or of a facet grid (#167), alone. */
+const props = defineProps<{ cardKey: string; title: string }>()
 
 const item = ref<DetailedItem | null>(null)
 const error = ref<string | null>(null)
 
-// Watched: an address typed for another kanji keeps this screen, only its character changes.
+// Watched: an address typed for another item keeps this screen, only its card key changes.
 watch(
-  () => props.character,
-  async (character, _before, onCleanup) => {
-    // A response for a character already left must not overwrite the sheet in view.
+  () => props.cardKey,
+  async (cardKey, _before, onCleanup) => {
+    // A response for an item already left must not overwrite the sheet in view.
     let stale = false
     onCleanup(() => (stale = true))
     item.value = null
     error.value = null
     try {
-      const sheet = await loadKanjiSheet(character)
+      const sheet = await loadItemSheet(cardKey)
       if (stale) return
       item.value = sheet
-      if (!sheet) error.value = `Aucun kanji « ${character} ».`
+      if (!sheet) error.value = 'Aucun élément à cette adresse.'
     } catch (cause) {
       if (stale) return
       console.error(cause)
-      error.value = 'Impossible de lire la fiche du kanji.'
+      error.value = 'Impossible de lire la fiche.'
     }
   },
   { immediate: true },
@@ -36,8 +36,8 @@ watch(
 </script>
 
 <template>
-  <HeaderScreen title="Fiche du kanji">
-    <!-- Keyed: a note being typed never carries over to another kanji. -->
+  <HeaderScreen :title="title">
+    <!-- Keyed: a note being typed never carries over to another item. -->
     <ItemSheet v-if="item" :key="item.cardKey" :item="item" />
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>

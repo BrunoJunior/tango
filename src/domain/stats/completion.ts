@@ -1,8 +1,11 @@
 import { JLPT_LEVELS, type Kanji, type KanjiEntry } from '../reference/kanji.ts'
 import { hasReadingFacet, type Word } from '../reference/word.ts'
+import { writtenForm } from '../reference/question-form.ts'
+import { splitMeanings } from '../session/typed-answer.ts'
 import type { Card } from '../card/card.ts'
 import {
   kanjiMeaningCardKey,
+  WORD_CARD_KEY,
   wordFrJpCardKey,
   wordJpFrCardKey,
   wordReadingCardKey,
@@ -85,19 +88,88 @@ export function jlptKanjiGrid(
   const ranked = kanji.map(({ character, jlpt, introductionRank }) => ({
     character,
     jlpt,
-    introductionRank,
+    rank: introductionRank,
     status: cardStatus(cardsByKey.get(kanjiMeaningCardKey(character))),
   }))
   return jlptCompletion(kanji, cards).map((completion) => ({
     ...completion,
     kanji: ranked
       .filter(({ jlpt }) => jlpt === completion.level)
-      .sort(
-        (a, b) =>
-          GRID_GROUP[a.status] - GRID_GROUP[b.status] || a.introductionRank - b.introductionRank,
-      )
+      .sort(inGridOrder)
       .map(({ character, status }) => ({ character, status })),
   }))
+}
+
+/** An item of the grid of a facet: its card, the text of its button and its status (#167). */
+export interface GridItem {
+  readonly cardKey: string
+  readonly text: string
+  readonly status: Status
+}
+
+/** A facet with its completion, as `facetCompletion`, and its items in grid order (#167). */
+export interface FacetGrid extends FacetCompletion {
+  readonly items: readonly GridItem[]
+}
+
+/**
+ * The items of a facet in the order of the JLPT grid (D133), each group by learning order: kanji by
+ * introduction rank, words by CSV rank. A kanji shows its character, a word its written form, or
+ * the first meaning of its translation for FR → JP (#167). Same items as `facetCompletion`.
+ */
+export function facetGrid(
+  facet: CompletionFacet,
+  kanji: readonly Pick<Kanji, 'character' | 'introductionRank'>[],
+  words: readonly GridWord[],
+  cards: readonly Card[],
+): FacetGrid {
+  const cardsByKey = indexByKey(cards)
+  const ranked = (facet === 'meaning' ? kanjiGridItems(kanji) : wordGridItems(facet, words)).map(
+    (item) => ({ ...item, status: cardStatus(cardsByKey.get(item.cardKey)) }),
+  )
+  return {
+    facet,
+    ...statusCounts(ranked.map(({ status }) => status)),
+    items: ranked.sort(inGridOrder).map(({ cardKey, text, status }) => ({ cardKey, text, status })),
+  }
+}
+
+function kanjiGridItems(kanji: readonly Pick<Kanji, 'character' | 'introductionRank'>[]) {
+  return kanji.map(({ character, introductionRank }) => ({
+    cardKey: kanjiMeaningCardKey(character),
+    rank: introductionRank,
+    text: character,
+  }))
+}
+
+type GridWord = Pick<
+  Word,
+  | 'rank'
+  | 'prerequisiteKanji'
+  | 'translation'
+  | 'kanjiForm'
+  | 'reading'
+  | 'kanaUsual'
+  | 'homograph'
+  | 'nonJoyo'
+>
+
+function wordGridItems(facet: WordFacet, words: readonly GridWord[]) {
+  return words
+    .filter((word) => facet !== 'reading' || hasReadingFacet(word))
+    .map((word) => ({
+      cardKey: WORD_CARD_KEY[facet](word.rank),
+      rank: word.rank,
+      text: facet === 'fr_jp' ? (splitMeanings(word.translation)[0] ?? '') : writtenForm(word),
+    }))
+}
+
+/** Mastered, known, in progress, then the new and seen ones together, each by rank (D133). */
+function inGridOrder(
+  a: { readonly status: Status; readonly rank: number },
+  b: { readonly status: Status; readonly rank: number },
+): number {
+  return GRID_GROUP[a.status] - GRID_GROUP[b.status] || a.rank - b.rank
 }
 
 /**
@@ -132,13 +204,16 @@ function groupCompletion<T>(
   cardKey: (item: T) => string,
   cardsByKey: ReadonlyMap<string, Card>,
 ): GroupCompletion {
-  const statuses = items.map((item) => cardStatus(cardsByKey.get(cardKey(item))))
+  return statusCounts(items.map((item) => cardStatus(cardsByKey.get(cardKey(item)))))
+}
+
+function statusCounts(statuses: readonly Status[]): GroupCompletion {
   const count = (status: Status) => statuses.filter((itemStatus) => itemStatus === status).length
   return {
     inProgress: count('inProgress'),
     known: count('known'),
     mastered: count('mastered'),
-    total: items.length,
+    total: statuses.length,
   }
 }
 

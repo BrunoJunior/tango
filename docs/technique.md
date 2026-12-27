@@ -118,7 +118,7 @@ src/
                       # apply-theme.ts, status-labels.ts, tones.ts
     home/             # HomeScreen, ReviewTile, CountsTile, BackupReminderTile, KindLines, NewItemsScreen, StudyListScreen
     session/          # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
-    stats/            # StatsScreen, CompletionRings, JlptScreen, JlptKanjiScreen, FacetScreen,
+    stats/            # StatsScreen, CompletionRings, JlptScreen, ItemSheetScreen, FacetScreen, FacetGridScreen,
                       # MostFailedScreen, DailyValuesScreen, ScoresScreen, AverageScreen
     search/           # SearchScreen, SearchResultsScreen, use-search.ts
     backup/           # BackupScreen
@@ -130,7 +130,7 @@ e2e/                  # tests Playwright
 Règles :
 
 - Dépendances vers l'intérieur : `ui` → `application` → `domain` ; `application` → `infrastructure`. `ui` n'importe jamais `domain/` directement : `application/` réexporte les types et fonctions utiles à l'interface.
-- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `application/` et `infrastructure/` restent à plat. Dans le domaine : `session`, `backup`, `stats`, `settings`, `search` → `card` → `reference`. Un groupe peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
+- `src/domain/` et `src/ui/` sont groupés par fonctionnalité (#70) ; `application/` et `infrastructure/` restent à plat. Dans le domaine : `session`, `backup`, `stats`, `settings`, `search` → `card` → `reference`. Un groupe peut en utiliser un autre sans cycle (aujourd'hui `session` → `settings`, `backup` → `session` et `settings`, `search` → `session`, `stats` → `session` pour `splitMeanings`, D142) ; `card` et `reference` n'importent jamais un groupe de fonctionnalité.
 - Ces règles de couches (domaine pur, `card`/`reference` sous les groupes, `ui` sans `domain/`, `infrastructure/` ni `dexie`) sont vérifiées par ESLint (`no-restricted-imports`, D135).
 - Le domaine peut utiliser une bibliothèque de calcul pur, encapsulée dans un seul module : `ts-fsrs` n'est importé que par `src/domain/card/card.ts` (D27, D48).
 - Pas de port par principe : une interface n'est créée que lorsqu'un 2e adaptateur existe vraiment (D25).
@@ -150,8 +150,10 @@ Règles :
 | `/stats` | `stats` | `stats/StatsScreen.vue` | En-tête (D95) |
 | `/stats/most-failed` | `mostFailed` | `stats/MostFailedScreen.vue` | Statistiques (D98) |
 | `/stats/jlpt` | `jlpt` | `stats/JlptScreen.vue` | Statistiques (D119, D124) |
-| `/stats/jlpt/:character` | `jlptKanji` | `stats/JlptKanjiScreen.vue` | Grille JLPT (D133) |
+| `/stats/jlpt/:character` | `jlptKanji` | `stats/ItemSheetScreen.vue` | Grille JLPT (D133) |
 | `/stats/facets` | `facets` | `stats/FacetScreen.vue` | Statistiques (D125) |
+| `/stats/facets/:facet` | `facetGrid` | `stats/FacetGridScreen.vue` | Complétion par type (D142) |
+| `/stats/facets/:facet/:cardKey` | `facetItem` | `stats/ItemSheetScreen.vue` | Grille d'un type (D142) |
 | `/stats/answers`, `/stats/error-rate` | `dailyAnswers`, `dailyErrors` | `stats/DailyValuesScreen.vue` | Statistiques (D110) |
 | `/scores` | `scores` | `stats/ScoresScreen.vue` | Accueil, Statistiques (D109) |
 | `/average` | `average` | `stats/AverageScreen.vue` | Accueil, Statistiques (D111) |
