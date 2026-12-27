@@ -42,6 +42,19 @@ function segments(bounds: RingBounds): Segment[] {
   return all.filter(({ start, end }) => end > start)
 }
 
+/** The point of a ring at `percent` of a turn, clockwise from 12 o'clock. */
+function point(radius: number, percent: number): string {
+  const angle = (percent / 50) * Math.PI
+  return `${SIZE / 2 + radius * Math.sin(angle)} ${SIZE / 2 - radius * Math.cos(angle)}`
+}
+
+/** A shade as an arc, in two halves so that a whole ring draws too. */
+function arc(radius: number, { start, end }: Segment): string {
+  const half = `A ${radius} ${radius} 0 0 1`
+  const middle = point(radius, (start + end) / 2)
+  return `M ${point(radius, start)} ${half} ${middle} ${half} ${point(radius, end)}`
+}
+
 // The rings share the room between the hole and the outer radius: every drawing fills its tile,
 // whatever its number of rings (D125). Six rings are 16 wide, four 25.5.
 const width = computed(
@@ -63,7 +76,8 @@ const rings = computed(() =>
   <div aria-hidden="true" class="flex flex-col gap-3">
     <svg :viewBox="`0 0 ${SIZE} ${SIZE}`" class="mx-auto block w-full max-w-70">
       <!-- Each ring whole and pale, so that 0 % shows, then filled clockwise from 12 o'clock, one
-           dash per shade: `pathLength` makes the dash and its offset percents of the ring. -->
+           arc per shade. Not dashes on the circle: Chrome on Android draws a skewed spur where a
+           dash ends at a quarter of the circle, as at 75 % (D140). -->
       <g v-for="ring in rings" :key="ring.name" fill="none" :stroke-width="width">
         <circle
           :cx="SIZE / 2"
@@ -72,18 +86,12 @@ const rings = computed(() =>
           :class="ring.tone.stroke"
           stroke-opacity="0.16"
         />
-        <circle
+        <path
           v-for="segment in ring.segments"
           :key="segment.status"
-          :cx="SIZE / 2"
-          :cy="SIZE / 2"
-          :r="ring.radius"
+          :d="arc(ring.radius, segment)"
           :class="ring.tone.stroke"
           :stroke-opacity="segment.opacity"
-          pathLength="100"
-          :stroke-dasharray="`${segment.end - segment.start} 100`"
-          :stroke-dashoffset="-segment.start"
-          :transform="`rotate(-90 ${SIZE / 2} ${SIZE / 2})`"
         />
       </g>
     </svg>
