@@ -439,7 +439,8 @@ describe('the real sources', () => {
     for (const word of words.filter(hasReadingFacet)) {
       expect(new Set(readingChoices(word, words, Math.random).choices).size).toBe(4)
     }
-  })
+    // Draws choices for every item of the real data: past Vitest's 5 s default as the data grows.
+  }, 30_000)
 
   // The reading question of a homograph shows its translation (D117): an affix in rōmaji, such
   // as « hito- » or « -sho », would give the reading away. Hyphenated French words are not affixes.
