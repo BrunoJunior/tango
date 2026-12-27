@@ -1410,6 +1410,17 @@ describe('newItemsToday', () => {
     ])
   })
 
+  it('offers again the next study day the new items left unanswered, as new', () => {
+    const tomorrow = new Date(2026, 10, 30, 20, 0)
+    const cards = [kanjiCard(0, { due: new Date(2026, 11, 5, 20, 0) })]
+    const offered = [...wordKeys(1, 10), ...kanjiKeys(1, 21)]
+
+    expect(newKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, NOW)).toEqual(offered)
+    // No session on 2026-11-29: the same items, still without card, open the next study day.
+    expect(newKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, tomorrow)).toEqual(offered)
+    expect(sessionKeys(KANJI, WORDS, cards, DEFAULT_SETTINGS, 0, tomorrow)).toEqual(offered)
+  })
+
   it('offers the new items of the session when the session size does not cut', () => {
     for (const count of [0, 20, 60, 80]) {
       const cards = dueKanji(count)
