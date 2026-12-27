@@ -43,6 +43,10 @@
   --color-on-jlpt-extra-75: #fff;
   --color-on-jlpt-50: #000;
   --color-on-jlpt-extra-50: #000;
+  /* Text on a button of a facet grid (#167), on the solid tile: at least 4.5:1, computed. On 75 %
+     and 50 % of the facet colour; on-accent on the full colour, the ink on 16 %. */
+  --color-on-facet-75: #000;
+  --color-on-facet-50: #000;
   /* Corner ribbon of a new card (D130): ink text on it at least 4.5:1. */
   --color-new-ribbon: #b8860b;
   --color-on-accent: #fff;
@@ -125,6 +129,8 @@
     --color-on-jlpt-extra-75: #000;
     --color-on-jlpt-50: #fff;
     --color-on-jlpt-extra-50: #000;
+    --color-on-facet-75: #000;
+    --color-on-facet-50: #fff;
     --color-new-ribbon: #f2c230;
     --color-on-accent: #0f2038;
     --color-on-new-ribbon: #0f2038;
@@ -171,6 +177,8 @@
   --color-on-jlpt-extra-75: #000;
   --color-on-jlpt-50: #fff;
   --color-on-jlpt-extra-50: #000;
+  --color-on-facet-75: #000;
+  --color-on-facet-50: #fff;
   --color-new-ribbon: #f2c230;
   --color-on-accent: #0f2038;
   --color-on-new-ribbon: #0f2038;

@@ -2,9 +2,10 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import AverageScreen from './stats/AverageScreen.vue'
 import BackupScreen from './backup/BackupScreen.vue'
 import DailyValuesScreen from './stats/DailyValuesScreen.vue'
+import FacetGridScreen from './stats/FacetGridScreen.vue'
 import FacetScreen from './stats/FacetScreen.vue'
 import HomeScreen from './home/HomeScreen.vue'
-import JlptKanjiScreen from './stats/JlptKanjiScreen.vue'
+import ItemSheetScreen from './stats/ItemSheetScreen.vue'
 import JlptScreen from './stats/JlptScreen.vue'
 import MostFailedScreen from './stats/MostFailedScreen.vue'
 import NewItemsScreen from './home/NewItemsScreen.vue'
@@ -17,6 +18,7 @@ import StatsScreen from './stats/StatsScreen.vue'
 import StudyListScreen from './home/StudyListScreen.vue'
 import { useSearch } from './search/use-search.ts'
 import { useSession } from './session/use-session.ts'
+import { kanjiMeaningCardKey } from '../application/stats.ts'
 
 export const router = createRouter({
   // Hash URLs: the server and the service worker only ever serve index.html (D81).
@@ -58,10 +60,26 @@ export const router = createRouter({
     {
       path: '/stats/jlpt/:character',
       name: 'jlptKanji',
-      component: JlptKanjiScreen,
-      props: true,
+      component: ItemSheetScreen,
+      props: ({ params }) => ({
+        cardKey: kanjiMeaningCardKey(String(params.character)),
+        title: 'Fiche du kanji',
+      }),
     },
     { path: '/stats/facets', name: 'facets', component: FacetScreen },
+    // The grid of a facet, pushed above « Complétion par type », then the sheet of one of its items
+    // above it: back leads to the grid (#167).
+    { path: '/stats/facets/:facet', name: 'facetGrid', component: FacetGridScreen, props: true },
+    {
+      path: '/stats/facets/:facet/:cardKey',
+      name: 'facetItem',
+      component: ItemSheetScreen,
+      props: ({ params }) => ({
+        cardKey: String(params.cardKey),
+        // From the key actually loaded: an address typed by hand may pair any facet with any key.
+        title: String(params.cardKey).startsWith('kanji:') ? 'Fiche du kanji' : 'Fiche du mot',
+      }),
+    },
     {
       path: '/stats/answers',
       name: 'dailyAnswers',
@@ -90,12 +108,15 @@ export const router = createRouter({
 /**
  * History state of a sub-screen pushed from the current screen: when that screen is right above
  * home, home is two entries back from the sub-screen (D82, D98); three from the sheet of a kanji
- * pushed above the JLPT sub-screen (D133).
+ * pushed above the JLPT sub-screen (D133), or from a facet grid; four from the sheet of an item
+ * pushed above that grid (#167).
  */
-export function subScreenState(): { twoAboveHome?: true } | { threeAboveHome?: true } {
+export function subScreenState():
+  { twoAboveHome?: true } | { threeAboveHome?: true } | { fourAboveHome?: true } {
   const steps = stepsToHome()
   if (steps === 1) return { twoAboveHome: true }
-  return steps === 2 ? { threeAboveHome: true } : {}
+  if (steps === 2) return { threeAboveHome: true }
+  return steps === 3 ? { fourAboveHome: true } : {}
 }
 
 /** How many entries back home is; null when it is not behind (direct open, reload). */
@@ -104,7 +125,20 @@ export function stepsToHome(): number | null {
   if (typeof state !== 'object' || state === null) return null
   if ('back' in state && state.back === '/') return 1
   if ('twoAboveHome' in state && state.twoAboveHome === true) return 2
-  return 'threeAboveHome' in state && state.threeAboveHome === true ? 3 : null
+  if ('threeAboveHome' in state && state.threeAboveHome === true) return 3
+  return 'fourAboveHome' in state && state.fourAboveHome === true ? 4 : null
+}
+
+/**
+ * The rest of the address of the entry ahead in the history when it starts with `prefix`, else
+ * null: the item whose sheet back just left, whose button gets the focus (D133).
+ */
+export function returnedFrom(prefix: string): string | null {
+  const state: unknown = history.state
+  if (typeof state !== 'object' || state === null || !('forward' in state)) return null
+  const forward = state.forward
+  if (typeof forward !== 'string' || !forward.startsWith(prefix)) return null
+  return decodeURIComponent(forward.slice(prefix.length))
 }
 
 /** Leads home without stacking an entry: back from home must still leave the app (D82, D84). */

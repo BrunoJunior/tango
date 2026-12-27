@@ -3,9 +3,8 @@ import { hasReadingFacet, type Word } from '../reference/word.ts'
 import { isDue, type Card } from '../card/card.ts'
 import {
   kanjiMeaningCardKey,
-  wordFrJpCardKey,
+  WORD_CARD_KEY,
   wordJpFrCardKey,
-  wordReadingCardKey,
   type WordFacet,
 } from '../card/card-key.ts'
 import { cardStatus, isKnownOrBetter, type Status } from '../card/status.ts'
@@ -35,12 +34,6 @@ interface KanjiItem<K> {
 }
 
 export type { WordFacet }
-
-const WORD_CARD_KEY: Readonly<Record<WordFacet, (rank: number) => string>> = {
-  jp_fr: wordJpFrCardKey,
-  fr_jp: wordFrJpCardKey,
-  reading: wordReadingCardKey,
-}
 
 // Of due facets reviewed at the same time, the hardest first: producing the word, then its reading,
 // then recognising it (D103, D117).

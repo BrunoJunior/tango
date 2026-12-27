@@ -28,6 +28,43 @@ export const FACET_TONES: Readonly<Record<CompletionFacet, Tone>> = {
 }
 
 /**
+ * Whole class names of a button of a facet grid, by facet and status: the facet colour at the
+ * opacity of its ring shade, as the JLPT squares, with a text colour of at least 4.5:1 (#167).
+ */
+export const FACET_SQUARE_TONES: Readonly<
+  Record<CompletionFacet, Readonly<Record<Status, string>>>
+> = {
+  meaning: {
+    mastered: 'bg-facet-meaning text-on-accent',
+    known: 'bg-facet-meaning/75 text-on-facet-75',
+    inProgress: 'bg-facet-meaning/50 text-on-facet-50',
+    seen: 'bg-facet-meaning/16 text-ink',
+    new: 'bg-facet-meaning/16 text-ink',
+  },
+  fr_jp: {
+    mastered: 'bg-facet-fr-jp text-on-accent',
+    known: 'bg-facet-fr-jp/75 text-on-facet-75',
+    inProgress: 'bg-facet-fr-jp/50 text-on-facet-50',
+    seen: 'bg-facet-fr-jp/16 text-ink',
+    new: 'bg-facet-fr-jp/16 text-ink',
+  },
+  reading: {
+    mastered: 'bg-facet-reading text-on-accent',
+    known: 'bg-facet-reading/75 text-on-facet-75',
+    inProgress: 'bg-facet-reading/50 text-on-facet-50',
+    seen: 'bg-facet-reading/16 text-ink',
+    new: 'bg-facet-reading/16 text-ink',
+  },
+  jp_fr: {
+    mastered: 'bg-facet-jp-fr text-on-accent',
+    known: 'bg-facet-jp-fr/75 text-on-facet-75',
+    inProgress: 'bg-facet-jp-fr/50 text-on-facet-50',
+    seen: 'bg-facet-jp-fr/16 text-ink',
+    new: 'bg-facet-jp-fr/16 text-ink',
+  },
+}
+
+/**
  * Whole class names of a square of the JLPT grid, by level and status: the level colour at the
  * opacity of its ring shade (D124), the new and seen ones at the pale track's, with a text colour
  * of at least 4.5:1 on each (D133).

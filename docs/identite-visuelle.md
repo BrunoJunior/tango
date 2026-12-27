@@ -53,6 +53,8 @@ Jetons du `@theme` Tailwind (`src/ui/style.css`). Les noms existants sont gardé
 | `--color-on-jlpt-extra-75` (nouveau, D133) | `#fff` | `#000` | Texte d'un carré « Extra » à 75 % |
 | `--color-on-jlpt-50` (nouveau, D133) | `#000` | `#fff` | Texte d'un carré à 50 % (kanji en cours), N5 à N1 |
 | `--color-on-jlpt-extra-50` (nouveau, D133) | `#000` | `#000` | Texte d'un carré « Extra » à 50 % |
+| `--color-on-facet-75` (nouveau, D142) | `#000` | `#000` | Texte d'un bouton de la grille d'un type à 75 % (élément connu) |
+| `--color-on-facet-50` (nouveau, D142) | `#000` | `#fff` | Texte d'un bouton de la grille d'un type à 50 % (élément en cours) |
 
 ## Fond et taches
 
@@ -202,6 +204,15 @@ Carrés de la grille JLPT (#142, D133), par calcul : chaque carré est posé sur
 | Extra | 15,3:1 | 6,9:1 | 6,5:1 | 11,3:1 | 13,7:1 | 8,5:1 | 4,8:1 | 9,2:1 |
 
 Pas de relevé sur le rendu : le fond des carrés est opaque, le calcul est exact (captures à 390 et 320 px, clair et sombre, vérifiées à l'œil).
+
+Boutons de la grille d'un type (#167, D142), même calcul sur `--color-tile-solid` avec la couleur de la facette. Texte : `--color-on-accent` sur la couleur pleine (blanc en clair, `#0f2038` en sombre), `--color-on-facet-75`, `--color-on-facet-50`, `--color-ink` à 16 %. Minimum (toujours au moins 4,5:1) :
+
+| Facette | Clair 100 % | Clair 75 % | Clair 50 % | Clair 16 % | Sombre 100 % | Sombre 75 % | Sombre 50 % | Sombre 16 % |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Kanji | 4,7:1 | 5,9:1 | 8,8:1 | 12,0:1 | 6,1:1 | 5,1:1 | 6,5:1 | 10,7:1 |
+| FR → JP | 5,9:1 | 5,7:1 | 9,1:1 | 12,2:1 | 7,6:1 | 6,3:1 | 5,5:1 | 10,0:1 |
+| Lecture | 6,7:1 | 5,2:1 | 8,6:1 | 12,1:1 | 6,4:1 | 5,5:1 | 6,1:1 | 10,3:1 |
+| JP → FR | 7,9:1 | 4,7:1 | 8,1:1 | 11,9:1 | 8,2:1 | 6,8:1 | 5,2:1 | 9,7:1 |
 
 Une nouvelle couleur de texte ou de tache, ou un nouveau fond de tuile, refait les deux vérifications.
 

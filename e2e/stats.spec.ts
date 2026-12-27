@@ -190,7 +190,7 @@ const words = JSON.parse(readFileSync('generated/words.json', 'utf8')) as {
   prerequisiteKanji: string[]
 }[]
 
-test('the facet tile shows a ring per facet and opens their table, back leads to Stats', async ({
+test('the facet tile shows a ring per facet and opens a grid per facet, whose items open their sheet', async ({
   page,
 }) => {
   await page.goto('/')
@@ -254,8 +254,9 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
 
   await tile.click()
   await expect(page.getByRole('heading', { name: 'Complétion par type', level: 2 })).toBeVisible()
-  await expect(page.getByRole('row')).toHaveText([
-    /^Type\s*Complétés$/,
+  // A tile per facet, in the order of the rings, each a link named by its facet and completion.
+  const facetTiles = page.getByRole('region').getByRole('link')
+  await expect(facetTiles).toHaveText([
     new RegExp(
       `^Kanji\\s*3 / ${kanji.length} \\(<\\s1\\s%\\), dont 1\\sassimilé\\s; 1\\sen\\scours$`,
     ),
@@ -266,10 +267,29 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
     new RegExp(`^Lecture\\s*2 / ${readings} \\(<\\s1\\s%\\), dont 1\\sassimilé$`),
   ])
 
-  // A sub-screen stacked once above Stats (D110): back leads to Stats, then home (D82).
+  // The grid of a facet: every word as a button, mastered first, by CSV rank (#167).
+  await facetTiles.nth(1).click()
+  await expect(page.getByRole('heading', { name: 'JP → FR', level: 2 })).toBeVisible()
+  await expect(page.getByRole('listitem')).toHaveCount(words.length)
+  const buttons = page.getByRole('listitem').getByRole('link')
+  await expect(buttons.nth(0)).toHaveAccessibleName(/, assimilé$/)
+  await expect(buttons.nth(40)).toHaveAccessibleName(/, connu$/)
+  await expect(buttons.nth(60)).toHaveAccessibleName(/, en cours$/)
+  await expect(buttons.nth(80)).toHaveAccessibleName(/, nouveau$/)
+
+  // A button opens the sheet of the word, alone; back returns the focus to it.
+  const button = buttons.nth(40)
+  await button.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du mot', level: 2 })).toBeVisible()
+  await expect(page.getByRole('definition').filter({ hasText: /^connu$/ })).toBeVisible()
   await page.goBack()
-  await expect(stats).toBeVisible()
-  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'JP → FR', level: 2 })).toBeVisible()
+  await expect(button).toBeFocused()
+
+  // From the sheet, four entries above home, the home icon still leads home (D82, #167).
+  await button.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du mot', level: 2 })).toBeVisible()
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })
 
