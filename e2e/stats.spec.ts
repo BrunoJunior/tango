@@ -65,7 +65,7 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(6)
   // N5: one shade per status, mastered (見), known (人) then in progress (日), each from where the
   // previous one ends; the known one ends at the percent of the table (D124).
-  const filled = tile.locator('circle[stroke-dasharray]')
+  const filled = tile.locator('path[stroke-opacity]')
   await expect(filled).toHaveCount(3)
   const bound = (kanjiSoFar: number) => Math.floor((kanjiSoFar * 100) / total('N5'))
   const shades = [
@@ -76,8 +76,8 @@ test('the JLPT tile shows a ring per level and opens their table, back leads hom
   for (const [index, { opacity, start, end }] of shades.entries()) {
     const segment = filled.nth(index)
     await expect(segment).toHaveAttribute('stroke-opacity', opacity)
-    await expect(segment).toHaveAttribute('stroke-dasharray', `${end - start} 100`)
-    await expect(segment).toHaveAttribute('stroke-dashoffset', String(-start))
+    // The inner ring of six: 16 wide around the hole of 24.
+    await expect(segment).toHaveAttribute('d', arc(32, start, end))
   }
 
   await tile.click()
@@ -168,6 +168,16 @@ test('the JLPT sub-screen shows every kanji of each level as a square that opens
   await expect(page.getByRole('button', { name: /^Réviser/ })).toBeVisible()
 })
 
+/** The arc of a ring shade, from `start` to `end` percent, as `CompletionRings` draws it. */
+function arc(radius: number, start: number, end: number): string {
+  const point = (percent: number) => {
+    const angle = (percent / 50) * Math.PI
+    return `${140 + radius * Math.sin(angle)} ${140 - radius * Math.cos(angle)}`
+  }
+  const half = `A ${radius} ${radius} 0 0 1`
+  return `M ${point(start)} ${half} ${point((start + end) / 2)} ${half} ${point(end)}`
+}
+
 /** Ranks from `first` to `last`. */
 function ranks(first: number, last: number): number[] {
   return Array.from({ length: last - first + 1 }, (_, index) => first + index)
@@ -216,7 +226,7 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
   await expect(tile.locator('circle[stroke-opacity="0.16"]')).toHaveCount(4)
   // Under 1 %, the kanji, FR → JP and reading rings draw nothing; JP → FR draws its three shades,
   // in the colour of its facet (D124).
-  const filled = tile.locator('circle[stroke-dasharray]')
+  const filled = tile.locator('path[stroke-opacity]')
   await expect(filled).toHaveCount(3)
   const bound = (wordsSoFar: number) => Math.floor((wordsSoFar * 100) / words.length)
   const shades = [
@@ -228,8 +238,8 @@ test('the facet tile shows a ring per facet and opens their table, back leads to
     const segment = filled.nth(index)
     await expect(segment).toHaveClass('stroke-facet-jp-fr')
     await expect(segment).toHaveAttribute('stroke-opacity', opacity)
-    await expect(segment).toHaveAttribute('stroke-dasharray', `${end - start} 100`)
-    await expect(segment).toHaveAttribute('stroke-dashoffset', String(-start))
+    // The second ring of four, each 25.5 wide, 3 apart, around the hole of 24.
+    await expect(segment).toHaveAttribute('d', arc(65.25, start, end))
   }
 
   await tile.click()
