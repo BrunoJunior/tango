@@ -69,6 +69,8 @@ db.version(6).stores({ sessions: 'id, startedAt' })
 db.version(7).stores({ settings: '' })
 // The personal list is stored from now on, keyed by card; no data changes (D131).
 db.version(8).stores({ studyList: 'cardKey' })
+// Reviews are indexed by card, for the success rate of an item sheet; no data changes (D139).
+db.version(9).stores({ reviews: '++id, studyDay, sessionId, cardKey' })
 
 /**
  * Saves the review and reschedules its card, with the saved target retention, in one transaction:
@@ -197,6 +199,11 @@ export function countNormalAnswersOn(day: string): Promise<number> {
     const normal = new Set(sessionIds.filter((_, index) => sessions[index]?.type === 'normal'))
     return reviews.filter((review) => normal.has(review.sessionId)).length
   })
+}
+
+/** Reviews of the given cards, read by the index in one go (D139). */
+export function loadCardReviews(cardKeys: readonly string[]): Promise<Review[]> {
+  return db.reviews.where('cardKey').anyOf(cardKeys).toArray()
 }
 
 /** Notes of the given cards, in insertion order. */

@@ -30,12 +30,12 @@ JSON statiques en lecture seule, générés au build et livrés avec l'appli (D2
 
 ## 3. Données utilisateur
 
-Base IndexedDB `tango` (`src/infrastructure/database.ts`), version 8.
+Base IndexedDB `tango` (`src/infrastructure/database.ts`), version 9.
 
 | Table | Clé et index | Contenu |
 | --- | --- | --- |
 | `cards` | `cardKey` ; index `due` (pas lu, D49) | Une carte FSRS par élément et par facette (`kanji:言:meaning`, `word:25:jp_fr`, `word:25:fr_jp`, `word:25:reading`, D30) |
-| `reviews` | `++id` ; index `studyDay` (D39, D99), `sessionId` | Chaque réponse |
+| `reviews` | `++id` ; index `studyDay` (D39, D99), `sessionId`, `cardKey` (D139) | Chaque réponse |
 | `notes` | `++id` ; index `cardKey` | Notes d'une carte : personnelle ou historique, reconnue au préfixe « Historique : » (D115) |
 | `sessions` | `id` (`crypto.randomUUID()`) ; index `startedAt` (D79) | Une session, ses questions tant qu'elle n'est pas terminée (D78) |
 | `settings` | clé hors ligne `'settings'`, un seul enregistrement | Réglages (D88) ; absent : `DEFAULT_SETTINGS` (D90) |
@@ -62,6 +62,7 @@ Versions de la base :
 | 6 | Index `startedAt` sur `sessions` (D80) |
 | 7 | `settings` (D90) |
 | 8 | `studyList` (D131) |
+| 9 | Index `cardKey` sur `reviews`, sans changement des données (D139) |
 
 Écritures :
 
@@ -100,7 +101,8 @@ src/
   main.ts             # monte App.vue et le routeur
   domain/             # TypeScript pur, testé en TDD : ni Vue, ni Dexie, ni navigateur
     reference/        # kanji, word, furigana, reading, question-form
-    card/             # card (FSRS), card-key, card-note, review, status, study-day
+    card/             # answer-success, card (FSRS), card-key, card-note, review, status,
+                      # study-day
     session/          # session (composition, plus ratés, ma liste), session-record, multiple-choice,
                       # typed-answer, seen-words, unlock
     backup/           # backup, validation
