@@ -28,6 +28,7 @@ import {
 } from '../domain/session/session-record.ts'
 import type { Card } from '../domain/card/card.ts'
 import { cardStatus, type Status } from '../domain/card/status.ts'
+import { successByCard, type AnswerSuccess } from '../domain/card/answer-success.ts'
 import { isHistoryNote, personalNote } from '../domain/card/card-note.ts'
 import type { Word } from '../domain/reference/word.ts'
 import { frenchQuestion, type FrenchQuestion } from '../domain/reference/question-form.ts'
@@ -37,6 +38,7 @@ import {
   addSession,
   countNormalAnswersOn,
   finishSession,
+  loadCardReviews,
   loadCards,
   loadLatestSession,
   loadNotes,
@@ -55,6 +57,8 @@ export { formatReading } from '../domain/reference/reading.ts'
 export { scoreText } from '../domain/session/session-record.ts'
 export type { Claim, SelfAssessment } from '../domain/card/review.ts'
 export type { Status } from '../domain/card/status.ts'
+export type { AnswerSuccess } from '../domain/card/answer-success.ts'
+export { studyDayEnd } from '../domain/card/study-day.ts'
 export type { WordFacet } from '../domain/session/session.ts'
 export {
   addToStudyList,
@@ -83,6 +87,10 @@ interface ItemDetails {
   readonly frenchQuestion: FrenchQuestion | null
   /** The card is in the personal list (D131). */
   readonly inStudyList: boolean
+  /** Next review of the card; null without one, never answered (D139). */
+  readonly due: Date | null
+  /** Of the answers given in Tango; null without any, such as an imported card (D139). */
+  readonly success: AnswerSuccess | null
 }
 
 /** A question of the session, with its details, shown in the correction, and its choices. */
@@ -300,8 +308,8 @@ export async function resumeSession({ id, questions }: ResumableSession): Promis
 
 /**
  * Adds to each item its status and the notes of its card and, for a kanji, its seen words (D73);
- * for a fr_jp word, what its question shows (D101); and whether its card is in the personal list
- * (D131).
+ * for a fr_jp word, what its question shows (D101); whether its card is in the personal list
+ * (D131); its next review and its success (D139).
  */
 export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   items: readonly T[],
@@ -309,7 +317,12 @@ export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
   cards: readonly Card[],
 ): Promise<(T & ItemDetails)[]> {
   const cardKeys = items.map((item) => item.cardKey)
-  const [notes, listed] = await Promise.all([loadNotes(cardKeys), loadStudyListKeys(cardKeys)])
+  const [notes, listed, reviews] = await Promise.all([
+    loadNotes(cardKeys),
+    loadStudyListKeys(cardKeys),
+    loadCardReviews(cardKeys),
+  ])
+  const success = successByCard(reviews)
   const cardNotes = (cardKey: string) =>
     notes.filter((note) => note.cardKey === cardKey).map((note) => note.text)
   const cardsByKey = new Map(cards.map((card) => [card.cardKey, card]))
@@ -323,6 +336,8 @@ export async function detailedItems<T extends SessionItem<QuizKanji, Word>>(
     frenchQuestion:
       item.kind === 'word' && item.facet === 'fr_jp' ? frenchQuestion(item.word, words) : null,
     inStudyList: listed.has(item.cardKey),
+    due: cardsByKey.get(item.cardKey)?.due ?? null,
+    success: success.get(item.cardKey) ?? null,
   }))
 }
 

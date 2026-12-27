@@ -43,6 +43,7 @@
 | Sous-écran | `subScreenState()`, `twoAboveHome` | Écran ouvert depuis un écran de l'en-tête ou depuis l'accueil, empilé une fois au-dessus de lui (D82 amendée, D98, D109, D111) |
 | Oubli | `lapses` | Nombre de fois où une carte révisée a été notée Again (compté par FSRS, jamais remis à zéro) |
 | Taux d'oubli | `lapseRate`, `reviews`, `FailedItem` | Oublis d'une carte sur ses révisions (`reviews` : `reps`, au moins `lapses`), en pour cent arrondi à l'entier inférieur ; ordre des plus ratés, affiché sur leur fiche : « 50 % (2 / 4) » (D123) |
+| Réussite | `successByCard()`, `AnswerSuccess`, `right`, `answers`, `success` | Réponses d'une carte données dans Tango et non notées Again (`L+`, `Q+`) sur toutes ses réponses, « 67 % (2 / 3) » arrondi à l'entier le plus proche, affiché sur les fiches avec « À revoir » (`due`), jamais sur la correction (D139) |
 | Dernière note (carte) | `lastRating` | Note FSRS de la dernière révision d'une carte, enregistrée sur la carte (D58) : donne le statut `seen`. Ne pas confondre avec la tuile « Dernière note » |
 | Dernière note (tuile) | `LastScoreTile` | Tuile de l'accueil et de l'écran Statistiques : note sur 20 de la dernière session terminée, sa date et le graphique des dernières notes ; ouvre le sous-écran « Dernières notes » (D109) |
 | Session | `Session` | Une série de questions : normale (`startSession`) ou plus ratés (`startMostFailedSession`, D96) |

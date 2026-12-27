@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { formatReading, type DetailedItem } from '../../application/session.ts'
+import {
+  formatReading,
+  studyDayEnd,
+  type AnswerSuccess,
+  type DetailedItem,
+} from '../../application/session.ts'
 import FuriganaText from './FuriganaText.vue'
 import ItemRibbon from './ItemRibbon.vue'
 
@@ -15,6 +20,11 @@ const props = withDefaults(
     heading?: 'h2' | 'h3'
     /** Its personal note is left out: the correction shows it in its own field (D115). */
     hidePersonalNote?: boolean
+    /**
+     * Its next review and success are left out: the correction reads its details at session start,
+     * before the answer (D139).
+     */
+    hideReviewStats?: boolean
   }>(),
   { heading: 'h2' },
 )
@@ -26,6 +36,24 @@ const notes = computed(() =>
     ? [props.item.personalNote, ...props.item.notes]
     : props.item.notes,
 )
+
+const reviewDate = new Intl.DateTimeFormat('fr-FR', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+})
+/** A card due before the next 4 a.m. switch is reviewed today, even overdue (D139). */
+const nextReview = computed(() => {
+  const { due } = props.item
+  if (!due) return null
+  return due < studyDayEnd(new Date()) ? 'aujourd’hui' : reviewDate.format(due)
+})
+
+/** « 67 % (2 / 3) », rounded like the daily error rate (D99). */
+function successText({ right, answers }: AnswerSuccess): string {
+  return `${Math.round((right / answers) * 100)}\u00a0% (${right} / ${answers})`
+}
 
 function readings(list: readonly string[]): readonly string[] {
   return list.length === 0 ? ['—'] : list.map(formatReading)
@@ -125,6 +153,16 @@ function readings(list: readonly string[]): readonly string[] {
         <template v-if="item.word.remark">
           <dt>Remarque</dt>
           <dd>{{ item.word.remark }}</dd>
+        </template>
+      </template>
+      <template v-if="!hideReviewStats">
+        <template v-if="nextReview">
+          <dt>À revoir</dt>
+          <dd>{{ nextReview }}</dd>
+        </template>
+        <template v-if="item.success">
+          <dt>Réussite</dt>
+          <dd>{{ successText(item.success) }}</dd>
         </template>
       </template>
       <slot />

@@ -54,7 +54,14 @@ const BACKUP = {
     card('word:31:jp_fr', [2, 4], 30, '2026-12-03T09:00:00.000Z'), // 見る, mastered
     card('kanji:良:meaning', [0, 3], 10, '2026-12-05T09:00:00.000Z'), // never forgotten
   ],
-  reviews: [],
+  // 人 answered in Tango: two right (L+, Q+) of four; the other cards were imported (D139).
+  reviews: (['L+', 'Q+', 'L-', '?'] as const).map((path, minute) => ({
+    cardKey: 'kanji:人:meaning',
+    sessionId: 'session-1',
+    answeredAt: `2026-11-29T09:0${minute}:00.000Z`,
+    path,
+    rating: { 'L+': 'Good', 'Q+': 'Hard', 'L-': 'Again', '?': 'Again' }[path],
+  })),
   notes: [],
 }
 
@@ -146,13 +153,20 @@ test('the most failed items are browsed one card at a time, and their session as
     'rgb(225, 29, 72)',
   )
   await expect(card(0)).toContainText(/Sens\s*être humain, personne/u)
-  await expect(card(0)).toContainText(/Taux d’oubli\s*75\s% \(3 \/ 4\)\s*Statut\s*vu/u)
+  // Its next review and its success, from its answers in Tango (D139).
+  await expect(card(0)).toContainText(
+    /À revoir\s*sam\. 5 déc\. 2026\s*Réussite\s*50\s% \(2 \/ 4\)\s*Taux d’oubli\s*75\s% \(3 \/ 4\)\s*Statut\s*vu/u,
+  )
   await expect(card(1)).toContainText('Vocabulaire')
   await expect(card(1).getByText('Vocabulaire', { exact: true })).toHaveCSS(
     'background-color',
     'rgb(67, 56, 202)',
   )
-  await expect(card(1)).toContainText(/Taux d’oubli\s*50\s% \(2 \/ 4\)\s*Statut\s*assimilé/u)
+  // Imported, without an answer in Tango: its next review alone.
+  await expect(card(1)).toContainText(
+    /À revoir\s*jeu\. 3 déc\. 2026\s*Taux d’oubli\s*50\s% \(2 \/ 4\)\s*Statut\s*assimilé/u,
+  )
+  await expect(card(1)).not.toContainText('Réussite')
 
   await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Précédent' })).toBeDisabled()
@@ -208,6 +222,9 @@ test('back during a most failed session leads home, which resumes it', async ({ 
   await expectQuestion(page, 1)
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  // The correction reads its details before the answer: no next review nor success (D139).
+  await expect(page.getByText('À revoir')).toBeHidden()
+  await expect(page.getByText('Réussite')).toBeHidden()
 
   // Opened right above home, as from home: back leads home (D82), which offers to resume it.
   await page.goBack()

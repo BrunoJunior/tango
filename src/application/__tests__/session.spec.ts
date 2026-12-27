@@ -278,6 +278,42 @@ describe('the personal list (D131)', () => {
   })
 })
 
+describe('the next review and the success of an item (D139)', () => {
+  beforeEach(async () => {
+    vi.mocked(loadWords).mockResolvedValue([])
+    await Promise.all(db.tables.map((table) => table.clear()))
+  })
+
+  it('gives the due date and the answers not rated Again of an answered card', async () => {
+    await addToStudyList('kanji:一:meaning', new Date(2026, 10, 28, 9, 0))
+    await addToStudyList('kanji:三:meaning', new Date(2026, 10, 29, 9, 0))
+    const answers = ['L+', 'Q+', 'Q-'] as const
+    for (const [minute, path] of answers.entries())
+      await saveReview({
+        cardKey: 'kanji:一:meaning',
+        sessionId: 'session-1',
+        answeredAt: new Date(2026, 10, 29, 19, minute),
+        path,
+        rating: 'Good',
+      })
+
+    const [san, ichi] = await loadStudyList()
+
+    expect(ichi).toMatchObject({ due: expect.any(Date), success: { right: 2, answers: 3 } })
+    expect(ichi?.due).toEqual((await db.cards.get('kanji:一:meaning'))?.due)
+    expect(san).toMatchObject({ due: null, success: null })
+  })
+
+  it('gives the due date alone of a card without reviews, such as an imported one', async () => {
+    await db.cards.put(failedCard('一', 1))
+    await addToStudyList('kanji:一:meaning', NOW)
+
+    expect(await loadStudyList()).toEqual([
+      expect.objectContaining({ due: failedCard('一', 1).due, success: null }),
+    ])
+  })
+})
+
 describe('loadMostFailed and startMostFailedSession', () => {
   beforeEach(async () => {
     await Promise.all(db.tables.map((table) => table.clear()))
@@ -404,6 +440,8 @@ describe('resumeSession', () => {
           seenWords: [],
           frenchQuestion: null,
           inStudyList: false,
+          due: null,
+          success: null,
         },
       ],
     })
@@ -448,6 +486,8 @@ describe('typedAnswerMatches', () => {
     seenWords: [],
     frenchQuestion: null,
     inStudyList: false,
+    due: null,
+    success: null,
   }
   const jpFr: QuizItem = {
     kind: 'word',

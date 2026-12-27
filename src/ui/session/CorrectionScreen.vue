@@ -76,7 +76,13 @@ async function leave(action: () => void): Promise<void> {
     {{ verdict ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
   </p>
   <!-- The same tile as a most failed item (D106). -->
-  <AppTile :as="ItemDetail" :item="item" :hide-personal-note="true" class="px-3 py-4">
+  <AppTile
+    :as="ItemDetail"
+    :item="item"
+    :hide-personal-note="true"
+    :hide-review-stats="true"
+    class="px-3 py-4"
+  >
     <template v-if="chosen !== null">
       <dt>Ton choix</dt>
       <dd :lang="answerLang">{{ chosen }}</dd>

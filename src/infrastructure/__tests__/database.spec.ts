@@ -14,6 +14,7 @@ import {
   addToStudyList,
   hasUserData,
   loadSessionReviews,
+  loadCardReviews,
   loadCards,
   loadFinishedSessions,
   loadLatestSession,
@@ -556,6 +557,19 @@ describe('user data replacement', () => {
     ])
   })
 
+  it('loads the reviews of the given cards only', async () => {
+    await saveReview(review('kanji:一:meaning', new Date(2026, 10, 29, 14, 0)))
+    await saveReview(review('kanji:二:meaning', new Date(2026, 10, 29, 14, 1)))
+    await saveReview(review('word:1:jp_fr', new Date(2026, 10, 29, 14, 2)))
+
+    const reviews = await loadCardReviews(['kanji:一:meaning', 'word:1:jp_fr'])
+
+    expect(reviews.map(({ cardKey }) => cardKey).sort()).toEqual([
+      'kanji:一:meaning',
+      'word:1:jp_fr',
+    ])
+  })
+
   it('replaces the personal notes of a card, its history and other cards untouched', async () => {
     const history = { cardKey: 'kanji:持:meaning', text: 'Historique : 5:L- sens' }
     const otherCard = { cardKey: 'kanji:言:meaning', text: 'other card' }
@@ -622,6 +636,36 @@ describe('study list', () => {
     expect(await loadStudyListKeys(['kanji:一:meaning', 'kanji:二:meaning'])).toEqual(
       new Set(['kanji:一:meaning']),
     )
+  })
+})
+
+describe('database upgrade to version 9', () => {
+  it('keeps every review and reads them by card', async () => {
+    db.close()
+    await Dexie.delete('tango')
+    const version8 = new Dexie('tango')
+    version8.version(1).stores({ reviews: '++id, studyDay' })
+    version8.version(2).stores({ cards: 'cardKey, due' })
+    version8.version(3).stores({ notes: '++id, cardKey' })
+    version8.version(4).stores({})
+    version8.version(5).stores({ sessions: 'id', reviews: '++id, studyDay, sessionId' })
+    version8.version(6).stores({ sessions: 'id, startedAt' })
+    version8.version(7).stores({ settings: '' })
+    version8.version(8).stores({ studyList: 'cardKey' })
+    const answeredAt = new Date(2026, 10, 29, 14, 1)
+    const stored = [
+      { ...review('kanji:一:meaning', answeredAt), studyDay: '2026-11-29' },
+      { ...review('kanji:二:meaning', answeredAt), studyDay: '2026-11-29' },
+    ]
+    await version8.table('reviews').bulkAdd(stored)
+    version8.close()
+
+    await db.open()
+
+    expect(await db.reviews.count()).toBe(2)
+    expect(await loadCardReviews(['kanji:一:meaning'])).toEqual([
+      expect.objectContaining(review('kanji:一:meaning', answeredAt)),
+    ])
   })
 })
 
