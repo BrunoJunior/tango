@@ -31,8 +31,9 @@ test('home shows the new cards of the whole day before Réviser; the tile opens 
   // The Réviser tile shows the session that would start, by kind (D87, D128).
   const review = page.getByRole('button', { name: 'Réviser (12 / 30)', exact: true })
   await expect(review).toContainText('12 / 30')
-  await expect(review).toContainText('Kanji : 8')
-  await expect(review).toContainText('Mots : 4')
+  // Short of room, the new words come before the new kanji (D138).
+  await expect(review).toContainText('Kanji : 2')
+  await expect(review).toContainText('Mots : 10')
   // Before the button.
   const tileBox = await tile.boundingBox()
   const buttonBox = await page.getByRole('button', { name: /^Réviser/ }).boundingBox()
@@ -47,7 +48,7 @@ test('home shows the new cards of the whole day before Réviser; the tile opens 
     .getByRole('region', { name: 'Nouvelles cartes, dans l’ordre de priorité' })
     .locator(':scope > div')
     .first()
-  await expect(firstSheet).toContainText('Kanji')
+  await expect(firstSheet).toContainText('Vocabulaire')
   await expect(firstSheet).toContainText('nouveau')
   await expect(firstSheet.getByText('Ajouter une note')).toBeVisible()
 

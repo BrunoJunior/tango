@@ -143,7 +143,7 @@ test('a backup restores the answered card and its review, every date a Date', as
 })
 
 test('a backup restores the personal list (D131)', async ({ page, browser, baseURL }, testInfo) => {
-  // The session keeps its priority order, so the first question is a kanji (言), never a word.
+  // The session keeps its priority order, so the first question is the first new word (D138).
   await page.addInitScript(() => {
     Math.random = () => 0.999
   })
@@ -172,7 +172,7 @@ test('a backup restores the personal list (D131)', async ({ page, browser, baseU
   )
   await freshPage.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(freshPage.getByRole('region', { name: 'Ma liste', exact: true })).toContainText(
-    'Kanji : 1',
+    'Mots : 1',
   )
   await freshContext.close()
 })

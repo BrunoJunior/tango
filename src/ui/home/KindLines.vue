@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { KindCounts } from '../../application/session.ts'
 
-/** One line per kind with items, in priority order, on the home tiles (D128). */
+/** One line per kind with items, in a fixed display order, on the home tiles (D128). */
 const props = defineProps<{ counts: KindCounts }>()
 
 const KIND_NAMES: Readonly<Record<keyof KindCounts, string>> = {

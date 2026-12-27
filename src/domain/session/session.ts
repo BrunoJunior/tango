@@ -61,13 +61,14 @@ export type SessionItem<K, W> = KanjiItem<K> | WordItem<W>
 
 /**
  * Items of a new session, in priority order: the due kanji and word cards together, most overdue
- * first, then the new kanji (introduction order), the new words (CSV order, unlocked by the given
- * cards: the statuses at session start), the new fr_jp items (CSV order, words whose jp_fr card
- * is known or better, D102) and the new reading items (CSV order, words in kanji with a jp_fr card,
- * D117), each within what is left of its daily quota. Capped at the smaller of the room left
- * today (the daily review limit less the `answeredToday` answers of normal sessions, D127) and the
- * maximum session size: the due cards fill it first, the new items share what is left once (D62);
- * empty once the limit is reached. Quotas, limit and cap come from the settings (D88). One facet
+ * first, then the new words (CSV order, unlocked by the given cards: the statuses at session
+ * start), the new fr_jp items (CSV order, words whose jp_fr card is known or better, D102), the
+ * new reading items (CSV order, words in kanji with a jp_fr card, D117) and the new kanji
+ * (introduction order), each within what is left of its daily quota. Capped at the smaller of the
+ * room left today (the daily review limit less the `answeredToday` answers of normal sessions,
+ * D127) and the maximum session size: the due cards fill it first, the new words, fr_jp items and
+ * readings share what is left once (D62), the new kanji take the rest (D138); empty once the
+ * limit is reached. Quotas, limit and cap come from the settings (D88). One facet
  * per word: of several due facets, the one reviewed least recently (D103), and none on the study
  * day another facet of the word was reviewed (D116). Cards of unknown items are ignored.
  */
@@ -120,10 +121,10 @@ export function sessionSize<K extends RankedKanji, W extends UnlockableWord>(
 }
 
 /**
- * The new items still offered over the study day, in priority order (new kanji, words, fr_jp items,
- * then readings): what is left of each daily quota, within the room the daily review limit leaves
- * after the due reviews, shared like a session (D62, D127). Not cut by the maximum session size:
- * the sessions of the day offer them all (D128). Empty when the due reviews fill the room.
+ * The new items still offered over the study day, in priority order (new words, fr_jp items,
+ * readings, then kanji, D138): what is left of each daily quota, within the room the daily review
+ * limit leaves after the due reviews, shared like a session (D62, D127).
+ * Not cut by the maximum session size: the sessions of the day offer them all (D128). Empty when the due reviews fill the room.
  */
 export function newItemsToday<K extends RankedKanji, W extends UnlockableWord>(
   kanji: readonly K[],
@@ -337,12 +338,17 @@ function failedMore(own: FacetCard, other: FacetCard): boolean {
   return gap < 0 || (gap === 0 && reviewedFirst(own, other))
 }
 
-/** The due items first, at most `max`, then the new items in the room left. */
+/**
+ * The due items first, at most `max`, then the new vocabulary and readings shared in the room left,
+ * then the new kanji in what they leave (D138).
+ */
 function capped<T>({ due, newKanji, newWords, newFrJp, newReading }: OnOffer<T>, max: number): T[] {
   const kept = due.slice(0, max)
-  const kinds = [newKanji, newWords, newFrJp, newReading]
-  const counts = shareRoom(max - kept.length, kinds)
-  return [...kept, ...kinds.flatMap((kind, index) => kind.slice(0, counts[index]))]
+  const room = max - kept.length
+  const kinds = [newWords, newFrJp, newReading]
+  const counts = shareRoom(room, kinds)
+  const vocabulary = kinds.flatMap((kind, index) => kind.slice(0, counts[index]))
+  return [...kept, ...vocabulary, ...newKanji.slice(0, room - vocabulary.length)]
 }
 
 /**
@@ -468,7 +474,7 @@ function reviewedToday(card: Card, now: Date): boolean {
 
 // How many items of each kind fit in the room: in proportion to what each kind offers, so that none
 // starves when room is short (D62). Each kind takes its share rounded down; the places left go to
-// the largest remainders, a tie to the earliest kind: kanji, words, fr_jp, then readings (D127).
+// the largest remainders, a tie to the earliest kind: words, fr_jp, then readings (D127, D138).
 function shareRoom(room: number, kinds: readonly (readonly unknown[])[]): number[] {
   const offered = kinds.reduce((sum, kind) => sum + kind.length, 0)
   if (offered <= room) return kinds.map((kind) => kind.length)
