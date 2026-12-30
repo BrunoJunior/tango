@@ -45,6 +45,11 @@ test('no screen breaks the Content Security Policy (D146)', async ({ page }) => 
     await page.goto(`/#${screen}`)
     await expect(page.getByRole('heading', { level: 2 }).first()).toBeVisible()
   }
+  // The last screen is the backup one: its gzip export downloads through a blob: link.
+  await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
+  ])
 
   expect(violations).toEqual([])
 })
