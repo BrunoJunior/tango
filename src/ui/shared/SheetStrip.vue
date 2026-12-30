@@ -85,7 +85,9 @@ async function show(index: number): Promise<void> {
       aria-live="polite"
       class="order-first basis-full text-center @min-[20rem]:order-none @min-[20rem]:basis-auto"
     >
-      {{ position + 1 }} / {{ items.length }}
+      <!-- Announced with its context; shown short, to fit between the buttons (D144, D145). -->
+      <span class="sr-only">Fiche {{ position + 1 }} sur {{ items.length }}</span>
+      <span aria-hidden="true">{{ position + 1 }} / {{ items.length }}</span>
     </p>
     <AppButton
       class="ml-auto"

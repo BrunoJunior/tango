@@ -176,7 +176,7 @@ async function onSave(): Promise<void> {
       </AppTile>
       <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
     </form>
-    <p v-if="status" role="status">{{ status }}</p>
+    <p role="status" class="empty:sr-only">{{ status }}</p>
     <p v-if="error && !errorKey" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>
     <!-- Last: a screen opened now and then, pushed above Settings (D84). -->
     <section aria-labelledby="backup">

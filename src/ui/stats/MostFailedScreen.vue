@@ -24,6 +24,7 @@ const items = ref<readonly MostFailedItem[] | null>(null)
 const error = ref<string | null>(null)
 /** A session can be resumed from home: no other starts (D79). */
 const inProgress = ref(false)
+const IN_PROGRESS = 'Une session est en cours : reprends-la depuis l’accueil.'
 
 onMounted(async () => {
   try {
@@ -70,10 +71,8 @@ async function start(): Promise<void> {
 <template>
   <HeaderScreen title="Les plus ratés">
     <template v-if="items && items.length > 0">
-      <p v-if="inProgress" role="status">
-        Une session est en cours : reprends-la depuis l’accueil.
-      </p>
-      <AppButton v-else type="button" variant="primary" :disabled="busy" @click="start">
+      <p role="status" class="empty:sr-only">{{ inProgress ? IN_PROGRESS : '' }}</p>
+      <AppButton v-if="!inProgress" type="button" variant="primary" :disabled="busy" @click="start">
         Réviser les plus ratés ({{ items.length }})
       </AppButton>
       <SheetStrip v-slot="{ item }" :items="items" label="Éléments, du plus oublié au moins oublié">

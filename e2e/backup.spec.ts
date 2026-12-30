@@ -108,13 +108,15 @@ test('a backup restores the answered card and its review, every date a Date', as
   // Home keeps only what starts a review: export and imports live on the backup screen.
   await expect(page.getByRole('button', { name: 'Exporter une sauvegarde' })).toBeHidden()
   await openBackupScreen(page)
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Exporter une sauvegarde' }).click(),
-  ])
+  // In the page before the export, empty: only its text changes, which is announced (D145).
+  await expect(page.getByRole('status')).toBeEmpty()
+  const exportButton = page.getByRole('button', { name: 'Exporter une sauvegarde' })
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()])
   const fileName = download.suggestedFilename()
   expect(fileName).toMatch(/^tango-backup-\d{4}-\d{2}-\d{2}\.json$/u)
   await expect(page.getByRole('status')).toHaveText(`Sauvegarde exportée : ${fileName}.`)
+  // Never disabled while busy: the focus stays on it (D145).
+  await expect(exportButton).toBeFocused()
   const backupPath = testInfo.outputPath(fileName)
   await download.saveAs(backupPath)
 
@@ -190,7 +192,7 @@ test('a restore over existing data asks first, and changes nothing when declined
   await expect
     .poll(() => questions)
     .toEqual(['Données déjà existantes, êtes-vous sûr de vouloir les écraser ?'])
-  await expect(page.getByRole('status')).toBeHidden()
+  await expect(page.getByRole('status')).toBeEmpty()
   expect(await storedCardKeys(page)).toEqual([answered])
 
   page.once('dialog', (dialog) => void dialog.accept())

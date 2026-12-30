@@ -55,7 +55,7 @@ onUnmounted(closeSession)
     />
   </template>
   <template v-else-if="screen === 'end'">
-    <p class="my-5 text-center text-xl">Session terminée.</p>
+    <h2 class="my-5 text-center text-xl">Session terminée.</h2>
     <p v-if="score !== null" class="text-center text-score font-semibold text-accent">
       Note : {{ scoreText(score) }}
     </p>
