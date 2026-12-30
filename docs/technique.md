@@ -120,6 +120,7 @@ src/
     home/             # HomeScreen, ReviewTile, CountsTile, BackupReminderTile, KindLines, NewItemsScreen, StudyListScreen
     session/          # SessionScreen, QuestionScreen, CorrectionScreen, use-session.ts
     stats/            # StatsScreen, CompletionRings, JlptScreen, ItemSheetScreen, FacetScreen, FacetGridScreen,
+                      # CompletionGrid (grille fenêtrée, D148), grid-rows.ts,
                       # MostFailedScreen, DailyValuesScreen, ScoresScreen, AverageScreen
     search/           # SearchScreen, SearchResultsScreen, use-search.ts
     backup/           # BackupScreen
