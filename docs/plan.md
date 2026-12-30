@@ -38,6 +38,10 @@ Ajoutés en cours de sprint 9, livrés le 2026-12-04 : #122 revue de #120 et #12
 
 Ajouté en cours de sprint 9 (D134, analyse d'architecture du 2026-12-11) : lot de consolidation, avant le reste du sprint. #144 docs allégées → #145 garde-fous de livraison (reprend le point « deploy » de #117) → #146 SHA du build dans Paramètres → #147 rappel de sauvegarde après 7 jours. Puis #114 → #115 → reste de #117.
 
+Ajoutés en cours de sprint 9, livrés du 2026-12-12 au 2026-12-29 : #157 nouveaux mots et lectures avant les nouveaux kanji quand la place manque, #159 test des nouvelles cartes non répondues, #161 prochaine révision et taux de réussite sur les fiches, #163 arcs des anneaux de complétion, #165 pourcentage total au centre des anneaux, #167 détail de la complétion par facette, #169 alerte quand la réponse saisie est dans la mauvaise écriture, #152 test e2e instable de « Ma liste ». Revue des traductions par Kimiko (#153, rangs 1-50 du CSV).
+
+Périmètre gelé le 2026-12-30 : plus aucune issue n'entre dans le sprint 9 ; les nouvelles idées vont au sprint 10. Reste, dans l'ordre : #114 grand texte sans débordement → #115 focus, titre et annonces → #117 taille de sauvegarde et CSP (la vérification du déploiement est livrée par #145). Une issue après l'autre : #114 et #115 retouchent `SheetStrip.vue` et l'en-tête, #115 et #117 `BackupScreen.vue`, et la suite e2e ne tourne pas en parallèle (D108).
+
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
 Pourquoi cet ordre :
