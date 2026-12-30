@@ -35,8 +35,8 @@ export interface UserData {
 export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Partial<Settings> }
 
 /**
- * Largest backup file read: a bigger one is refused before reading, which would freeze or crash
- * the tab (D146).
+ * Largest backup file read, and largest decompressed content of a gzip one: a bigger one is
+ * refused before reading it whole, which would freeze or crash the tab (D146).
  */
 export const BACKUP_MAX_BYTES = 20 * 1024 * 1024
 
@@ -78,8 +78,9 @@ export function serializeBackup(userData: UserData, exportedAt: Date): string {
   return JSON.stringify({ version: BACKUP_VERSION, exportedAt, ...userData, sessions })
 }
 
+/** The exported file is gzip compressed (D146). */
 export function backupFileName(exportedAt: Date): string {
-  return `tango-backup-${studyDay(exportedAt)}.json`
+  return `tango-backup-${studyDay(exportedAt)}.json.gz`
 }
 
 /** Checks the whole backup file read by JSON.parse and turns it back into user data. */

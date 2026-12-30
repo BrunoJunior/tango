@@ -103,4 +103,4 @@
 | Ancien suivi | — | Progression suivie sur Claude.ai (`suivi_japonais.json`), importée une fois (`regles.md` §8) ; import retiré, `LegacyProgress` supprimé (D121) |
 | Ancien quiz | — | Quiz de l'existant : `1`, `2`, `3`, `3b`, `4`, `5` (`regles.md` §8) ; `LegacyQuiz` et `legacyQuizDate()` supprimés avec l'import (D121) |
 | Données utilisateur | `UserData` | Tables personnelles : cartes, révisions, notes de carte, sessions, « Ma liste », paramètres. Les données de référence n'en font pas partie (D20) |
-| Sauvegarde | `Backup` | Fichier JSON de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'écran Sauvegarde (`regles.md` §15, D56, D85) |
+| Sauvegarde | `Backup` | Fichier JSON compressé en gzip (`.json.gz`, D146) de toutes les données utilisateur, exporté (`exportBackup()`) puis restauré (`importBackup()`) depuis l'écran Sauvegarde (`regles.md` §15, D56, D85) |

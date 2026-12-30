@@ -1,4 +1,5 @@
 import { readFileSync, truncateSync, writeFileSync } from 'node:fs'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 
 const FIXTURE = 'e2e/fixtures/backup.json'
@@ -113,12 +114,17 @@ test('a backup restores the answered card and its review, every date a Date', as
   const exportButton = page.getByRole('button', { name: 'Exporter une sauvegarde' })
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()])
   const fileName = download.suggestedFilename()
-  expect(fileName).toMatch(/^tango-backup-\d{4}-\d{2}-\d{2}\.json$/u)
+  expect(fileName).toMatch(/^tango-backup-\d{4}-\d{2}-\d{2}\.json\.gz$/u)
   await expect(page.getByRole('status')).toHaveText(`Sauvegarde exportée : ${fileName}.`)
   // Never disabled while busy: the focus stays on it (D145).
   await expect(exportButton).toBeFocused()
   const backupPath = testInfo.outputPath(fileName)
   await download.saveAs(backupPath)
+  // Gzip compressed (D146): the same JSON inside.
+  const exported = JSON.parse(gunzipSync(readFileSync(backupPath)).toString('utf8')) as {
+    version: number
+  }
+  expect(exported.version).toBeGreaterThan(0)
 
   // A fresh browser profile: an empty database, as on a reset phone.
   const freshContext = await browser.newContext({ baseURL })
@@ -256,6 +262,33 @@ test('a backup over 20 MB is refused before reading, and writes nothing (D146)',
   // Read, its zero bytes would be refused as unreadable JSON instead.
   await expect(page.getByRole('alert')).toHaveText(
     'Fichier trop volumineux : 20 Mo au plus. Rien n’a été importé.',
+  )
+  expect(await storedCardKeys(page)).toEqual([answered])
+})
+
+test('a gzip backup over 20 MB once decompressed, or corrupt, is refused and writes nothing (D146)', async ({
+  page,
+}) => {
+  const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
+  // About 20 kB on disk: only the decompressed size can catch it.
+  await backupFileInput(page).setInputFiles({
+    name: 'tango-backup-bomb.json.gz',
+    mimeType: 'application/gzip',
+    buffer: gzipSync(Buffer.alloc(20 * 1024 * 1024 + 1, ' ')),
+  })
+  await expect(page.getByRole('alert')).toHaveText(
+    'Fichier de sauvegarde invalide : plus de 20 Mo une fois décompressé. Rien n’a été importé.',
+  )
+
+  const truncated = gzipSync(readFileSync(FIXTURE)).subarray(0, 40)
+  await backupFileInput(page).setInputFiles({
+    name: 'tango-backup-corrupt.json.gz',
+    mimeType: 'application/gzip',
+    buffer: truncated,
+  })
+  await expect(page.getByRole('alert')).toHaveText(
+    'Fichier de sauvegarde invalide : archive gzip illisible. Rien n’a été importé.',
   )
   expect(await storedCardKeys(page)).toEqual([answered])
 })

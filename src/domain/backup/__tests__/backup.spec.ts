@@ -164,7 +164,7 @@ describe('serializeBackup', () => {
 
 describe('backupFileName', () => {
   it('names the file after the study day of the export', () => {
-    expect(backupFileName(exportedAt)).toBe('tango-backup-2026-11-30.json')
+    expect(backupFileName(exportedAt)).toBe('tango-backup-2026-11-30.json.gz')
   })
 })
 

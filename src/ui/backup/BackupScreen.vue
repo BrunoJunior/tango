@@ -30,7 +30,8 @@ async function onBackupFile(event: Event): Promise<void> {
   // Cleared so that picking the same file again still fires a change.
   input.value = ''
   if (!file) return
-  // Checked before reading: a huge file would freeze or crash the tab (D146).
+  // Checked before reading: a huge file would freeze or crash the tab; a gzip one's content is
+  // checked again while it decompresses (D146).
   if (file.size > BACKUP_MAX_BYTES) {
     fileStatus.value = null
     fileError.value = `Fichier trop volumineux : ${BACKUP_MAX_BYTES / 1024 / 1024} Mo au plus. Rien n’a été importé.`
@@ -38,9 +39,7 @@ async function onBackupFile(event: Event): Promise<void> {
   }
   await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
     try {
-      const restored = await importBackup(await file.text(), () =>
-        window.confirm(OVERWRITE_QUESTION),
-      )
+      const restored = await importBackup(file, () => window.confirm(OVERWRITE_QUESTION))
       if (!restored) return
       // A version 4 or 5 file has no theme: the stored one, shown, stays (D107).
       if (restored.settings?.theme) applyTheme(restored.settings.theme)
@@ -76,7 +75,7 @@ async function onExport(): Promise<void> {
 }
 
 function download({ name, content }: BackupFile): void {
-  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  const url = URL.createObjectURL(content)
   const link = document.createElement('a')
   link.href = url
   link.download = name
@@ -115,7 +114,7 @@ function count(value: number, noun: string): string {
       Restaurer une sauvegarde
       <input
         type="file"
-        accept="application/json,.json"
+        accept="application/json,.json,application/gzip,application/x-gzip,.gz"
         class="border-dashed"
         :disabled="busy"
         @change="onBackupFile"

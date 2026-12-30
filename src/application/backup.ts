@@ -1,4 +1,5 @@
 import {
+  BACKUP_MAX_BYTES,
   backupFileName,
   parseBackup,
   serializeBackup,
@@ -6,19 +7,28 @@ import {
 } from '../domain/backup/backup.ts'
 import { isBackupDue } from '../domain/backup/backup-reminder.ts'
 import { hasUserData, loadUserData, replaceUserData } from '../infrastructure/database.ts'
+import {
+  CorruptGzipError,
+  DecompressedTooLargeError,
+  gzip,
+  readMaybeGzippedText,
+} from '../infrastructure/gzip.ts'
 import { loadLastExport, saveLastExport } from '../infrastructure/last-export.ts'
-import { parseImportedFile } from './imported-file.ts'
+import { InvalidFileError, parseImportedFile } from './imported-file.ts'
 
 export { BACKUP_MAX_BYTES } from '../domain/backup/backup.ts'
 
 export interface BackupFile {
   readonly name: string
-  readonly content: string
+  readonly content: Blob
 }
 
-/** Every user table in a JSON file; reference data is never exported (D20). */
+/** Every user table in a gzip compressed JSON file; reference data is never exported (D20, D146). */
 export async function exportBackup(now: Date): Promise<BackupFile> {
-  return { name: backupFileName(now), content: serializeBackup(await loadUserData(), now) }
+  return {
+    name: backupFileName(now),
+    content: await gzip(serializeBackup(await loadUserData(), now)),
+  }
 }
 
 /**
@@ -49,15 +59,32 @@ export async function loadBackupReminder(now: Date): Promise<BackupReminder | nu
 }
 
 /**
- * Restores a backup. The file is checked in full before anything is asked or written; stored
- * data is replaced only if `confirmOverwrite` agrees (D45). Null when declined.
+ * Restores a backup, gzip compressed or plain JSON. The file is checked in full before anything is
+ * asked or written; stored data is replaced only if `confirmOverwrite` agrees (D45). Null when
+ * declined.
  */
 export async function importBackup(
-  fileContent: string,
+  file: Blob,
   confirmOverwrite: () => boolean,
 ): Promise<RestoredData | null> {
-  const userData = parseImportedFile(fileContent, parseBackup)
+  const userData = parseImportedFile(await readBackupText(file), parseBackup)
   if ((await hasUserData()) && !confirmOverwrite()) return null
   await replaceUserData(userData)
   return userData
+}
+
+async function readBackupText(file: Blob): Promise<string> {
+  try {
+    return await readMaybeGzippedText(file, BACKUP_MAX_BYTES)
+  } catch (error) {
+    if (error instanceof DecompressedTooLargeError) {
+      throw new InvalidFileError(
+        `plus de ${BACKUP_MAX_BYTES / 1024 / 1024} Mo une fois décompressé`,
+        { cause: error },
+      )
+    }
+    if (error instanceof CorruptGzipError)
+      throw new InvalidFileError('archive gzip illisible', { cause: error })
+    throw error
+  }
 }
