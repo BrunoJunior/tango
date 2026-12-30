@@ -28,7 +28,7 @@ Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identi
 
 Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour) → #103 lectures longues des kanji.
 
-Sprints 1 à 8 terminés.
+Sprints 1 à 9 terminés.
 
 Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous Paramètres → #105 recherche → #110 retrait de l'import de l'ancien suivi.
 
@@ -41,6 +41,10 @@ Ajouté en cours de sprint 9 (D134, analyse d'architecture du 2026-12-11) : lot 
 Ajoutés en cours de sprint 9, livrés du 2026-12-12 au 2026-12-29 : #157 nouveaux mots et lectures avant les nouveaux kanji quand la place manque, #159 test des nouvelles cartes non répondues, #161 prochaine révision et taux de réussite sur les fiches, #163 arcs des anneaux de complétion, #165 pourcentage total au centre des anneaux, #167 détail de la complétion par facette, #169 alerte quand la réponse saisie est dans la mauvaise écriture, #152 test e2e instable de « Ma liste ». Revue des traductions par Kimiko (#153, rangs 1-50 du CSV).
 
 Périmètre gelé le 2026-12-30 : plus aucune issue n'entre dans le sprint 9 ; les nouvelles idées vont au sprint 10. Reste, dans l'ordre : #114 grand texte sans débordement → #115 focus, titre et annonces → #117 taille de sauvegarde et CSP (la vérification du déploiement est livrée par #145). Une issue après l'autre : #114 et #115 retouchent `SheetStrip.vue` et l'en-tête, #115 et #117 `BackupScreen.vue`, et la suite e2e ne tourne pas en parallèle (D108).
+
+Sprint 9 terminé et déployé le 2026-12-30 : #114 → #115 → #117 dans cet ordre, plus #175, régression de #114 vue au test sur téléphone (position de la bande des fiches recentrée). TalkBack et CSP vérifiés sur téléphone par l'utilisateur, sauf une session en mode avion.
+
+Sprint 10, objectif à définir. Déjà dedans : #178 sauvegarde compressée (gzip, environ 1 Mo au 2026-12-30, exportée chaque jour), #179 focus gardé sur les contrôles pendant un enregistrement (suite de #115).
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
