@@ -93,7 +93,8 @@ defineExpose({ saving, saveUnsaved })
     <form class="mt-3 flex flex-col gap-3" novalidate @submit.prevent="save">
       <label>
         Ta note
-        <span class="whitespace-nowrap">({{ NOTE_MAX_LENGTH }} caractères au plus)</span>
+        <!-- Kept whole on its line; wraps only when wider than the line (large text sizes). -->
+        <span class="inline-block">({{ NOTE_MAX_LENGTH }} caractères au plus)</span>
         <!-- Grows with the note: a scrolled field would hide its first lines. Offset: the focus
              ring would otherwise hide the error border of the refused field. -->
         <textarea

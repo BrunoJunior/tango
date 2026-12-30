@@ -17,19 +17,23 @@ const tone = computed(() => FACET_TONES[props.item.kind === 'kanji' ? 'meaning' 
 </script>
 
 <template>
+  <!-- Sizes in px, text included: in rem, at 200 % text size on 320 px, the two ribbons met over
+       the heading (D144). The corner keeps the tile's radius. -->
   <div
     v-if="item.status === 'new'"
-    class="pointer-events-none absolute top-0 left-0 size-20 overflow-hidden rounded-tl-tile"
+    class="pointer-events-none absolute top-0 left-0 size-[80px] overflow-hidden rounded-tl-tile"
   >
     <span
-      class="absolute top-5 -left-8 w-32 -rotate-45 bg-new-ribbon py-0.5 text-center text-ribbon font-semibold text-on-new-ribbon"
+      class="absolute top-[20px] -left-[32px] w-[128px] -rotate-45 bg-new-ribbon py-[2px] text-center text-ribbon font-semibold text-on-new-ribbon"
     >
       Nouveau
     </span>
   </div>
-  <div class="pointer-events-none absolute top-0 right-0 size-20 overflow-hidden rounded-tr-tile">
+  <div
+    class="pointer-events-none absolute top-0 right-0 size-[80px] overflow-hidden rounded-tr-tile"
+  >
     <span
-      class="absolute top-5 -right-8 w-32 rotate-45 py-0.5 text-center text-ribbon font-semibold text-on-accent"
+      class="absolute top-[20px] -right-[32px] w-[128px] rotate-45 py-[2px] text-center text-ribbon font-semibold text-on-accent"
       :class="tone.background"
     >
       {{ item.kind === 'kanji' ? 'Kanji' : 'Vocabulaire' }}

@@ -109,33 +109,36 @@ async function leave(action: () => void): Promise<void> {
     Ajouter à ma liste
   </AppButton>
   <p v-if="addError" role="alert" class="text-error">{{ addError }}</p>
-  <div class="mt-auto grid grid-cols-2 gap-3 pb-2">
-    <template v-if="claim === 'know' && !matched">
+  <!-- Narrower than 14rem (large text sizes), one button per line: a half is too narrow. -->
+  <div class="@container mt-auto pb-2">
+    <div class="grid gap-3 @min-[14rem]:grid-cols-2">
+      <template v-if="claim === 'know' && !matched">
+        <AppButton
+          type="button"
+          variant="primary"
+          :disabled="busy || savingNote"
+          @click="leave(() => emit('checked', true))"
+        >
+          J'avais juste
+        </AppButton>
+        <AppButton
+          type="button"
+          :disabled="busy || savingNote"
+          @click="leave(() => emit('checked', false))"
+        >
+          J'avais faux
+        </AppButton>
+      </template>
       <AppButton
+        v-else
         type="button"
         variant="primary"
-        :disabled="busy || savingNote"
-        @click="leave(() => emit('checked', true))"
+        class="col-span-full"
+        :disabled="savingNote"
+        @click="leave(() => emit('next'))"
       >
-        J'avais juste
+        Suivant
       </AppButton>
-      <AppButton
-        type="button"
-        :disabled="busy || savingNote"
-        @click="leave(() => emit('checked', false))"
-      >
-        J'avais faux
-      </AppButton>
-    </template>
-    <AppButton
-      v-else
-      type="button"
-      variant="primary"
-      class="col-span-full"
-      :disabled="savingNote"
-      @click="leave(() => emit('next'))"
-    >
-      Suivant
-    </AppButton>
+    </div>
   </div>
 </template>
