@@ -19,17 +19,7 @@ const FIRST_LOAD_MAX_KO = 350
  * Screens not at target yet, by case, with the issue that works on them: their score must stay
  * under target (the entry is removed when the issue lands), the others must reach it.
  */
-const KNOWN_GAPS: Readonly<Record<string, string>> = {
-  'first load size': '#182',
-  ...Object.fromEntries(
-    ['first', 'repeat'].flatMap((visit) =>
-      ['JLPT grid', 'kanji grid', 'JP → FR grid', 'FR → JP grid', 'reading grid'].map((screen) => [
-        `${visit}: ${screen}`,
-        '#183',
-      ]),
-    ),
-  ),
-}
+const KNOWN_GAPS: Readonly<Record<string, string>> = { 'first load size': '#182' }
 
 test('the EcoIndex formula gives the value of the reference implementation', () => {
   // README of the ecoindex python package: 100 elements, 100 requests, 100 Ko give B, 72.

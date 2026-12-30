@@ -127,7 +127,7 @@ test('the JLPT sub-screen shows every kanji of each level as a square that opens
   await page.getByRole('link', { name: 'Statistiques' }).click()
   await page.getByRole('link', { name: 'Complétion JLPT', exact: true }).click()
 
-  // A square per kanji of the level, named by the kanji and its status (D133).
+  // A block per level, which tells its kanji count (D133).
   const levels = [
     ['N5', 'N5'],
     ['N4', 'N4'],
@@ -138,8 +138,24 @@ test('the JLPT sub-screen shows every kanji of each level as a square that opens
   ] as const
   for (const [name, level] of levels) {
     const block = page.getByRole('region', { name, exact: true })
-    await expect(block.getByRole('listitem')).toHaveCount(total(level))
+    await expect(block.getByText(new RegExp(`^\\d+ / ${total(level)} \\(`))).toBeVisible()
   }
+  // A square per kanji, only those near the viewport drawn: N1 once scrolled to (D148).
+  const n1 = page.getByRole('region', { name: 'N1', exact: true })
+  await expect(n1.getByRole('link')).toHaveCount(0)
+  await n1.getByRole('heading').scrollIntoViewIfNeeded()
+  await expect(n1.getByRole('link').first()).toBeVisible()
+  // Back from the sheet of a square far down, the square is drawn again and focused (D133).
+  const farSquare = page.getByRole('link', {
+    name: (await n1.getByRole('link').first().getAttribute('aria-label')) ?? '',
+    exact: true,
+  })
+  await farSquare.click()
+  await expect(page.getByRole('heading', { name: 'Fiche du kanji', level: 2 })).toBeVisible()
+  await page.goBack()
+  await expect(farSquare).toBeFocused()
+  await expect(farSquare).toBeInViewport()
+  await page.evaluate(() => scrollTo(0, 0))
   // Mastered, known, in progress, then the new ones.
   const n5 = page.getByRole('region', { name: 'N5', exact: true }).getByRole('link')
   await expect(n5.nth(0)).toHaveAccessibleName('見, assimilé')
@@ -270,15 +286,21 @@ test('the facet tile shows a ring per facet and opens a grid per facet, whose it
   // The grid of a facet: every word as a button, mastered first, by CSV rank (#167).
   await facetTiles.nth(1).click()
   await expect(page.getByRole('heading', { name: 'JP → FR', level: 2 })).toBeVisible()
-  await expect(page.getByRole('listitem')).toHaveCount(words.length)
-  const buttons = page.getByRole('listitem').getByRole('link')
+  await expect(page.getByText(new RegExp(`^60 / ${words.length} \\(`))).toBeVisible()
+  const buttons = page.getByRole('link', { name: /, (nouveau|vu|en cours|connu|assimilé)$/ })
   await expect(buttons.nth(0)).toHaveAccessibleName(/, assimilé$/)
   await expect(buttons.nth(40)).toHaveAccessibleName(/, connu$/)
   await expect(buttons.nth(60)).toHaveAccessibleName(/, en cours$/)
-  await expect(buttons.nth(80)).toHaveAccessibleName(/, nouveau$/)
+  const button = page.getByRole('link', {
+    name: (await buttons.nth(40).getAttribute('aria-label')) ?? '',
+    exact: true,
+  })
+  // The new ones next, drawn once scrolled to (D148).
+  await page.evaluate(() => scrollBy(0, innerHeight))
+  await expect(page.getByRole('link', { name: /, nouveau$/ }).first()).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 0))
 
   // A button opens the sheet of the word, alone; back returns the focus to it.
-  const button = buttons.nth(40)
   await button.click()
   await expect(page.getByRole('heading', { name: 'Fiche du mot', level: 2 })).toBeVisible()
   await expect(page.getByRole('definition').filter({ hasText: /^connu$/ })).toBeVisible()

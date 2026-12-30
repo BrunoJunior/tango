@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   completionText,
@@ -8,6 +8,7 @@ import {
   type LevelGrid,
 } from '../../application/stats.ts'
 import AppTile from '../shared/AppTile.vue'
+import CompletionGrid from './CompletionGrid.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import { STATUS_LABELS } from '../shared/status-labels.ts'
 import { JLPT_SQUARE_TONES } from '../shared/tones.ts'
@@ -18,23 +19,12 @@ const grid = ref<readonly LevelGrid[] | null>(null)
 const error = ref<string | null>(null)
 const sheetState = subScreenState()
 
-/**
- * The kanji whose sheet back just left, from the entry ahead in the history: its square gets the
- * focus, so that the page scrolls back to it (D133).
- */
+/** The kanji whose sheet back just left: its square gets the focus, the page scrolls to it (D133). */
 const returnedCharacter = returnedFrom('/stats/jlpt/')
-let returnedSquare: HTMLElement | null = null
-
-function keepReturnedSquare(character: string, square: unknown): void {
-  if (character !== returnedCharacter) return
-  returnedSquare = (square as { $el?: HTMLElement } | null)?.$el ?? null
-}
 
 onMounted(async () => {
   try {
     grid.value = await loadJlptGrid()
-    await nextTick()
-    returnedSquare?.focus()
   } catch (cause) {
     console.error(cause)
     error.value = 'Impossible de calculer les statistiques.'
@@ -65,25 +55,25 @@ onMounted(async () => {
           {{ jlptLevelName(level.level) }}
         </h3>
         <p>{{ completionText(level) }}</p>
-        <!-- Squares on the solid tile: their text contrast is computed against it (D133). -->
-        <!-- As many columns as 44 px squares fit, stretched to the full width: no gap on the right. -->
-        <ul class="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1">
-          <li
-            v-for="{ character, status } in level.kanji"
-            :key="character"
-            class="rounded-control bg-tile-solid"
+        <!-- The tone on the solid tile colour: its text contrast is computed against it (D133). -->
+        <CompletionGrid
+          v-slot="{ item: { character, status } }"
+          :items="level.kanji"
+          :focus-index="level.kanji.findIndex((kanji) => kanji.character === returnedCharacter)"
+        >
+          <RouterLink
+            :to="{ name: 'jlptKanji', params: { character }, state: sheetState }"
+            class="flex rounded-control bg-tile-solid no-underline"
+            :aria-label="`${character}, ${STATUS_LABELS[status]}`"
           >
-            <RouterLink
-              :ref="(square) => keepReturnedSquare(character, square)"
-              :to="{ name: 'jlptKanji', params: { character }, state: sheetState }"
-              class="flex aspect-square items-center justify-center rounded-control no-underline"
+            <span
+              lang="ja"
+              class="flex aspect-square grow items-center justify-center rounded-control"
               :class="JLPT_SQUARE_TONES[jlptLevelName(level.level)][status]"
-              :aria-label="`${character}, ${STATUS_LABELS[status]}`"
+              >{{ character }}</span
             >
-              <span lang="ja">{{ character }}</span>
-            </RouterLink>
-          </li>
-        </ul>
+          </RouterLink>
+        </CompletionGrid>
       </AppTile>
     </template>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
