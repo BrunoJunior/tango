@@ -12,7 +12,7 @@ const SIZE_QUANTILES = [
   1876.08, 2142.06, 2465.37, 2866.31, 3401.59, 4155.73, 5400.08, 8037.54, 223212.26,
 ]
 
-/** Lower bound of each grade, best first. */
+/** Each grade needs a score strictly above its bound, best first, as the reference. */
 const GRADES = [
   ['A', 80],
   ['B', 70],
@@ -31,15 +31,18 @@ function quantile(table: readonly number[], value: number): number {
   return table.length - 1
 }
 
-/** Score out of 100 of a page of `dom` elements, `requests` requests and `sizeKo` Ko transferred. */
+/**
+ * Score out of 100, rounded, of a page of `dom` elements, `requests` requests and `sizeKo` Ko
+ * (1 Ko = 1000 bytes) transferred.
+ */
 export function ecoIndex(dom: number, requests: number, sizeKo: number): number {
   const weighted =
     3 * quantile(DOM_QUANTILES, dom) +
     2 * quantile(REQUEST_QUANTILES, requests) +
     quantile(SIZE_QUANTILES, sizeKo)
-  return 100 - (5 * weighted) / 6
+  return Math.round(100 - (5 * weighted) / 6)
 }
 
 export function ecoIndexGrade(score: number): string {
-  return GRADES.find(([, lower]) => score >= lower)?.[0] ?? 'G'
+  return GRADES.find(([, lower]) => score > lower)?.[0] ?? 'G'
 }

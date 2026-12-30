@@ -3,14 +3,16 @@ import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { ecoIndex, ecoIndexGrade } from './ecoindex.ts'
 
-// EcoIndex of each screen and gzip size of the build, against the targets of D147: A on every
-// screen once the service worker controls the page, at least B on a first visit, a first load
-// under 350 Ko gzip. GitHub Pages serves gzip: every size here is the gzip of the body. A screen
+// EcoIndex of each screen and gzip size of the build, against the targets of D147: grade A on
+// every screen once the service worker controls the page, at least B on a first visit, as the
+// reference grades them (GreenTracker), and a first load under 350 Ko gzip. GitHub Pages serves
+// gzip: every size here is the gzip of the body, in Ko of 1000 bytes as the reference. A screen
 // counts the requests of the page only, as GreenIT-Analysis does: the precache downloads of the
 // service worker are in the first load size of the build instead.
 
-const REPEAT_TARGET = 80
-const FIRST_TARGET = 70
+// Worst grade allowed; grade letters sort best first.
+const REPEAT_TARGET = 'A'
+const FIRST_TARGET = 'B'
 const FIRST_LOAD_MAX_KO = 350
 
 /**
@@ -31,12 +33,19 @@ const KNOWN_GAPS: Readonly<Record<string, string>> = {
 
 test('the EcoIndex formula gives the value of the reference implementation', () => {
   // README of the ecoindex python package: 100 elements, 100 requests, 100 Ko give B, 72.
-  expect(ecoIndex(100, 100, 100)).toBeCloseTo(72.02, 2)
-  expect(ecoIndexGrade(72.02)).toBe('B')
+  expect(ecoIndex(100, 100, 100)).toBe(72)
+  expect(ecoIndexGrade(72)).toBe('B')
+  // The ends of the scale: nothing at all, then past the last quantile of every table.
+  expect(ecoIndex(0, 0, 0)).toBe(100)
+  expect(ecoIndex(600_000, 4000, 230_000)).toBe(0)
+  // A grade needs a score strictly above its bound.
+  expect(ecoIndexGrade(81)).toBe('A')
+  expect(ecoIndexGrade(80)).toBe('B')
+  expect(ecoIndexGrade(5)).toBe('G')
 })
 
 /** Gzip Ko of each kind of built asset: today, plus a small margin, to catch a regression. */
-const ASSET_CEILINGS_KO = { js: 110, css: 8, kanji: 135, words: 185 }
+const ASSET_CEILINGS_KO = { js: 112, css: 8, kanji: 140, words: 190 }
 
 test('each kind of built asset stays under its gzip ceiling, the first load under its target', () => {
   const sizes = { js: 0, css: 0, kanji: 0, words: 0 }
@@ -45,7 +54,7 @@ test('each kind of built asset stays under its gzip ceiling, the first load unde
     // Not fetched by the app: GitHub Pages settings, and the SVG sources of the icons.
     if (!entry.isFile() || ['CNAME', '.nojekyll'].includes(entry.name)) continue
     if (entry.name.endsWith('.svg')) continue
-    const ko = gzipSync(readFileSync(`${entry.parentPath}/${entry.name}`)).length / 1024
+    const ko = gzipSync(readFileSync(`${entry.parentPath}/${entry.name}`)).length / 1000
     // Every other file is downloaded once on the first launch: by the page or the precache.
     firstLoad += ko
     if (!entry.parentPath.endsWith('assets')) continue
@@ -105,14 +114,14 @@ for (const visit of ['first', 'repeat'] as const) {
         dom,
         requests,
         ko: round(ko),
-        score: round(score),
+        score,
         grade: ecoIndexGrade(score),
       })
     }
     console.log(`EcoIndex, ${visit} visit:\n${markdownTable(rows)}`)
 
     const target = visit === 'repeat' ? REPEAT_TARGET : FIRST_TARGET
-    for (const { screen, score } of rows) checkTarget(`${visit}: ${screen}`, score >= target)
+    for (const { screen, grade } of rows) checkTarget(`${visit}: ${screen}`, grade <= target)
   })
 }
 
@@ -139,7 +148,7 @@ function trackNetwork(page: Page) {
     reset: () => void sizes.splice(0),
     totals: async () => {
       const all = await Promise.all(sizes)
-      return { requests: all.length, ko: all.reduce((sum, size) => sum + size, 0) / 1024 }
+      return { requests: all.length, ko: all.reduce((sum, size) => sum + size, 0) / 1000 }
     },
   }
 }
