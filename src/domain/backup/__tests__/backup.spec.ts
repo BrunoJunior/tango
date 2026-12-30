@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { backupFileName, parseBackup, serializeBackup, type UserData } from '../backup.ts'
 import { reviewCard } from '../../card/card.ts'
+import { HISTORY_NOTE_PREFIX, NOTE_MAX_LENGTH } from '../../card/card-note.ts'
 import { DEFAULT_SETTINGS } from '../../settings/settings.ts'
 
 const firstAnswer = new Date(2026, 10, 28, 19, 0)
@@ -561,8 +562,20 @@ describe('parseBackup', () => {
   it.each([
     [{ cardKey: 'kanji:言' }, '« cardKey » : clé de carte invalide « kanji:言 »'],
     [{ text: ' ' }, '« text » : texte attendu'],
+    [
+      { text: 'a'.repeat(NOTE_MAX_LENGTH + 1) },
+      `« text » : ${NOTE_MAX_LENGTH} caractères au plus, ${NOTE_MAX_LENGTH + 1} trouvés`,
+    ],
   ])('rejects a note with %o', (note, message) => {
     expect(() => parseBackup(backupFile({ note }))).toThrow(new Error(`note n° 1 : ${message}`))
+  })
+
+  it(`accepts a personal note of ${NOTE_MAX_LENGTH} characters and a longer history`, () => {
+    const personal = 'a'.repeat(NOTE_MAX_LENGTH)
+    const history = `${HISTORY_NOTE_PREFIX}${'1:L+ '.repeat(NOTE_MAX_LENGTH)}`
+
+    expect(parseBackup(backupFile({ note: { text: personal } })).notes[0]?.text).toBe(personal)
+    expect(parseBackup(backupFile({ note: { text: history } })).notes[0]?.text).toBe(history)
   })
 
   it.each([

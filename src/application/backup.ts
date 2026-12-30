@@ -9,6 +9,8 @@ import { hasUserData, loadUserData, replaceUserData } from '../infrastructure/da
 import { loadLastExport, saveLastExport } from '../infrastructure/last-export.ts'
 import { parseImportedFile } from './imported-file.ts'
 
+export { BACKUP_MAX_BYTES } from '../domain/backup/backup.ts'
+
 export interface BackupFile {
   readonly name: string
   readonly content: string

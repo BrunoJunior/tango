@@ -78,7 +78,7 @@ Code : `src/domain/backup/` (`serializeBackup`, `parseBackup`, `validation.ts`),
 - Format, version 9 (D131) : `{ "version": 9, "exportedAt", "cards", "reviews", "notes", "sessions", "studyList", "settings" }`. Champs des tables ci-dessus, sans `id` ni `studyDay` pour les révisions et les notes (régénérés à l'import) ; sessions sans `questions` (D80). Dates au format ISO de `JSON.stringify`.
 - Rappel sur l'accueil (D137) : date du dernier export dans `localStorage` (`tango.lastExport`, `src/infrastructure/last-export.ts`), hors base et hors format ; `isBackupDue` (`src/domain/backup/backup-reminder.ts`), `loadBackupReminder` et `recordExport` (`application/backup.ts`).
 - Versions 1 à 8 encore restaurables : chaque version précédente n'a pas le champ ou la table ajoutée par la suivante (`lastRating` en 2, `sessions` en 3, `settings` en 4, `dailyNewFrJp` en 5, `theme` en 6, `dailyNewReading` en 7, `dailyMaxReviews` en 8, `studyList` en 9) ; un réglage absent garde la valeur enregistrée, une liste absente est vidée (D91, D104, D107, D117, D127, D131).
-- Import : tout le fichier est validé avant toute question ou écriture, aucune clé inconnue. Une date doit être exactement au format ISO de l'export et redevient un `Date` avant l'écriture : une chaîne fausserait le tri par `due` sans erreur. Puis confirmation (D45), et une seule transaction ; toute erreur n'écrit rien.
+- Import : tout le fichier est validé avant toute question ou écriture, aucune clé inconnue. Une date doit être exactement au format ISO de l'export et redevient un `Date` avant l'écriture : une chaîne fausserait le tri par `due` sans erreur. Puis confirmation (D45), et une seule transaction ; toute erreur n'écrit rien. Fichier de plus de `BACKUP_MAX_BYTES` (20 Mo) refusé avant lecture ; note personnelle limitée à `NOTE_MAX_LENGTH` (D146).
 
 ## 4. Tests
 
@@ -91,6 +91,7 @@ Code : `src/domain/backup/` (`serializeBackup`, `parseBackup`, `validation.ts`),
 - `npm run deploy` (`scripts/deploy.sh`) depuis `main` propre et identique à `origin/main` : `eslint` sans correction, Vitest, tests e2e (qui buildent `dist/`), puis `dist/` en un seul commit forcé sur `gh-pages` (D35). Pas de CI.
 - Domaine : CNAME chez Ionos vers `brunojunior.github.io` et `public/CNAME` ; `public/.nojekyll` désactive le traitement Jekyll de Pages.
 - Mode hash : GitHub Pages ne sait pas renvoyer `index.html` pour une URL inconnue (D81).
+- CSP en `meta` dans `index.html` (Pages n'envoie pas d'en-têtes) : aucun script en ligne, service worker enregistré par `registerSW.js` ; `e2e/csp.spec.ts` la vérifie sur chaque écran (D146).
 
 ## 6. Architecture
 

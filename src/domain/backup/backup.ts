@@ -8,7 +8,7 @@ import {
   type CardWithoutLastRating,
 } from '../card/card.ts'
 import { isCardKey } from '../card/card-key.ts'
-import type { CardNote } from '../card/card-note.ts'
+import { isHistoryNote, NOTE_MAX_LENGTH, type CardNote } from '../card/card-note.ts'
 import type { AnswerPath, Rating, Review } from '../card/review.ts'
 import type { SessionRecord, SessionType } from '../session/session-record.ts'
 import type { StudyListEntry } from '../session/session.ts'
@@ -33,6 +33,12 @@ export interface UserData {
  * version 4 to 7 file (D127). The list is always restored, empty for a file from before it (D131).
  */
 export type RestoredData = Omit<UserData, 'settings'> & { readonly settings?: Partial<Settings> }
+
+/**
+ * Largest backup file read: a bigger one is refused before reading, which would freeze or crash
+ * the tab (D146).
+ */
+export const BACKUP_MAX_BYTES = 20 * 1024 * 1024
 
 const BACKUP_VERSION = 9
 // Version 1 cards have no last rating: it is restored as the database upgrade does (D58).
@@ -204,7 +210,17 @@ function parseReview(entry: Record<string, unknown>): Review {
 }
 
 function parseNote(entry: Record<string, unknown>): CardNote {
-  return { cardKey: field(entry, 'cardKey', cardKey), text: field(entry, 'text', text) }
+  return { cardKey: field(entry, 'cardKey', cardKey), text: field(entry, 'text', noteText) }
+}
+
+// Refused rather than truncated: the app never writes a longer personal note, and cutting one
+// would lose text without a word (D146). A history note is kept verbatim (D54).
+function noteText(value: unknown): string {
+  const note = text(value)
+  if (!isHistoryNote(note) && note.length > NOTE_MAX_LENGTH) {
+    throw new Error(`${NOTE_MAX_LENGTH} caractères au plus, ${note.length} trouvés`)
+  }
+  return note
 }
 
 function parseListed(entry: Record<string, unknown>): StudyListEntry {

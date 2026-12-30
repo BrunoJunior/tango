@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import {
+  BACKUP_MAX_BYTES,
   exportBackup,
   importBackup,
   recordExport,
@@ -29,6 +30,12 @@ async function onBackupFile(event: Event): Promise<void> {
   // Cleared so that picking the same file again still fires a change.
   input.value = ''
   if (!file) return
+  // Checked before reading: a huge file would freeze or crash the tab (D146).
+  if (file.size > BACKUP_MAX_BYTES) {
+    fileStatus.value = null
+    fileError.value = `Fichier trop volumineux : ${BACKUP_MAX_BYTES / 1024 / 1024} Mo au plus. Rien n’a été importé.`
+    return
+  }
   await runFileAction('Impossible d’importer le fichier. Rien n’a été importé.', async () => {
     try {
       const restored = await importBackup(await file.text(), () =>
