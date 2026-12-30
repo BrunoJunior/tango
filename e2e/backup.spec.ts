@@ -143,16 +143,16 @@ test('a backup restores the answered card and its review, every date a Date', as
 })
 
 test('a backup restores the personal list (D131)', async ({ page, browser, baseURL }, testInfo) => {
-  // The session keeps its priority order, so the first question is the first new word (D138).
-  await page.addInitScript(() => {
-    Math.random = () => 0.999
-  })
+  const studyList = (from: Page) => from.getByRole('region', { name: 'Ma liste', exact: true })
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser' }).click()
   await page.getByRole('button', { name: 'Je ne sais pas' }).click()
   await page.getByRole('button', { name: 'Ajouter à ma liste' }).click()
   await expect(page.getByText('Carte ajoutée à ta liste.')).toBeVisible()
   await page.goto('/')
+  // The first question is any kind: the restored tile must match this one, whatever it counts.
+  await expect(studyList(page)).toContainText(' : 1')
+  const listed = await studyList(page).textContent()
   await openBackupScreen(page)
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -171,9 +171,7 @@ test('a backup restores the personal list (D131)', async ({ page, browser, baseU
     'Sauvegarde restaurée : 1 carte, 1 révision, 0 note, 1 session, 1 carte dans ta liste et les paramètres.',
   )
   await freshPage.getByRole('link', { name: 'Tango, accueil' }).click()
-  await expect(freshPage.getByRole('region', { name: 'Ma liste', exact: true })).toContainText(
-    'Mots : 1',
-  )
+  await expect(studyList(freshPage)).toHaveText(listed ?? '')
   await freshContext.close()
 })
 
