@@ -7,7 +7,12 @@ import {
 } from '../domain/backup/backup.ts'
 import { isBackupDue } from '../domain/backup/backup-reminder.ts'
 import { hasUserData, loadUserData, replaceUserData } from '../infrastructure/database.ts'
-import { DecompressedTooLargeError, gzip, readMaybeGzippedText } from '../infrastructure/gzip.ts'
+import {
+  CorruptGzipError,
+  DecompressedTooLargeError,
+  gzip,
+  readMaybeGzippedText,
+} from '../infrastructure/gzip.ts'
 import { loadLastExport, saveLastExport } from '../infrastructure/last-export.ts'
 import { InvalidFileError, parseImportedFile } from './imported-file.ts'
 
@@ -78,8 +83,7 @@ async function readBackupText(file: Blob): Promise<string> {
         { cause: error },
       )
     }
-    // DecompressionStream rejects corrupt or truncated gzip data with a TypeError.
-    if (error instanceof TypeError)
+    if (error instanceof CorruptGzipError)
       throw new InvalidFileError('archive gzip illisible', { cause: error })
     throw error
   }

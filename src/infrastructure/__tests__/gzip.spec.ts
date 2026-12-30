@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BACKUP_MAX_BYTES } from '../../domain/backup/backup.ts'
-import { DecompressedTooLargeError, gzip, readMaybeGzippedText } from '../gzip.ts'
+import { CorruptGzipError, DecompressedTooLargeError, gzip, readMaybeGzippedText } from '../gzip.ts'
 
 const TEXT = '{"version":9,"note":"日本語"}'
 
@@ -32,6 +32,6 @@ describe('gzip', () => {
 
   it('rejects a corrupt gzip file', async () => {
     const corrupt = new Blob([new Uint8Array([0x1f, 0x8b, 1, 2, 3, 4])])
-    await expect(readMaybeGzippedText(corrupt, BACKUP_MAX_BYTES)).rejects.toThrow(TypeError)
+    await expect(readMaybeGzippedText(corrupt, BACKUP_MAX_BYTES)).rejects.toThrow(CorruptGzipError)
   })
 })
