@@ -40,18 +40,23 @@ const drawn = computed(() => {
   }
 })
 
-/** The width and height of each word button, measured on a hidden copy of one. */
+/** The width and height of each word button, measured on hidden copies, all in one layout. */
 function wordSizes(element: HTMLElement, wordText: (item: T) => string) {
-  const probe = document.createElement('span')
-  probe.className = 'invisible absolute w-max max-w-full min-h-11 px-3'
-  if (props.wordLang) probe.lang = props.wordLang
-  element.append(probe)
-  const sizes = props.items.map((item) => {
+  const probes = document.createElement('div')
+  probes.className = 'invisible absolute inset-x-0 top-0'
+  if (props.wordLang) probes.lang = props.wordLang
+  for (const item of props.items) {
+    const probe = document.createElement('span')
+    probe.className = 'absolute w-max max-w-full min-h-11 px-3'
     probe.textContent = wordText(item)
+    probes.append(probe)
+  }
+  element.append(probes)
+  const sizes = Array.from(probes.children, (probe) => {
     const { width, height } = probe.getBoundingClientRect()
     return { width, height }
   })
-  probe.remove()
+  probes.remove()
   return sizes
 }
 
@@ -75,6 +80,8 @@ function layOut(): void {
     ? packRows(wordSizes(element, props.wordText), width, gap)
     : squareRows(props.items.length, width, gap)
   drawVisibleRows()
+  // The grids of a screen lay out in the same tick: draw again once the others' paddings move this one.
+  void nextTick(drawVisibleRows)
 }
 
 /** Scrolls the item into the middle of the viewport, draws its row, then focuses it. */
@@ -97,10 +104,13 @@ onMounted(() => {
   if (props.focusIndex !== undefined && props.focusIndex >= 0) void focusItem(props.focusIndex)
   resizes.observe(grid.value)
   addEventListener('scroll', drawVisibleRows, { passive: true })
+  // The observer sees width changes only; a taller viewport needs more rows too.
+  addEventListener('resize', drawVisibleRows)
 })
 onBeforeUnmount(() => {
   resizes.disconnect()
   removeEventListener('scroll', drawVisibleRows)
+  removeEventListener('resize', drawVisibleRows)
 })
 </script>
 

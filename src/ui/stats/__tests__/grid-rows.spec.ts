@@ -66,14 +66,27 @@ describe('drawnRows', () => {
     expect(drawnRows(rows, 44, 96)).toEqual({ first: 1, last: 1 })
   })
 
-  it('finds the row of an item', () => {
-    expect(rowOf(rows, 0)).toBe(0)
-    expect(rowOf(rows, 5)).toBe(1)
-    expect(rowOf(rows, 11)).toBe(3)
-  })
-
   it('keeps none when the band misses the grid', () => {
     expect(drawnRows(rows, 500, 900)).toEqual({ first: 4, last: 3 })
     expect(drawnRows(rows, -900, -500)).toEqual({ first: 0, last: -1 })
+  })
+})
+
+describe('rowOf', () => {
+  const rows = [
+    { start: 0, top: 0, height: 44 },
+    { start: 3, top: 48, height: 44 },
+    { start: 6, top: 96, height: 44 },
+  ]
+
+  it('finds the row of an item', () => {
+    expect(rowOf(rows, 0)).toBe(0)
+    expect(rowOf(rows, 5)).toBe(1)
+    expect(rowOf(rows, 8)).toBe(2)
+  })
+
+  it('gives the last row past the last item, and -1 without rows', () => {
+    expect(rowOf(rows, 50)).toBe(2)
+    expect(rowOf([], 0)).toBe(-1)
   })
 })
