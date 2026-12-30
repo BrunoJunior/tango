@@ -49,3 +49,53 @@ describe('loadKanji', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('loadWords', () => {
+  const WORDS = {
+    rows: {
+      kanjiForm: ['言う'],
+      reading: ['いう'],
+      category: ['verbe (godan)'],
+      translation: ['dire'],
+      example: ['何と言いますか。'],
+      exampleTranslation: ['Comment dit-on ?'],
+      remark: [null],
+    },
+    particleNotes: [],
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  async function freshLoadWords() {
+    return (await import('../reference-data.ts')).loadWords
+  }
+
+  it('builds the words with the jōyō kanji of the kanji file', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => Response.json(url.includes('kanji') ? VALID : WORDS)),
+    )
+    const loadWords = await freshLoadWords()
+
+    expect((await loadWords())[0]?.prerequisiteKanji).toEqual(['言'])
+  })
+
+  it('fails with the kanji file, then tries again', async () => {
+    let kanjiDown = true
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (!url.includes('kanji')) return Response.json(WORDS)
+        return kanjiDown ? new Response(null, { status: 503 }) : Response.json(VALID)
+      }),
+    )
+    const loadWords = await freshLoadWords()
+
+    await expect(loadWords()).rejects.toThrow('HTTP 503')
+    kanjiDown = false
+    expect(await loadWords()).toHaveLength(1)
+  })
+})

@@ -115,13 +115,15 @@ export function toWordsFile(words: readonly Word[]): WordsFile {
 }
 
 function partKey(part: KanjiPart): string {
-  return `${part.glyph} ${part.meaning}`
+  return JSON.stringify([part.glyph, part.meaning])
 }
 
 // A rank is written as a position: a gap or a different order would shift every rank after it.
 function checkRanks(ranks: readonly number[]): void {
   const wrong = ranks.findIndex((rank, index) => rank !== index + 1)
-  if (wrong !== -1) throw new Error(`expected rank ${wrong + 1} at position ${wrong + 1}`)
+  if (wrong !== -1) {
+    throw new Error(`expected rank ${wrong + 1} at position ${wrong + 1}, got ${ranks[wrong]}`)
+  }
 }
 
 /** Validates the kanji file: it crosses a boundary, so nothing is trusted. */
