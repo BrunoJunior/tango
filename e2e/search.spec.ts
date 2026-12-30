@@ -194,6 +194,20 @@ test('« Suivant » saves the note typed on a sheet; a refused note keeps the sh
   expect(await storedNotes(page)).toEqual([{ cardKey: 'kanji:水:meaning', text: 'eau, みず' }])
 })
 
+test('on one line, the position sits halfway between the buttons (#175)', async ({ page }) => {
+  await search(page, 'Manger')
+  const position = page.getByText('1 / 8', { exact: true })
+  await expect(position).toBeVisible()
+
+  const previous = await page.getByRole('button', { name: 'Précédent' }).boundingBox()
+  const next = await page.getByRole('button', { name: 'Suivant' }).boundingBox()
+  const shown = await position.boundingBox()
+  if (!previous || !next || !shown) throw new Error('buttons and position expected')
+  const leftGap = shown.x - (previous.x + previous.width)
+  const rightGap = next.x - (shown.x + shown.width)
+  expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2)
+})
+
 test('at 320 px with a 200 % text size, the sheets fit the screen, buttons apart (D144)', async ({
   page,
 }) => {
