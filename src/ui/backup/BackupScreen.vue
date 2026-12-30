@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
 import {
   BACKUP_MAX_BYTES,
@@ -29,11 +29,15 @@ async function onBackupFile(event: Event): Promise<void> {
   const file = input.files?.[0]
   // Cleared so that picking the same file again still fires a change.
   input.value = ''
-  if (!file) return
+  // A file dropped on the field gets past the click guard of the template (D145).
+  if (!file || busy.value) return
   // Checked before reading: a huge file would freeze or crash the tab; a gzip one's content is
   // checked again while it decompresses (D146).
   if (file.size > BACKUP_MAX_BYTES) {
     fileStatus.value = null
+    // Emptied, drawn, then set: the same refusal twice in a row is announced again (D145).
+    fileError.value = null
+    await nextTick()
     fileError.value = `Fichier trop volumineux : ${BACKUP_MAX_BYTES / 1024 / 1024} Mo au plus. Rien n’a été importé.`
     return
   }
@@ -84,7 +88,7 @@ function download({ name, content }: BackupFile): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }
 
-/** Runs a file action with buttons disabled; on failure, shows the message on this screen. */
+/** Runs a file action with the controls held (`busy`); on failure, shows the message here. */
 async function runFileAction(failure: string, action: () => Promise<void>): Promise<void> {
   fileStatus.value = null
   fileError.value = null
@@ -106,17 +110,19 @@ function count(value: number, noun: string): string {
 
 <template>
   <HeaderScreen title="Sauvegarde">
-    <!-- Not disabled while busy: the focus would fall back to the page (D145). -->
+    <!-- Neither control is disabled while busy: the focus would fall back to the page (D145). -->
     <AppButton type="button" :aria-disabled="busy" @click="onExport">
       Exporter une sauvegarde
     </AppButton>
+    <!-- aria-disabled alone would still open the picker: its click (label, keyboard) is cancelled. -->
     <label>
       Restaurer une sauvegarde
       <input
         type="file"
         accept="application/json,.json,application/gzip,application/x-gzip,.gz"
-        class="border-dashed"
-        :disabled="busy"
+        class="border-dashed aria-disabled:opacity-50"
+        :aria-disabled="busy"
+        @click="busy && $event.preventDefault()"
         @change="onBackupFile"
       />
     </label>

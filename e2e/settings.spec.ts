@@ -57,6 +57,8 @@ test('the next session and the home button follow the maximum session size', asy
   await expect(page.getByLabel('Rétention cible')).toHaveValue('90')
 
   await saveSettings(page, { 'Taille maximale de session': '12' })
+  // Never disabled while saving: the focus stays on it (D145).
+  await expect(page.getByRole('button', { name: 'Enregistrer' })).toBeFocused()
   // Edited again: the confirmation must not vouch for an unsaved value.
   await page.getByLabel('Vocabulaire Jp - Fr').fill('8')
   await expect(page.getByRole('status')).toBeEmpty()

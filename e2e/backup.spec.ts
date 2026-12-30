@@ -248,7 +248,7 @@ test('an invalid backup is rejected with its reason, before any question, and wr
   expect(await storedCardKeys(page)).toEqual([answered])
 })
 
-test('a backup over 20 MB is refused before reading, and writes nothing (D146)', async ({
+test('a backup over 20 MB is refused before reading, writes nothing, refused aloud again (D146, D145)', async ({
   page,
 }, testInfo) => {
   const answered = await answerOneQuestion(page)
@@ -257,12 +257,25 @@ test('a backup over 20 MB is refused before reading, and writes nothing (D146)',
   const oversized = testInfo.outputPath('tango-backup-oversized.json')
   writeFileSync(oversized, '')
   truncateSync(oversized, 20 * 1024 * 1024 + 1)
+  // Every change of the alert's text, from the page itself: a later read could miss the empty one.
+  await page.evaluate(() => {
+    const texts: string[] = []
+    Object.assign(window, { alertTexts: texts })
+    new MutationObserver(() => {
+      const text = document.querySelector('[role="alert"]')?.textContent ?? ''
+      if (texts.at(-1) !== text) texts.push(text)
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
   await backupFileInput(page).setInputFiles(oversized)
 
   // Read, its zero bytes would be refused as unreadable JSON instead.
-  await expect(page.getByRole('alert')).toHaveText(
-    'Fichier trop volumineux : 20 Mo au plus. Rien n’a été importé.',
-  )
+  const refusal = 'Fichier trop volumineux : 20 Mo au plus. Rien n’a été importé.'
+  await expect(page.getByRole('alert')).toHaveText(refusal)
+  // Picked again: the alert empties before the same text comes back, so it is announced (D145).
+  await backupFileInput(page).setInputFiles(oversized)
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { alertTexts: string[] }).alertTexts))
+    .toEqual([refusal, '', refusal])
   expect(await storedCardKeys(page)).toEqual([answered])
 })
 
@@ -322,8 +335,11 @@ test('the reminder comes back 7 study days after the export, a restore never cle
   await page.clock.install({ time: new Date(2026, 11, 13, 10, 0) })
   await page.goto('/')
   await openBackupScreen(page)
+  await backupFileInput(page).focus()
   await backupFileInput(page).setInputFiles(FIXTURE)
   await expect(page.getByRole('status')).toHaveText(RESTORED)
+  // Never disabled while busy: the focus stays on it (D145).
+  await expect(backupFileInput(page)).toBeFocused()
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
   await expect(reminderTile(page)).toContainText('Jamais sauvegardé')
 
