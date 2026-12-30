@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, truncateSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 const FIXTURE = 'e2e/fixtures/backup.json'
@@ -239,6 +239,24 @@ test('an invalid backup is rejected with its reason, before any question, and wr
       'trouvée « 2026-11-28 ». Rien n’a été importé.',
   )
   expect(questions).toEqual([])
+  expect(await storedCardKeys(page)).toEqual([answered])
+})
+
+test('a backup over 20 MB is refused before reading, and writes nothing (D146)', async ({
+  page,
+}, testInfo) => {
+  const answered = await answerOneQuestion(page)
+  await openBackupScreen(page)
+  // A sparse file: a path, not a 20 MB buffer sent to the browser.
+  const oversized = testInfo.outputPath('tango-backup-oversized.json')
+  writeFileSync(oversized, '')
+  truncateSync(oversized, 20 * 1024 * 1024 + 1)
+  await backupFileInput(page).setInputFiles(oversized)
+
+  // Read, its zero bytes would be refused as unreadable JSON instead.
+  await expect(page.getByRole('alert')).toHaveText(
+    'Fichier trop volumineux : 20 Mo au plus. Rien n’a été importé.',
+  )
   expect(await storedCardKeys(page)).toEqual([answered])
 })
 
