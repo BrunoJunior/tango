@@ -60,8 +60,11 @@ test('a note saved on a correction comes back on the next one, after a restore t
   await expect(noteField(page)).toHaveAttribute('aria-invalid', 'true')
 
   await noteField(page).fill('  confondu avec 二 ')
-  await page.getByRole('button', { name: 'Enregistrer la note' }).click()
+  const saveButton = page.getByRole('button', { name: 'Enregistrer la note' })
+  await saveButton.click()
   await expect(page.getByRole('status')).toHaveText('Note enregistrée.')
+  // Never disabled while saving: the focus stays on it (D145).
+  await expect(saveButton).toBeFocused()
   await expect(page.getByRole('alert')).toBeHidden()
   // Still on the same correction, its answer saved once (D42).
   await expect(noteField(page)).toHaveValue('confondu avec 二')

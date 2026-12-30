@@ -72,11 +72,13 @@ function onInput(): void {
 
 // Leaving before saving drops the changes; leaving while saving only loses the message (D92).
 async function onSave(): Promise<void> {
-  if (!values.value) return
+  if (!values.value || saving.value) return
   status.value = null
   error.value = null
   errorKey.value = null
   invalidKey.value = null
+  // Drawn empty first: the same refusal twice in a row is announced again (D145).
+  await nextTick()
   let settings: Settings
   try {
     settings = checkSettings(values.value)
@@ -174,7 +176,8 @@ async function onSave(): Promise<void> {
           {{ label }}
         </label>
       </AppTile>
-      <AppButton type="submit" variant="primary" :disabled="saving">Enregistrer</AppButton>
+      <!-- Not disabled while saving: the focus would fall back to the page (D145). -->
+      <AppButton type="submit" variant="primary" :aria-disabled="saving">Enregistrer</AppButton>
     </form>
     <p role="status" class="empty:sr-only">{{ status }}</p>
     <p v-if="error && !errorKey" :id="ERROR_ID" role="alert" class="text-error">{{ error }}</p>

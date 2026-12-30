@@ -61,6 +61,8 @@ function focus(): void {
 defineExpose({ focus })
 
 async function show(index: number): Promise<void> {
+  // Held, not disabled, while leaving: the focus would fall back to the page (D145).
+  if (leaving.value) return
   const current = props.items[position.value]
   if (props.beforeLeave && current) {
     leaving.value = true
@@ -79,7 +81,12 @@ async function show(index: number): Promise<void> {
        above the buttons; « Suivant » stays on the right, even alone on its line (D144). On one line,
        the position's auto margin shares the free space with « Suivant »'s: centered between them. -->
   <div class="@container flex flex-wrap items-center justify-between gap-3">
-    <AppButton type="button" :disabled="leaving || position === 0" @click="show(position - 1)">
+    <AppButton
+      type="button"
+      :disabled="position === 0"
+      :aria-disabled="leaving"
+      @click="show(position - 1)"
+    >
       Précédent
     </AppButton>
     <p
@@ -93,7 +100,8 @@ async function show(index: number): Promise<void> {
     <AppButton
       class="ml-auto"
       type="button"
-      :disabled="leaving || position === items.length - 1"
+      :disabled="position === items.length - 1"
+      :aria-disabled="leaving"
       @click="show(position + 1)"
     >
       Suivant

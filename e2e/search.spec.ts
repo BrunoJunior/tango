@@ -53,6 +53,15 @@ test('a French search shows the sheets; back leads to the field, query kept, the
   // Exact translation first, words before kanji.
   await expect(sheet(page, 0)).toContainText('たべる')
   await expect(sheet(page, 0)).toContainText('nouveau')
+  // Held, never disabled, while the note of the sheet is saved: the focus stays on it (D145).
+  await sheet(page, 0).getByText('Ajouter une note').click()
+  await sheet(page, 0)
+    .getByRole('textbox', { name: /^Ta note/u })
+    .fill('たべる')
+  const next = page.getByRole('button', { name: 'Suivant' })
+  await next.click()
+  await expect(page.getByText('Fiche 2 sur 8', { exact: true })).toBeVisible()
+  await expect(next).toBeFocused()
 
   await page.goBack()
   await expect(page.getByRole('searchbox')).toHaveValue('Manger')
@@ -72,8 +81,12 @@ test('a kana search finds the word and the kanji read so; none found says so', a
   await page.goBack()
   // In the page before the search, empty: only its text changes, which is announced (D145).
   await expect(page.getByRole('status')).toBeEmpty()
-  await search(page, 'zzz')
+  await page.getByRole('searchbox').fill('zzz')
+  const searchButton = page.getByRole('button', { name: 'Rechercher' })
+  await searchButton.click()
   await expect(page.getByRole('status')).toHaveText('Aucun résultat pour « zzz ».')
+  // Never disabled while busy: the focus stays on it (D145).
+  await expect(searchButton).toBeFocused()
 })
 
 test('a kanji typed alone gives its sheet first; many matches are capped', async ({ page }) => {

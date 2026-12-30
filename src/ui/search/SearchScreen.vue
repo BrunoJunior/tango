@@ -48,7 +48,8 @@ async function submit(): Promise<void> {
   <HeaderScreen title="Recherche">
     <form role="search" class="flex flex-col gap-3" @submit.prevent="submit">
       <label for="search-query">Kanji, mot, lecture ou sens en français</label>
-      <!-- The button sits at the field's right: Enter searches too. -->
+      <!-- The button sits at the field's right: Enter searches too. Not disabled while busy: with
+           no result, the focus would fall back to the page (D145). -->
       <div class="flex items-stretch gap-2">
         <input
           id="search-query"
@@ -63,7 +64,7 @@ async function submit(): Promise<void> {
           type="submit"
           variant="primary"
           aria-label="Rechercher"
-          :disabled="busy"
+          :aria-disabled="busy"
           class="flex shrink-0 items-center px-3"
         >
           <svg

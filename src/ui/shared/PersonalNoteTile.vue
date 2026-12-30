@@ -41,6 +41,8 @@ async function save(): Promise<boolean> {
   error.value = null
   refused.value = false
   const typedNote = note.value
+  // Drawn empty first: the same refusal twice in a row is announced again (D145).
+  await nextTick()
   let text: string
   try {
     text = personalNoteText(typedNote)
@@ -78,6 +80,11 @@ async function saveUnsaved(): Promise<boolean> {
   return note.value.trim() === savedNote.value.trim() || (await save())
 }
 
+// Not disabled while busy, which would drop the focus: held here instead (D145).
+function onSubmit(): void {
+  if (!props.disabled && !saving.value) void save()
+}
+
 defineExpose({ saving, saveUnsaved })
 </script>
 
@@ -90,7 +97,7 @@ defineExpose({ saving, saveUnsaved })
       {{ savedNote ? 'Modifier la note' : 'Ajouter une note' }}
     </summary>
     <!-- novalidate: the French message of personalNoteText, not the browser's, explains a refusal. -->
-    <form class="mt-3 flex flex-col gap-3" novalidate @submit.prevent="save">
+    <form class="mt-3 flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <label>
         Ta note
         <!-- Kept whole on its line; wraps only when wider than the line (large text sizes). -->
@@ -107,7 +114,7 @@ defineExpose({ saving, saveUnsaved })
           @input="onInput"
         />
       </label>
-      <AppButton type="submit" :disabled="disabled || saving">Enregistrer la note</AppButton>
+      <AppButton type="submit" :aria-disabled="disabled || saving">Enregistrer la note</AppButton>
       <p role="status" class="empty:sr-only">{{ status }}</p>
       <p v-if="error" :id="errorId" role="alert" class="text-error">{{ error }}</p>
     </form>
