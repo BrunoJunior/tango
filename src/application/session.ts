@@ -6,7 +6,7 @@ import {
   type MultipleChoice,
 } from '../domain/session/multiple-choice.ts'
 import { seenWordsWithKanji } from '../domain/session/seen-words.ts'
-import { matchesJapanese, matchesMeanings } from '../domain/session/typed-answer.ts'
+import { isWrongScript, matchesJapanese, matchesMeanings } from '../domain/session/typed-answer.ts'
 import { answerPath, createReview, type SelfAssessment } from '../domain/card/review.ts'
 import {
   composeSession,
@@ -352,6 +352,23 @@ export function typedAnswerMatches(item: QuizItem, typedAnswer: string): boolean
   return item.facet === 'fr_jp'
     ? matchesJapanese(typedAnswer, kanjiForm === null ? [reading] : [kanjiForm, reading])
     : matchesMeanings(typedAnswer, [translation])
+}
+
+/**
+ * What the question expects, when the typed answer is in the wrong script (D143): "Je sais" then
+ * neither saves nor corrects it. Null otherwise.
+ */
+export function wrongScriptMessage(item: QuizItem, typedAnswer: string): string | null {
+  if (item.kind === 'kanji') {
+    return isWrongScript(typedAnswer, 'french') ? 'Sens en français attendu' : null
+  }
+  if (item.facet === 'reading') {
+    return isWrongScript(typedAnswer, 'reading') ? 'Lecture attendue' : null
+  }
+  if (item.facet === 'fr_jp') {
+    return isWrongScript(typedAnswer, 'japanese') ? 'Traduction en japonais attendue' : null
+  }
+  return isWrongScript(typedAnswer, 'french') ? 'Traduction en français attendue' : null
 }
 
 export interface AnsweredQuestion {

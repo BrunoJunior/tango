@@ -24,6 +24,7 @@ import {
   startMostFailedSession,
   startSession,
   typedAnswerMatches,
+  wrongScriptMessage,
   type QuizItem,
   type Word,
 } from '../session.ts'
@@ -35,7 +36,7 @@ const { ICHI, SAN, OTHERS } = vi.hoisted(() => {
     onReadings: [],
     kunReadings: [],
     strokeCount: 1,
-    jlpt: 'N5',
+    jlpt: 'N5' as const,
     parts: [{ glyph: character, meaning }],
     introductionRank,
   })
@@ -519,5 +520,17 @@ describe('typedAnswerMatches', () => {
     expect(typedAnswerMatches(reading, 'ｺﾄﾞﾓ')).toBe(true)
     expect(typedAnswerMatches(reading, '子供')).toBe(false)
     expect(typedAnswerMatches(reading, 'enfant')).toBe(false)
+  })
+
+  it('names what each question expects when the script is wrong (D143)', () => {
+    const reading: QuizItem = { ...jpFr, facet: 'reading', cardKey: 'word:224:reading' }
+    const kanji: QuizItem = { kind: 'kanji', cardKey: 'kanji:一:meaning', kanji: ICHI, ...details }
+
+    expect(wrongScriptMessage(reading, '子供')).toBe('Lecture attendue')
+    expect(wrongScriptMessage(frJp, 'enfant')).toBe('Traduction en japonais attendue')
+    expect(wrongScriptMessage(jpFr, 'こども')).toBe('Traduction en français attendue')
+    expect(wrongScriptMessage(kanji, 'いち')).toBe('Sens en français attendu')
+    expect(wrongScriptMessage(reading, 'こども')).toBeNull()
+    expect(wrongScriptMessage(kanji, 'un')).toBeNull()
   })
 })

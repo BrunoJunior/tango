@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchesJapanese, matchesMeanings, splitMeanings } from '../typed-answer.ts'
+import { isWrongScript, matchesJapanese, matchesMeanings, splitMeanings } from '../typed-answer.ts'
 
 describe('splitMeanings', () => {
   it('splits on semicolons, commas and colons, without the parentheses', () => {
@@ -103,5 +103,62 @@ describe('matchesJapanese', () => {
 
   it('refuses a blank answer', () => {
     expect(matchesJapanese(' ', forms)).toBe(false)
+  })
+})
+
+describe('isWrongScript', () => {
+  it('refuses a reading typed in Latin letters, full width included', () => {
+    expect(isWrongScript('kodomo', 'reading')).toBe(true)
+    expect(isWrongScript('ｋｏｄｏｍｏ', 'reading')).toBe(true)
+    expect(isWrongScript('enfant', 'reading')).toBe(true)
+  })
+
+  it('refuses a reading with a kanji', () => {
+    expect(isWrongScript('子供', 'reading')).toBe(true)
+    expect(isWrongScript('子ども', 'reading')).toBe(true)
+  })
+
+  it('accepts a reading in kana, the long vowel mark included', () => {
+    expect(isWrongScript('こども', 'reading')).toBe(false)
+    expect(isWrongScript('コーヒー', 'reading')).toBe(false)
+    expect(isWrongScript('ｺｰﾋｰ', 'reading')).toBe(false)
+  })
+
+  it('accepts Japanese mixing kana and Latin letters', () => {
+    expect(isWrongScript('Tシャツ', 'reading')).toBe(false)
+    expect(isWrongScript('Tシャツ', 'japanese')).toBe(false)
+  })
+
+  it('refuses Japanese typed in Latin letters only', () => {
+    expect(isWrongScript('enfant', 'japanese')).toBe(true)
+    expect(isWrongScript('ｅｎｆａｎｔ', 'japanese')).toBe(true)
+  })
+
+  it('accepts Japanese in kanji or kana', () => {
+    expect(isWrongScript('子供', 'japanese')).toBe(false)
+    expect(isWrongScript('こども', 'japanese')).toBe(false)
+  })
+
+  it('refuses French with a kana or a kanji', () => {
+    expect(isWrongScript('こども', 'french')).toBe(true)
+    expect(isWrongScript('子', 'french')).toBe(true)
+    expect(isWrongScript('enfant 子', 'french')).toBe(true)
+  })
+
+  it('accepts French in Latin letters', () => {
+    expect(isWrongScript('être, enfant', 'french')).toBe(false)
+  })
+
+  it('ignores digits, spaces and punctuation', () => {
+    expect(isWrongScript('2 ?', 'reading')).toBe(false)
+    expect(isWrongScript('2 ?', 'japanese')).toBe(false)
+    expect(isWrongScript('こども 2 !', 'reading')).toBe(false)
+    expect(isWrongScript('「」・。', 'french')).toBe(false)
+  })
+
+  it('accepts a blank answer', () => {
+    expect(isWrongScript('', 'reading')).toBe(false)
+    expect(isWrongScript(' ', 'japanese')).toBe(false)
+    expect(isWrongScript('', 'french')).toBe(false)
   })
 })
