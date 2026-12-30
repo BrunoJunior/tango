@@ -76,14 +76,15 @@ async function show(index: number): Promise<void> {
 
 <template>
   <!-- Narrower than 20rem (320 px screen, or large text size), the position goes on its own line
-       above the buttons; « Suivant » stays on the right, even alone on its line (D144). -->
+       above the buttons; « Suivant » stays on the right, even alone on its line (D144). On one line,
+       the position's auto margin shares the free space with « Suivant »'s: centered between them. -->
   <div class="@container flex flex-wrap items-center justify-between gap-3">
     <AppButton type="button" :disabled="leaving || position === 0" @click="show(position - 1)">
       Précédent
     </AppButton>
     <p
       aria-live="polite"
-      class="order-first basis-full text-center @min-[20rem]:order-none @min-[20rem]:basis-auto"
+      class="order-first basis-full text-center @min-[20rem]:order-none @min-[20rem]:ml-auto @min-[20rem]:basis-auto"
     >
       <!-- Announced with its context; shown short, to fit between the buttons (D144, D145). -->
       <span class="sr-only">Fiche {{ position + 1 }} sur {{ items.length }}</span>
