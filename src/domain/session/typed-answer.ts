@@ -3,6 +3,10 @@ const SURROUNDING_PUNCTUATION = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu
 /** Combining marks of Latin accents only: the kana voicing marks (U+3099, U+309A) are kept. */
 const LATIN_ACCENTS = /[̀-ͯ]/gu
 const KATAKANA = /[ァ-ヶ]/gu
+const LATIN = /\p{Script=Latin}/u
+// The long vowel mark ー is in neither kana script (Unicode puts it in Common).
+const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}ー]/u
+const KANJI = /\p{Script=Han}/u
 /** Distance from a katakana to the hiragana of the same sound. */
 const KATAKANA_OFFSET = 0x60
 
@@ -36,6 +40,24 @@ export function matchesMeanings(typed: string, accepted: readonly string[]): boo
 export function matchesJapanese(typed: string, forms: readonly string[]): boolean {
   const key = japaneseKey(typed)
   return key !== '' && forms.some((form) => japaneseKey(form) === key)
+}
+
+/** What a question expects to be typed: a reading in kana, a Japanese word, a French meaning. */
+export type ExpectedScript = 'reading' | 'japanese' | 'french'
+
+/**
+ * Whether a typed answer is in the wrong script for the question (D143). Only its letters count,
+ * after NFKC (full-width letters are Latin): a reading refuses Latin letters only or a letter
+ * neither kana nor Latin (a kanji); a Japanese word refuses Latin letters only; French refuses a
+ * kana or a kanji. Kana mixed with Latin (Tシャツ) passes. Without letters: false.
+ */
+export function isWrongScript(typed: string, expected: ExpectedScript): boolean {
+  const letters = typed.normalize('NFKC').match(/\p{L}/gu) ?? []
+  const latinOnly = letters.length > 0 && letters.every((letter) => LATIN.test(letter))
+  if (expected === 'japanese') return latinOnly
+  if (expected === 'french')
+    return letters.some((letter) => KANA.test(letter) || KANJI.test(letter))
+  return latinOnly || letters.some((letter) => !KANA.test(letter) && !LATIN.test(letter))
 }
 
 // NFKC first: full-width letters and "…" become what a keyboard types, before the split.

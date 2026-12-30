@@ -217,6 +217,38 @@ test('Enter validates a typed answer, never a blank one nor an input method conv
   ])
 })
 
+test('"Je sais" on an answer in the wrong script tells what is expected, saving nothing', async ({
+  page,
+}) => {
+  await onlyNewKanjiInOrder(page)
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  const answer = page.getByRole('textbox', { name: /\(facultatif\)$/u })
+  const message = page.getByRole('alert')
+  await expectQuestion(page, 1, 20)
+  await expect(page.getByRole('main')).not.toContainClass('settling')
+
+  await answer.fill('いう')
+  await page.getByRole('button', { name: 'Je sais' }).click()
+  await expect(message).toHaveText('Sens en français attendu')
+  await expect(answer).toBeFocused()
+  await expect(answer).toHaveAccessibleDescription('Sens en français attendu')
+
+  // Typing removes the message; Enter brings it back on the same refused answer.
+  await answer.fill('いうう')
+  await expect(message).toBeHidden()
+  await answer.press('Enter')
+  await expect(message).toHaveText('Sens en français attendu')
+
+  await answer.fill('dire')
+  await answer.press('Enter')
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
+
+  const reviews = await storedRecords<StoredReview>(page, 'reviews')
+  expect(reviews).toEqual([
+    expect.objectContaining({ cardKey: 'kanji:言:meaning', path: 'L+', typedAnswer: 'dire' }),
+  ])
+})
+
 test('"Pas sûr" offers 4 choices before the answer and saves the outcome as Q+ or Q-', async ({
   page,
 }) => {

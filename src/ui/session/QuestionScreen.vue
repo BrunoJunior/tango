@@ -2,10 +2,11 @@
 import {
   questionForm,
   readingQuestion,
+  wrongScriptMessage,
   type Claim,
   type QuizItem,
 } from '../../application/session.ts'
-import { computed } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import AppButton from '../shared/AppButton.vue'
 import AppTile from '../shared/AppTile.vue'
 import FuriganaText from '../shared/FuriganaText.vue'
@@ -51,7 +52,26 @@ function onEnter(event: KeyboardEvent): void {
   const composing = event.isComposing || event.keyCode === 229
   const settling = (event.target as HTMLElement).closest('.settling') !== null
   if (composing || settling || props.busy || typedAnswer.value.trim() === '') return
-  emit('claim', 'know')
+  claimKnow()
+}
+
+const field = useTemplateRef('field')
+const messageId = useId()
+/** What the question expects, after "Je sais" on an answer in the wrong script (D143). */
+const scriptWarning = ref<string | null>(null)
+
+/** "Je sais", unless the answer is in the wrong script: nothing is saved, the field keeps focus. */
+async function claimKnow(): Promise<void> {
+  const warning = wrongScriptMessage(props.item, typedAnswer.value)
+  if (warning === null) {
+    emit('claim', 'know')
+    return
+  }
+  field.value?.focus()
+  // Removed then inserted again: an unchanged alert would not be announced on a second Enter.
+  scriptWarning.value = null
+  await nextTick()
+  scriptWarning.value = warning
 }
 </script>
 
@@ -107,18 +127,27 @@ function onEnter(event: KeyboardEvent): void {
   <template v-else>
     <label>
       {{ answerLabel }} (facultatif)
+      <!-- Offset: the focus ring would otherwise hide the error border of the refused field. -->
       <input
+        ref="field"
         v-model="typedAnswer"
         type="text"
         :lang="answerLang"
         autocomplete="off"
         autocapitalize="off"
         enterkeyhint="done"
+        class="aria-invalid:border-error aria-invalid:outline-offset-2"
+        :aria-invalid="scriptWarning ? 'true' : undefined"
+        :aria-describedby="scriptWarning ? messageId : undefined"
         @keydown.enter="onEnter"
+        @input="scriptWarning = null"
       />
     </label>
+    <p v-if="scriptWarning" :id="messageId" role="alert" class="text-error">
+      {{ scriptWarning }}
+    </p>
     <div class="mt-auto grid grid-cols-3 gap-3 pb-2">
-      <AppButton type="button" variant="primary" :disabled="busy" @click="emit('claim', 'know')">
+      <AppButton type="button" variant="primary" :disabled="busy" @click="claimKnow">
         Je sais
       </AppButton>
       <AppButton type="button" :disabled="busy" @click="emit('claim', 'unsure')">Pas sûr</AppButton>
