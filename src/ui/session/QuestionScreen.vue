@@ -146,14 +146,19 @@ async function claimKnow(): Promise<void> {
     <p v-if="scriptWarning" :id="messageId" role="alert" class="text-error">
       {{ scriptWarning }}
     </p>
-    <div class="mt-auto grid grid-cols-3 gap-3 pb-2">
-      <AppButton type="button" variant="primary" :disabled="busy" @click="claimKnow">
-        Je sais
-      </AppButton>
-      <AppButton type="button" :disabled="busy" @click="emit('claim', 'unsure')">Pas sûr</AppButton>
-      <AppButton type="button" :disabled="busy" @click="emit('claim', 'dontKnow')">
-        Je ne sais pas
-      </AppButton>
+    <!-- Narrower than 10rem (large text sizes), one button per line: a third is too narrow. -->
+    <div class="@container mt-auto pb-2">
+      <div class="grid gap-3 @min-[10rem]:grid-cols-3">
+        <AppButton type="button" variant="primary" :disabled="busy" @click="claimKnow">
+          Je sais
+        </AppButton>
+        <AppButton type="button" :disabled="busy" @click="emit('claim', 'unsure')">
+          Pas sûr
+        </AppButton>
+        <AppButton type="button" :disabled="busy" @click="emit('claim', 'dontKnow')">
+          Je ne sais pas
+        </AppButton>
+      </div>
     </div>
   </template>
 </template>

@@ -111,6 +111,28 @@ test('the header fits on one line at 320 px with a 125 % text size (D84)', async
   expect(box).toMatchObject({ width: 48, height: 48 })
 })
 
+test('at 320 px with a 200 % text size, the header wraps and every icon takes its tap (D144)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.goto('/')
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  for (const name of ['Tango, accueil', 'Recherche', 'Statistiques', 'Paramètres']) {
+    const link = page.getByRole('link', { name })
+    // The element under the centre of the link is the link itself or its drawing, not a neighbour.
+    expect(
+      await link.evaluate((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect()
+        return element.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+      }),
+      name,
+    ).toBe(true)
+  }
+  await page.getByRole('link', { name: 'Paramètres' }).click()
+  await expect(page.getByRole('heading', { name: 'Paramètres', level: 2 })).toBeVisible()
+})
+
 test('back during a session returns home, which offers to resume it', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Réviser' }).click()

@@ -61,7 +61,7 @@ function readings(list: readonly string[]): readonly string[] {
 </script>
 
 <template>
-  <div class="relative flex flex-col gap-4">
+  <div class="@container relative flex flex-col gap-4">
     <ItemRibbon :item="item" />
     <component
       :is="heading"
@@ -79,8 +79,10 @@ function readings(list: readonly string[]): readonly string[] {
       />
       <template v-else>{{ item.word.reading }}</template>
     </component>
+    <!-- Narrower than 14rem (large text sizes), each value goes below its label: beside the widest
+         label, it would have almost no room left. A word longer than the line breaks. -->
     <dl
-      class="grid grid-cols-[max-content_1fr] items-baseline gap-x-4 gap-y-2 text-lg [&>dt]:text-muted"
+      class="grid items-baseline gap-x-4 gap-y-2 text-lg wrap-anywhere @min-[14rem]:grid-cols-[max-content_minmax(0,1fr)] [&>dt]:text-muted"
     >
       <template v-if="item.kind === 'kanji'">
         <!-- A reading never splits across lines: う（まれる）, not う（まれ / る）. The line breaks after 、:
@@ -108,7 +110,7 @@ function readings(list: readonly string[]): readonly string[] {
           <dd>
             <template v-for="(part, position) in item.kanji.parts" :key="position">
               <template v-if="position > 0"> · </template>
-              <span class="whitespace-nowrap"
+              <span class="inline-block"
                 ><span lang="ja">{{ part.glyph }}</span> {{ part.meaning }}</span
               >
             </template>

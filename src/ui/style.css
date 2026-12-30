@@ -87,7 +87,8 @@
   --text-xl: 1.25rem;
   --text-2xl: 1.5rem;
   --text-score: 2rem;
-  --text-ribbon: 0.75rem;
+  /* In px: the corner ribbon keeps its size whatever the text size (D144). */
+  --text-ribbon: 12px;
   /* Axis hints and reference line values of the bar charts (D99, D112); ring legends (D119, D125). */
   --text-axis: 0.875rem;
   --text-word: clamp(2.5rem, 12vw, 4rem);
@@ -199,6 +200,8 @@
     color: var(--color-ink);
     background: var(--color-surface);
     line-height: 1.4;
+    /* A word wider than its line breaks instead of overflowing, at large text sizes (D144). */
+    overflow-wrap: break-word;
     -webkit-tap-highlight-color: revert;
   }
 

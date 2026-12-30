@@ -192,6 +192,31 @@ test('« Suivant » saves the note typed on a sheet; a refused note keeps the sh
   expect(await storedNotes(page)).toEqual([{ cardKey: 'kanji:水:meaning', text: 'eau, みず' }])
 })
 
+test('at 320 px with a 200 % text size, the sheets fit the screen, buttons apart (D144)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
+  await search(page, 'Manger')
+  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+  const previous = await page.getByRole('button', { name: 'Précédent' }).boundingBox()
+  const next = await page.getByRole('button', { name: 'Suivant' }).boundingBox()
+  if (!previous || !next) throw new Error('both buttons expected')
+  expect(next.y).toBeGreaterThanOrEqual(previous.y + previous.height)
+  expect(next.x + next.width).toBeLessThanOrEqual(320)
+  // No value of a sheet sticks out of it, beside a label too wide for two columns.
+  expect(
+    await sheet(page, 0).evaluate((element) => {
+      const right = element.getBoundingClientRect().right
+      return [...element.querySelectorAll('dd')].every(
+        (value) => value.getBoundingClientRect().right <= right,
+      )
+    }),
+  ).toBe(true)
+})
+
 test('a note deleted on a sheet keeps its tile open with the confirmation', async ({ page }) => {
   await search(page, '水')
   const kanji = sheet(page, 0)

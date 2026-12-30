@@ -38,7 +38,8 @@ watch(shown, () => {
 </script>
 
 <template>
-  <header class="flex items-center justify-between">
+  <!-- Wraps at large text sizes: the icons go below the title, on the right (D84). -->
+  <header class="flex flex-wrap items-center justify-between">
     <h1 v-if="inSession" class="my-4 text-2xl font-bold text-accent">Tango</h1>
     <a
       v-else
@@ -64,7 +65,7 @@ watch(shown, () => {
       <h1 class="my-4 text-2xl font-bold">Tango</h1>
     </a>
     <!-- Hidden during a session: Android back leads home, nothing else to reach from a question. -->
-    <nav v-if="!inSession" class="flex">
+    <nav v-if="!inSession" class="ml-auto flex">
       <HeaderIconLink to="search" label="Recherche">
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="M15.25 15.25L20 20" />
