@@ -29,7 +29,7 @@ Ordre du sprint 6 : #65 identité visuelle (doc) → #66 application de l'identi
 
 Ordre du sprint 7 : #60 modification des notes → #94 erreur des Paramètres visible → #77 une seule facette par mot et par jour → #92 facette lecture des mots (#77 d'abord : la nouvelle facette entre dans la règle d'une facette par mot et par jour) → #103 lectures longues des kanji.
 
-Sprints 1 à 9 terminés.
+Sprints 1 à 10 terminés.
 
 Ordre du sprint 8 : #91 anneaux JLPT → #109 en-tête allégé, Sauvegarde sous Paramètres → #105 recherche → #110 retrait de l'import de l'ancien suivi.
 
@@ -45,7 +45,9 @@ Périmètre gelé le 2026-12-30 : plus aucune issue n'entre dans le sprint 9 ; l
 
 Sprint 9 terminé et déployé le 2026-12-30 : #114 → #115 → #117 dans cet ordre, plus #175, régression de #114 vue au test sur téléphone (position de la bande des fiches recentrée). TalkBack et CSP vérifiés sur téléphone par l'utilisateur, sauf une session en mode avion.
 
-Ordre du sprint 10 : #181 mesure EcoIndex et plafonds de taille → #182 référentiel plus léger → #183 grilles plus légères (si la mesure le demande) → #184 JS découpé par écran (seulement si la mesure le justifie) → #178 sauvegarde compressée (environ 1 Mo au 2026-12-30, exportée chaque jour) → #179 focus gardé pendant un enregistrement (suite de #115). #181 d'abord : les suivantes partent de ses chiffres, et le sprint se termine quand ses seuils sont tenus.
+Ordre du sprint 10 : #181 mesure EcoIndex et plafonds de taille → #182 référentiel plus léger → #183 grilles plus légères (si la mesure le demande) → #178 sauvegarde compressée (environ 1 Mo au 2026-12-30, exportée chaque jour) → #179 focus gardé pendant un enregistrement (suite de #115). #181 d'abord : les suivantes partent de ses chiffres, et le sprint se termine quand ses seuils sont tenus. #184 (JS découpé par écran) fermée sans suite : la mesure ne le demandait pas, l'accueil était déjà en A.
+
+Sprint 10 terminé et déployé le 2026-12-30 : #181 → #183 → #182 → #178 → #179 (#183 avant #182, choix de l'utilisateur). Seuils tenus : les 23 écrans en EcoIndex A en première visite (82 à 93) comme depuis le cache (87 à 98) ; premier chargement 343 Ko gzip (464 avant), sous les 350 ; sauvegarde réelle de 1 Mo à 120 Ko, vérifiée sur téléphone.
 
 Idée pour plus tard, hors sprint : #61 prononciation des mots.
 
