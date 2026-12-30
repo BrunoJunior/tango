@@ -1,5 +1,3 @@
-// The app's reference-data module imports the generated files as Vite asset URLs (`?url`).
-/// <reference types="vite/client" />
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
@@ -10,7 +8,12 @@ import {
 } from '../../src/domain/session/multiple-choice.ts'
 import { orderIntroduction } from '../../src/domain/reference/kanji.ts'
 import { buildWords, hasReadingFacet } from '../../src/domain/reference/word.ts'
-import { parseKanjiList, parseWords } from '../../src/infrastructure/reference-data.ts'
+import {
+  parseKanjiList,
+  parseWords,
+  toKanjiFile,
+  toWordsFile,
+} from '../../src/infrastructure/reference-format.ts'
 import {
   addFrenchMeanings,
   addPartMeanings,
@@ -414,17 +417,17 @@ describe('the real sources', () => {
     ])
   })
 
-  // Contract between the build and the app (D135): what generate-reference-data writes is what
-  // the app parses. A field added on one side only fails here, not on a deployed phone.
+  // Contract between the build and the app (D135, D149): what generate-reference-data writes is
+  // what the app parses. A field added on one side only fails here, not on a deployed phone.
   it('are parsed back by the app, field for field', () => {
     const builtKanji = orderIntroduction(kanjiWithParts, words)
     const roundTrip = (data: unknown): unknown => JSON.parse(JSON.stringify(data))
 
     // toEqual ignores undefined fields: frequencyRank is the only one the app leaves out.
-    expect(parseKanjiList(roundTrip(builtKanji))).toEqual(
+    expect(parseKanjiList(roundTrip(toKanjiFile(builtKanji)))).toEqual(
       builtKanji.map((entry) => ({ ...entry, frequencyRank: undefined })),
     )
-    expect(parseWords(roundTrip(words))).toEqual(words)
+    expect(parseWords(roundTrip(toWordsFile(words)), joyo)).toEqual(words)
   })
 
   // A data change leaving an item without 3 wrong choices fails here, not in a session (D66).

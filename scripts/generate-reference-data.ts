@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { orderIntroduction } from '../src/domain/reference/kanji.ts'
 import { buildWords } from '../src/domain/reference/word.ts'
+import { toKanjiFile, toWordsFile } from '../src/infrastructure/reference-format.ts'
 import {
   addFrenchMeanings,
   addPartMeanings,
@@ -40,6 +41,6 @@ const words = buildWords(rows, new Set(entries.map((entry) => entry.character)),
 const kanji = orderIntroduction(entries, words)
 
 mkdirSync(outputDirectory, { recursive: true })
-writeFileSync(new URL('kanji.json', outputDirectory), JSON.stringify(kanji))
-writeFileSync(new URL('words.json', outputDirectory), JSON.stringify(words))
+writeFileSync(new URL('kanji.json', outputDirectory), JSON.stringify(toKanjiFile(kanji)))
+writeFileSync(new URL('words.json', outputDirectory), JSON.stringify(toWordsFile(words)))
 console.log(`Reference data: ${kanji.length} kanji and ${words.length} words in generated/`)

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
+import { parseKanjiList } from '../src/infrastructure/reference-format.ts'
 import { ecoIndex, ecoIndexGrade } from './ecoindex.ts'
 
 // EcoIndex of each screen and gzip size of the build, against the targets of D147: grade A on
@@ -19,7 +20,7 @@ const FIRST_LOAD_MAX_KO = 350
  * Screens not at target yet, by case, with the issue that works on them: their score must stay
  * under target (the entry is removed when the issue lands), the others must reach it.
  */
-const KNOWN_GAPS: Readonly<Record<string, string>> = { 'first load size': '#182' }
+const KNOWN_GAPS: Readonly<Record<string, string>> = {}
 
 test('the EcoIndex formula gives the value of the reference implementation', () => {
   // README of the ecoindex python package: 100 elements, 100 requests, 100 Ko give B, 72.
@@ -35,7 +36,7 @@ test('the EcoIndex formula gives the value of the reference implementation', () 
 })
 
 /** Gzip Ko of each kind of built asset: today, plus a small margin, to catch a regression. */
-const ASSET_CEILINGS_KO = { js: 112, css: 8, kanji: 140, words: 190 }
+const ASSET_CEILINGS_KO = { js: 110, css: 8, kanji: 80, words: 124 }
 
 test('each kind of built asset stays under its gzip ceiling, the first load under its target', () => {
   const sizes = { js: 0, css: 0, kanji: 0, words: 0 }
@@ -225,9 +226,10 @@ const SCREENS: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
  * 40 words answered, a finished session of 5 answers on each of the last 14 days.
  */
 async function restoreData(page: Page): Promise<void> {
-  const kanji = (
-    JSON.parse(readFileSync('generated/kanji.json', 'utf8')) as { character: string }[]
-  ).slice(0, 30)
+  const kanji = parseKanjiList(JSON.parse(readFileSync('generated/kanji.json', 'utf8'))).slice(
+    0,
+    30,
+  )
   const cardKeys = [
     ...kanji.map(({ character }) => `kanji:${character}:meaning`),
     ...Array.from({ length: 40 }, (_, index) => `word:${index + 1}:jp_fr`),

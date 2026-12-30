@@ -21,7 +21,8 @@ function buildSha(): string {
 export default defineConfig({
   define: { __BUILD_SHA__: JSON.stringify(buildSha()) },
   plugins: [
-    vue(),
+    // Every component uses the Composition API: Vue's Options API support is dead weight (D149).
+    vue({ features: { optionsAPI: false } }),
     tailwindcss(),
     // Default 'prompt' update mode without a prompt UI: a new service worker waits
     // until every app window is closed, so it never swaps assets mid-session.

@@ -1,5 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { parseKanjiList, parseWords } from '../src/infrastructure/reference-format.ts'
 
 test('app and its screens still render offline once the service worker controls the page', async ({
   page,
@@ -24,17 +25,13 @@ test('app and its screens still render offline once the service worker controls 
     (name) =>
       `assets/${assets.find((file) => file.startsWith(`${name}-`) && file.endsWith('.json'))}`,
   )
-  const counts = await page.evaluate(
-    (paths) =>
-      Promise.all(
-        paths.map(async (path) => {
-          const data: unknown = await (await fetch(path)).json()
-          return Array.isArray(data) ? data.length : 0
-        }),
-      ),
+  const [kanjiData, wordsData] = await page.evaluate(
+    (paths) => Promise.all(paths.map(async (path): Promise<unknown> => (await fetch(path)).json())),
     dataFiles,
   )
-  expect(counts).toEqual([2136, 2000])
+  const kanji = parseKanjiList(kanjiData)
+  const words = parseWords(wordsData, new Set(kanji.map(({ character }) => character)))
+  expect([kanji.length, words.length]).toEqual([2136, 2000])
 
   // Hash routes: a screen reloads from the same precached index.html (D81).
   await page.getByRole('link', { name: 'Paramètres' }).click()
