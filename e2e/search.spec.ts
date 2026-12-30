@@ -49,7 +49,7 @@ test('a French search shows the sheets; back leads to the field, query kept, the
   await search(page, 'Manger')
 
   await expect(page.getByRole('heading', { name: 'Résultats pour « Manger »' })).toBeVisible()
-  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 8', { exact: true })).toBeVisible()
   // Exact translation first, words before kanji.
   await expect(sheet(page, 0)).toContainText('たべる')
   await expect(sheet(page, 0)).toContainText('nouveau')
@@ -63,13 +63,15 @@ test('a French search shows the sheets; back leads to the field, query kept, the
 test('a kana search finds the word and the kanji read so; none found says so', async ({ page }) => {
   await search(page, 'タベル')
 
-  await expect(page.getByText('1 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 2', { exact: true })).toBeVisible()
   await expect(sheet(page, 0)).toContainText('manger')
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(page.getByText('2 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 2', { exact: true })).toBeVisible()
   await expect(sheet(page, 1).getByRole('heading', { level: 3 })).toHaveText('食')
 
   await page.goBack()
+  // In the page before the search, empty: only its text changes, which is announced (D145).
+  await expect(page.getByRole('status')).toBeEmpty()
   await search(page, 'zzz')
   await expect(page.getByRole('status')).toHaveText('Aucun résultat pour « zzz ».')
 })
@@ -90,7 +92,7 @@ test('a kanji typed alone gives its sheet first; many matches are capped', async
   await page.goBack()
   await search(page, 'a')
   await expect(page.getByText('50 premiers résultats sur', { exact: false })).toBeVisible()
-  await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 50', { exact: true })).toBeVisible()
 
   // Only the sheet in view and its neighbours are drawn (D122); a swipe keeps the note typed in a
   // sheet, even one swiped far away (D120).
@@ -105,10 +107,10 @@ test('a kanji typed alone gives its sheet first; many matches are capped', async
   const field = sheet(page, 0).getByRole('textbox', { name: /^Ta note/u })
   await field.fill('pas encore enregistrée')
   await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth * 49 }))
-  await expect(page.getByText('50 / 50', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 50 sur 50', { exact: true })).toBeVisible()
   await expect(sheet(page, 0)).toBeEmpty()
   await strip.evaluate((element) => element.scrollTo({ left: 0 }))
-  await expect(page.getByText('1 / 50', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 50', { exact: true })).toBeVisible()
   await expect(field).toHaveValue('pas encore enregistrée')
 })
 
@@ -137,7 +139,7 @@ test('from the sheets, the magnifier goes back to the field once; a reload leads
   page,
 }) => {
   await search(page, 'Manger')
-  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 8', { exact: true })).toBeVisible()
 
   await page.getByRole('link', { name: 'Recherche' }).click()
   await expect(page.getByRole('searchbox')).toHaveValue('Manger')
@@ -146,7 +148,7 @@ test('from the sheets, the magnifier goes back to the field once; a reload leads
 
   await page.getByRole('link', { name: 'Recherche' }).click()
   await search(page, 'Manger')
-  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 8', { exact: true })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Recherche', level: 2 })).toBeVisible()
   await expect(page.getByRole('searchbox')).toBeVisible()
@@ -155,16 +157,16 @@ test('from the sheets, the magnifier goes back to the field once; a reload leads
 test('opened from the header, Recherche shows an empty field, focused', async ({ page }) => {
   const field = page.getByRole('searchbox')
   await search(page, 'zzz')
-  await expect(page.getByRole('status')).toBeVisible()
+  await expect(page.getByRole('status')).not.toBeEmpty()
   await page.getByRole('link', { name: 'Statistiques' }).click()
   await page.getByRole('link', { name: 'Recherche' }).click()
   await expect(field).toHaveValue('')
   await expect(field).toBeFocused()
-  await expect(page.getByRole('status')).toHaveCount(0)
+  await expect(page.getByRole('status')).toBeEmpty()
 
   // Back from the sheets keeps the query; opened from the header again, it is gone.
   await search(page, 'Manger')
-  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 8', { exact: true })).toBeVisible()
   await page.goBack()
   await expect(field).toHaveValue('Manger')
   await page.getByRole('link', { name: 'Statistiques' }).click()
@@ -183,12 +185,12 @@ test('« Suivant » saves the note typed on a sheet; a refused note keeps the sh
   await field.fill('Historique : sens')
   await page.getByRole('button', { name: 'Suivant' }).click()
   await expect(kanji.getByRole('alert')).toContainText('Rien n’a été enregistré.')
-  await expect(page.getByText('1 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 2', { exact: true })).toBeVisible()
   await expect(field).toBeFocused()
 
   await field.fill('eau, みず')
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(page.getByText('2 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 2', { exact: true })).toBeVisible()
   expect(await storedNotes(page)).toEqual([{ cardKey: 'kanji:水:meaning', text: 'eau, みず' }])
 })
 
@@ -198,7 +200,7 @@ test('at 320 px with a 200 % text size, the sheets fit the screen, buttons apart
   await page.setViewportSize({ width: 320, height: 640 })
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
   await search(page, 'Manger')
-  await expect(page.getByText('1 / 8', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 8', { exact: true })).toBeVisible()
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
   const previous = await page.getByRole('button', { name: 'Précédent' }).boundingBox()

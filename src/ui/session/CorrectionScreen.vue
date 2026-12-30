@@ -67,11 +67,12 @@ async function leave(action: () => void): Promise<void> {
 </script>
 
 <template>
+  <!-- Read first: the focus lands on it, before the item's heading (D145). -->
   <p
     v-if="verdict !== null"
     class="text-center text-xl font-semibold"
     :class="verdict ? 'text-success' : 'text-error'"
-    role="status"
+    data-screen-heading
   >
     {{ verdict ? 'Bonne réponse !' : 'Mauvaise réponse.' }}
   </p>

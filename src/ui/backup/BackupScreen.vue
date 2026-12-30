@@ -56,8 +56,9 @@ async function onBackupFile(event: Event): Promise<void> {
   })
 }
 
-function onExport(): Promise<void> {
-  return runFileAction('Impossible d’exporter la sauvegarde.', async () => {
+async function onExport(): Promise<void> {
+  if (busy.value) return
+  await runFileAction('Impossible d’exporter la sauvegarde.', async () => {
     const now = new Date()
     const file = await exportBackup(now)
     download(file)
@@ -99,7 +100,10 @@ function count(value: number, noun: string): string {
 
 <template>
   <HeaderScreen title="Sauvegarde">
-    <AppButton type="button" :disabled="busy" @click="onExport">Exporter une sauvegarde</AppButton>
+    <!-- Not disabled while busy: the focus would fall back to the page (D145). -->
+    <AppButton type="button" :aria-disabled="busy" @click="onExport">
+      Exporter une sauvegarde
+    </AppButton>
     <label>
       Restaurer une sauvegarde
       <input
@@ -110,7 +114,7 @@ function count(value: number, noun: string): string {
         @change="onBackupFile"
       />
     </label>
-    <p v-if="fileStatus" role="status">{{ fileStatus }}</p>
+    <p role="status" class="empty:sr-only">{{ fileStatus }}</p>
     <p v-if="fileError" role="alert" class="text-error">{{ fileError }}</p>
   </HeaderScreen>
 </template>

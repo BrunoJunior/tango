@@ -168,18 +168,18 @@ test('the most failed items are browsed one card at a time, and their session as
   )
   await expect(card(1)).not.toContainText('Réussite')
 
-  await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 5', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Précédent' })).toBeDisabled()
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 5', { exact: true })).toBeVisible()
   await expectShown(1)
   await expect(card(2).getByRole('heading', { level: 3 })).toHaveText('見')
   await expect(card(2)).toContainText(/Taux d’oubli\s*50\s% \(2 \/ 4\)\s*Statut\s*connu/u)
   await page.getByRole('button', { name: 'Précédent' }).click()
-  await expect(page.getByText('1 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 5', { exact: true })).toBeVisible()
   // A swipe scrolls the strip: the position follows the card in view.
   await strip.evaluate((element) => element.scrollTo({ left: element.clientWidth * 4 }))
-  await expect(page.getByText('5 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 5 sur 5', { exact: true })).toBeVisible()
   await expectShown(4)
   await expect(card(3).getByRole('heading', { level: 3 })).toHaveText('分')
   await expect(card(3)).toContainText(/Taux d’oubli\s*50\s% \(1 \/ 2\)\s*Statut\s*connu/u)
@@ -189,12 +189,12 @@ test('the most failed items are browsed one card at a time, and their session as
   // The strip takes the focus: the arrow keys scroll it, one card at a time.
   await strip.focus()
   await page.keyboard.press('ArrowLeft')
-  await expect(page.getByText('4 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 4 sur 5', { exact: true })).toBeVisible()
   // Two quick taps move two cards, even while the first scroll is still running.
   const previous = page.getByRole('button', { name: 'Précédent' })
   await previous.click()
   await previous.click()
-  await expect(page.getByText('2 / 5', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 5', { exact: true })).toBeVisible()
   await expectShown(1)
 
   await page.getByRole('button', { name: 'Réviser les plus ratés (5)' }).click()

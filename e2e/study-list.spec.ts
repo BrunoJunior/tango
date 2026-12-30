@@ -156,10 +156,10 @@ test('removing cards keeps the strip in place, then leads home with the last one
   const remove = inView.getByRole('button', { name: 'Retirer de ma liste' })
 
   // Most recent first: 良, 人, 言.
-  await expect(page.getByText('1 / 3', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 3', { exact: true })).toBeVisible()
   await expect(inView).toContainText('良')
   await page.getByRole('button', { name: 'Suivant' }).click()
-  await expect(page.getByText('2 / 3', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 3', { exact: true })).toBeVisible()
   await expect(inView).toContainText('人')
 
   // The middle one: the next card takes its place. The note typed is saved first.
@@ -167,7 +167,7 @@ test('removing cards keeps the strip in place, then leads home with the last one
   await inView.getByRole('textbox', { name: /^Ta note/u }).fill('à revoir')
   await remove.click()
   await expect(page.getByText('Carte retirée de ta liste.')).toBeVisible()
-  await expect(page.getByText('2 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 2 sur 2', { exact: true })).toBeVisible()
   await expect(inView).toContainText('言')
   await expect(strip).toBeFocused()
   const notes = await page.evaluate(
@@ -188,7 +188,7 @@ test('removing cards keeps the strip in place, then leads home with the last one
 
   // The last one: the previous card comes back.
   await remove.click()
-  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 1', { exact: true })).toBeVisible()
   await expect(inView).toContainText('良')
 
   // The only one: home, in place of the list.

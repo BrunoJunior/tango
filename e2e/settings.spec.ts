@@ -59,7 +59,7 @@ test('the next session and the home button follow the maximum session size', asy
   await saveSettings(page, { 'Taille maximale de session': '12' })
   // Edited again: the confirmation must not vouch for an unsaved value.
   await page.getByLabel('Vocabulaire Jp - Fr').fill('8')
-  await expect(page.getByRole('status')).toBeHidden()
+  await expect(page.getByRole('status')).toBeEmpty()
   await page.getByRole('link', { name: 'Tango, accueil' }).click()
 
   // 20 new kanji and 10 new words on offer, 12 questions (D87).

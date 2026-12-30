@@ -35,6 +35,25 @@ watch(shown, () => {
   settling.value = true
   settleTimer = setTimeout(() => (settling.value = false), SETTLE_MS)
 })
+
+/**
+ * Each new screen, and each step of a session, names itself (D145): the tab title from its heading,
+ * the focus on that heading, or on what the screen marks to read first, unless the screen already
+ * put the focus in it. Not on the first screen: the page starts at its top.
+ */
+watch(
+  shown,
+  (_now, before) => {
+    const main = document.querySelector('main')
+    const heading = main?.querySelector<HTMLElement>('[data-screen-heading], h2')
+    const name = inSession.value ? 'Session' : heading?.textContent?.trim()
+    document.title = name ? `${name} – Tango` : 'Tango'
+    if (before === undefined || !heading || main?.contains(document.activeElement)) return
+    heading.tabIndex = -1
+    heading.focus()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>

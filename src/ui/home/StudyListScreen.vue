@@ -73,7 +73,7 @@ async function remove(cardKey: string, saveNote: () => Promise<boolean>): Promis
       </template>
     </ItemSheets>
     <p v-else-if="items">Aucun élément dans ta liste</p>
-    <p v-if="status" role="status">{{ status }}</p>
+    <p role="status" class="empty:sr-only">{{ status }}</p>
     <p v-if="removeError" role="alert" class="text-error">{{ removeError }}</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>

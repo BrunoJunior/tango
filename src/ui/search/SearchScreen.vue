@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { searchItems } from '../../application/search.ts'
 import AppButton from '../shared/AppButton.vue'
@@ -12,6 +12,10 @@ const { query, searched, found } = useSearch()
 const busy = ref(false)
 const error = ref<string | null>(null)
 const field = useTemplateRef<HTMLInputElement>('field')
+/** Empty, not removed, when there is nothing to say: a status inserted with its text may go unread (D145). */
+const noResult = computed(() =>
+  found.value?.total === 0 ? `Aucun résultat pour « ${searched.value} ».` : '',
+)
 
 // Back from the sheets: the query is kept, the keyboard stays down.
 onMounted(() => {
@@ -78,7 +82,7 @@ async function submit(): Promise<void> {
         </AppButton>
       </div>
     </form>
-    <p v-if="found?.total === 0" role="status">Aucun résultat pour «&nbsp;{{ searched }}&nbsp;».</p>
+    <p role="status" class="empty:sr-only">{{ noResult }}</p>
     <p v-if="error" role="alert" class="text-error">{{ error }}</p>
   </HeaderScreen>
 </template>

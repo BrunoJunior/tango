@@ -150,6 +150,8 @@ function openSession(shown: Session, position: number): void {
 </script>
 
 <template>
+  <!-- Its tiles show once read: the heading the focus lands on, and the tab title, is there at once (D145). -->
+  <h2 class="sr-only">Accueil</h2>
   <!-- Before Réviser: set with its count, so that it never pushes Réviser down (D128). -->
   <CountsTile
     v-if="size && resumable !== undefined"

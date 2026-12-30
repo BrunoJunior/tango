@@ -301,3 +301,38 @@ test.describe('while a session start waits', () => {
     expect(page.url()).toBe('about:blank')
   })
 })
+
+test('each screen and each step of a session names the tab and takes the focus (D145)', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await expect(page).toHaveTitle('Accueil – Tango')
+  await page.getByRole('link', { name: 'Statistiques' }).click()
+  await expect(page.getByRole('heading', { name: 'Statistiques', level: 2 })).toBeFocused()
+  await expect(page).toHaveTitle('Statistiques – Tango')
+  await page.getByRole('link', { name: 'Tango, accueil' }).click()
+  await expect(page.getByRole('heading', { name: 'Accueil', level: 2 })).toBeFocused()
+  await expect(page).toHaveTitle('Accueil – Tango')
+
+  const heading = page.getByRole('heading', { level: 2 }).first()
+  await page.getByRole('button', { name: /^Réviser/ }).click()
+  await expect(page).toHaveTitle('Session – Tango')
+  await expect(heading).toBeFocused()
+  // Self-assessed: no verdict, the item's heading.
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await expect(page.getByRole('button', { name: 'Suivant' })).toBeVisible()
+  await expect(heading).toBeFocused()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await expect(page.getByRole('button', { name: 'Pas sûr' })).toBeVisible()
+  await expect(heading).toBeFocused()
+  await page.getByRole('button', { name: 'Pas sûr' }).click()
+  await page.locator('.choices').getByRole('button').first().click()
+  // A verdict: read first, before the item.
+  await expect(page.getByText(/^(Bonne|Mauvaise) réponse/u)).toBeFocused()
+
+  // A screen that puts the focus itself keeps it: the search field.
+  await page.goBack()
+  await page.getByRole('link', { name: 'Recherche' }).click()
+  await expect(page.getByRole('searchbox')).toBeFocused()
+  await expect(page).toHaveTitle('Recherche – Tango')
+})

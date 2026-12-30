@@ -108,7 +108,7 @@ defineExpose({ saving, saveUnsaved })
         />
       </label>
       <AppButton type="submit" :disabled="disabled || saving">Enregistrer la note</AppButton>
-      <p v-if="status" role="status">{{ status }}</p>
+      <p role="status" class="empty:sr-only">{{ status }}</p>
       <p v-if="error" :id="errorId" role="alert" class="text-error">{{ error }}</p>
     </form>
   </AppTile>

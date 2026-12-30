@@ -43,7 +43,7 @@ test('home shows the new cards of the whole day before Réviser; the tile opens 
   await expect(
     page.getByRole('heading', { name: 'Nouvelles cartes du jour', level: 2 }),
   ).toBeVisible()
-  await expect(page.getByText('1 / 30', { exact: true })).toBeVisible()
+  await expect(page.getByText('Fiche 1 sur 30', { exact: true })).toBeVisible()
   const firstSheet = page
     .getByRole('region', { name: 'Nouvelles cartes, dans l’ordre de priorité' })
     .locator(':scope > div')
