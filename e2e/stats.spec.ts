@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { parseKanjiList, parseWords } from '../src/infrastructure/reference-format.ts'
 
 /** Kanji per JLPT level (`null`: without a level), from the reference data the app loads. */
-const kanji = JSON.parse(readFileSync('generated/kanji.json', 'utf8')) as {
-  jlpt: string | null
-}[]
+const kanji = parseKanjiList(JSON.parse(readFileSync('generated/kanji.json', 'utf8')))
 function total(level: string | null): number {
   return kanji.filter((entry) => entry.jlpt === level).length
 }
@@ -202,9 +201,10 @@ function ranks(first: number, last: number): number[] {
 }
 
 /** Reference words; those in jōyō kanji have a reading to ask (D117). */
-const words = JSON.parse(readFileSync('generated/words.json', 'utf8')) as {
-  prerequisiteKanji: string[]
-}[]
+const words = parseWords(
+  JSON.parse(readFileSync('generated/words.json', 'utf8')),
+  new Set(kanji.map(({ character }) => character)),
+)
 
 test('the facet tile shows a ring per facet and opens a grid per facet, whose items open their sheet', async ({
   page,
