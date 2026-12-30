@@ -111,12 +111,26 @@ test('an out-of-bounds setting is refused with its reason, and nothing is saved'
   page,
 }) => {
   await page.goto('/#/settings')
+  await page.evaluate(() => {
+    // Starts empty: no alert yet.
+    const texts: string[] = ['']
+    Object.assign(window, { alertTexts: texts })
+    new MutationObserver(() => {
+      const text = document.querySelector('[role="alert"]')?.textContent ?? ''
+      if (texts.at(-1) !== text) texts.push(text)
+    }).observe(document.body, { childList: true, subtree: true, characterData: true })
+  })
   await sessionSizeInput(page).fill('5')
   await page.getByRole('button', { name: 'Enregistrer' }).click()
 
   const message =
     'Taille maximale de session : nombre entier de 10 à 200 attendu. Rien n’a été enregistré.'
   await expect(page.getByRole('alert')).toHaveText(message)
+  // Saved again: the alert empties before the same text comes back, so it is announced (D145).
+  await page.getByRole('button', { name: 'Enregistrer' }).click()
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { alertTexts: string[] }).alertTexts))
+    .toEqual(['', message, '', message])
   // The faulty field is marked, described by the message and focused.
   await expect(sessionSizeInput(page)).toBeFocused()
   await expect(sessionSizeInput(page)).toHaveAttribute('aria-invalid', 'true')
