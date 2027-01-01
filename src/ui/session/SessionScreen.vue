@@ -25,7 +25,8 @@ const {
   next,
 } = useSession()
 
-// Every answer is already saved (D42): leaving drops only what is shown; home offers to resume.
+// Every answer is already saved (D42), except in a practice, which stores nothing (D150): leaving
+// drops only what is shown; home offers to resume a real session.
 onUnmounted(closeSession)
 </script>
 
