@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import {
   answerQuestion,
   finishSession,
+  practiceScore,
   typedAnswerMatches,
   type Claim,
   type SelfAssessment,
@@ -24,6 +25,8 @@ const score = ref<number | null>(null)
 const busy = ref(false)
 /** Shown by the app shell instead of the screen (D43). */
 const error = ref<string | null>(null)
+/** The answers of a practice, kept in memory only for its score (D150). */
+let practiceAnswers: SelfAssessment[] = []
 /** Set once the session is left: a double tap would go back twice, out of the app. */
 let leaving = false
 
@@ -40,6 +43,7 @@ function showSession(shown: Session, position: number): void {
   session.value = shown
   index.value = position
   score.value = null
+  practiceAnswers = []
   leaving = false
   showQuestion()
 }
@@ -91,6 +95,14 @@ function showQuestion(): void {
 }
 
 function save(assessment: SelfAssessment): Promise<boolean> {
+  // A practice stores nothing: its score is computed in memory (D150).
+  if (session.value?.practice) {
+    practiceAnswers.push(assessment)
+    if (practiceAnswers.length === session.value.items.length) {
+      score.value = practiceScore(practiceAnswers)
+    }
+    return Promise.resolve(true)
+  }
   return run("Impossible d'enregistrer la réponse.", async () => {
     if (!session.value || !current.value) throw new Error('No question to answer')
     // Read before the first await: Android back may close the session while the answer is saved.
