@@ -35,7 +35,7 @@ Challenger les choix de l'utilisateur ; décisions pragmatiques.
 
 ## Commandes
 
-Node 24 (`.nvmrc`). Si `npm` n'est pas dans le PATH : `export PATH=~/.nvm/versions/node/v24.15.0/bin:$PATH`.
+Node 24 (`.nvmrc`), déjà dans le PATH des sessions Claude : lancer `npm`/`npx` sans préfixe `PATH=…` ni `env`.
 
 | Commande | Rôle |
 | --- | --- |
