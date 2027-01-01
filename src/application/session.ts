@@ -23,6 +23,7 @@ import {
 } from '../domain/session/session.ts'
 import {
   interruptedSession,
+  sessionScore,
   type ResumableSession,
   type SessionType,
 } from '../domain/session/session-record.ts'
@@ -102,6 +103,8 @@ export type MostFailedItem = FailedItem<QuizKanji, Word> & DetailedItem
 export interface Session {
   readonly id: string
   readonly items: readonly QuizItem[]
+  /** A practice on the personal list: answers checked and scored, never saved (D150). */
+  readonly practice?: true
 }
 
 /**
@@ -163,10 +166,9 @@ export class SessionInProgressError extends Error {
 }
 
 /**
- * Draws the choices of each item, in its order, from the whole reference (D66), then stores the
- * session if it has questions, with its questions and choices, without end or score until its
- * last answer (D75, D78). Refused while another session can be resumed, whatever screen starts
- * it (D79).
+ * Draws the choices of each item, in its order (D66), then stores the session if it has questions,
+ * with its questions and choices, without end or score until its last answer (D75, D78). Refused
+ * while another session can be resumed, whatever screen starts it (D79).
  */
 async function beginSession(
   type: SessionType,
@@ -183,7 +185,50 @@ async function beginSession(
   now: Date,
 ): Promise<Session> {
   if (await settleLatestSession(now)) throw new SessionInProgressError()
-  const selected = items.map((item) => ({
+  const selected = withChoices(items, kanji, words)
+  const session = { id: crypto.randomUUID(), items: await detailedItems(selected, words, cards) }
+  if (session.items.length > 0) {
+    const questions = selected.map(({ cardKey, multipleChoice }) => ({ cardKey, multipleChoice }))
+    await addSession({ id: session.id, type, startedAt: now, questions })
+  }
+  return session
+}
+
+/**
+ * Every item of the personal list, shuffled, with its choices: a practice, stored nowhere, so
+ * neither blocked by a resumable session nor blocking one; its score is `practiceScore` (D150).
+ */
+export async function startStudyListPractice(): Promise<Session> {
+  const [kanji, words, cards, entries] = await Promise.all([
+    loadKanji(),
+    loadWords(),
+    loadCards(),
+    loadStudyListEntries(),
+  ])
+  const items = withChoices(
+    shuffle(studyListItems(entries, kanji, words), Math.random),
+    kanji,
+    words,
+  )
+  return {
+    id: crypto.randomUUID(),
+    items: await detailedItems(items, words, cards),
+    practice: true,
+  }
+}
+
+/** The score out of 20 of a practice, from its answers, as a session's; stored nowhere (D150). */
+export function practiceScore(assessments: readonly SelfAssessment[]): number {
+  return sessionScore(assessments.map(answerPath))
+}
+
+/** Draws the choices of each item from the whole reference (D66). */
+function withChoices(
+  items: readonly SessionItem<QuizKanji, Word>[],
+  kanji: readonly QuizKanji[],
+  words: readonly Word[],
+) {
+  return items.map((item) => ({
     ...item,
     multipleChoice:
       item.kind === 'kanji'
@@ -194,12 +239,6 @@ async function beginSession(
             ? readingChoices(item.word, words, Math.random)
             : wordChoices(item.word, words, Math.random),
   }))
-  const session = { id: crypto.randomUUID(), items: await detailedItems(selected, words, cards) }
-  if (session.items.length > 0) {
-    const questions = selected.map(({ cardKey, multipleChoice }) => ({ cardKey, multipleChoice }))
-    await addSession({ id: session.id, type, startedAt: now, questions })
-  }
-  return session
 }
 
 /** Items of each kind: kanji, then words by facet (D128). */

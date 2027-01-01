@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, useTemplateRef } from 'vue'
-import { loadStudyList, removeFromStudyList, type DetailedItem } from '../../application/session.ts'
+import { useRouter } from 'vue-router'
+import {
+  loadStudyList,
+  removeFromStudyList,
+  startStudyListPractice,
+  type DetailedItem,
+} from '../../application/session.ts'
 import AppButton from '../shared/AppButton.vue'
 import HeaderScreen from '../shared/HeaderScreen.vue'
 import ItemSheets from '../shared/ItemSheets.vue'
-import { goHome } from '../router.ts'
+import { goHome, openAboveHome } from '../router.ts'
+import { useSession } from '../session/use-session.ts'
+
+const router = useRouter()
+const { busy, run, showSession } = useSession()
 
 /** The personal list, most recently added first (D131); null until read. */
 const items = ref<readonly DetailedItem[] | null>(null)
@@ -55,10 +65,40 @@ async function remove(cardKey: string, saveNote: () => Promise<boolean>): Promis
     removing.value = false
   }
 }
+
+/** A practice on every card of the list, stored nowhere (D150). */
+async function practise(): Promise<void> {
+  await run('Impossible de lancer l’entraînement.', async () => {
+    const started = await startStudyListPractice()
+    // Emptied in another tab: the screen says so.
+    if (started.items.length === 0) {
+      items.value = []
+      return
+    }
+    // Left while it loaded: opening it would put it above that screen (D82).
+    if (router.currentRoute.value.name !== 'studyList') return
+    showSession(started, 0)
+    await openAboveHome('session')
+  })
+}
 </script>
 
 <template>
   <HeaderScreen title="Ma liste">
+    <template v-if="items && items.length > 0">
+      <AppButton
+        type="button"
+        variant="primary"
+        aria-describedby="practice-hint"
+        :disabled="busy"
+        @click="practise"
+      >
+        Réviser ma liste ({{ items.length }})
+      </AppButton>
+      <p id="practice-hint" class="text-muted">
+        Un entraînement : aucune réponse n’est enregistrée.
+      </p>
+    </template>
     <ItemSheets
       v-if="items && items.length > 0"
       ref="sheets"

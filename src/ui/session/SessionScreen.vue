@@ -55,10 +55,13 @@ onUnmounted(closeSession)
     />
   </template>
   <template v-else-if="screen === 'end'">
-    <h2 class="my-5 text-center text-xl">Session terminée.</h2>
+    <h2 class="my-5 text-center text-xl">
+      {{ session?.practice ? 'Entraînement terminé.' : 'Session terminée.' }}
+    </h2>
     <p v-if="score !== null" class="text-center text-score font-semibold text-accent">
       Note : {{ scoreText(score) }}
     </p>
+    <p v-if="session?.practice" class="text-center">Rien n’a été enregistré.</p>
     <AppButton type="button" variant="primary" @click="leaveSession">
       Retour à l’accueil
     </AppButton>

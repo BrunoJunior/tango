@@ -144,6 +144,61 @@ test('home shows the list right below Réviser, and nothing to open when it is e
   await expect(tile).toBeVisible()
 })
 
+test('the list is practised with a score, storing nothing, beside a session to resume (D150)', async ({
+  page,
+}) => {
+  await keepPriorityOrder(page)
+  await restoreList(page, LISTED, NO_NEW_WORD)
+  // A session interrupted after one answer: the practice is not blocked by it.
+  await page.getByRole('button', { name: 'Réviser' }).click()
+  await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  await page.goto('/')
+  await studyListTile(page).getByRole('link').click()
+
+  await expect(page.getByText('Un entraînement : aucune réponse n’est enregistrée.')).toBeVisible()
+  await page.getByRole('button', { name: 'Réviser ma liste (3)' }).click()
+
+  // Every card of the list, with the screens of a session.
+  await expect(page.getByText('1 / 3')).toBeVisible()
+  await page.getByRole('button', { name: 'Pas sûr' }).click()
+  await page.locator('.choices').getByRole('button').first().click()
+  await expect(page.getByText('Bonne réponse !')).toBeVisible()
+  await page.getByRole('button', { name: 'Suivant' }).click()
+  for (let count = 0; count < 2; count++) {
+    await page.getByRole('button', { name: 'Je ne sais pas' }).click()
+    await page.getByRole('button', { name: 'Suivant' }).click()
+  }
+
+  // Q+, ? and ?: (0.5 / 3) × 20.
+  await expect(page.getByRole('heading', { name: 'Entraînement terminé.' })).toBeVisible()
+  await expect(page.getByText('Note : 3,3 / 20')).toBeVisible()
+  await expect(page.getByText('Rien n’a été enregistré.')).toBeVisible()
+  await page.getByRole('button', { name: 'Retour à l’accueil' }).click()
+  await expect(page.getByRole('button', { name: /^Reprendre la session/ })).toBeVisible()
+
+  const counts = await page.evaluate(
+    () =>
+      new Promise<number[]>((resolve, reject) => {
+        const open = indexedDB.open('tango')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const transaction = open.result.transaction(['reviews', 'sessions'])
+          const counted = ['reviews', 'sessions'].map(
+            (store) =>
+              new Promise<number>((done) => {
+                const request = transaction.objectStore(store).count()
+                request.onsuccess = () => done(request.result)
+              }),
+          )
+          void Promise.all(counted).then(resolve)
+        }
+      }),
+  )
+  // Only the answer and the session interrupted before.
+  expect(counts).toEqual([1, 1])
+})
+
 test('removing cards keeps the strip in place, then leads home with the last one', async ({
   page,
 }) => {

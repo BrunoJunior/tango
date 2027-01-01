@@ -17,12 +17,14 @@ import {
   loadNewItemsToday,
   loadHomeCounts,
   loadStudyList,
+  practiceScore,
   resumeSession,
   savePersonalNote,
   SessionInProgressError,
   settleLatestSession,
   startMostFailedSession,
   startSession,
+  startStudyListPractice,
   typedAnswerMatches,
   wrongScriptMessage,
   type QuizItem,
@@ -276,6 +278,39 @@ describe('the personal list (D131)', () => {
       'kanji:五:meaning': false,
     })
     expect(await loadHomeCounts(NOW)).toMatchObject({ questions: 4, available: 4 })
+  })
+
+  it('practises every item of the list, shuffled, storing nothing, even beside a resumable session (D150)', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, maxSessionQuestions: 1 })
+    await addSession(interrupted)
+    await addToStudyList('kanji:一:meaning', earlier)
+    await addToStudyList('kanji:三:meaning', later)
+    // The list order is 三, 一: this draw swaps the two.
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+
+    const practice = await startStudyListPractice()
+
+    vi.restoreAllMocks()
+    expect(practice.practice).toBe(true)
+    expect(practice.items.map((item) => item.cardKey)).toEqual([
+      'kanji:一:meaning',
+      'kanji:三:meaning',
+    ])
+    expect(practice.items[0]?.multipleChoice.answer).toBe('un')
+    expect(await db.sessions.count()).toBe(1)
+    expect(await db.reviews.count()).toBe(0)
+    expect(await settleLatestSession(NOW)).toEqual({ id: 'session-1', questions, position: 0 })
+  })
+
+  it('scores a practice out of 20 like a session, from its answers in memory (D150)', () => {
+    // L+, Q+ and ?: (1 + 0.5) / 3 × 20.
+    expect(
+      practiceScore([
+        { claim: 'know', wasRight: true },
+        { claim: 'unsure', wasRight: true },
+        { claim: 'dontKnow' },
+      ]),
+    ).toBe(10)
   })
 })
 
