@@ -229,6 +229,11 @@
     color: revert;
   }
 
+  /* Focused by script only (heading, confirmation, D145): not a control, no focus ring. */
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+
   a {
     color: var(--color-accent);
     text-decoration: revert;
